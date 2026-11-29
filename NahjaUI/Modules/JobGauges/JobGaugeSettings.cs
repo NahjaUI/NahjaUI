@@ -245,13 +245,27 @@ public class DancerAuraSettings
     public float FourfoldAuraOpacity { get; set; } = 1f;
 }
 
-/// <summary>The aura of the Bard: an arch of feathers above the character while Hawk's Eye is on (30 seconds). The part in color is the time left.</summary>
+/// <summary>The auras of the Bard: an arch of feathers above the character while Hawk's Eye is on (30 seconds) and an arch of arrows in the same place while Barrage is on (10 seconds). The part in color is the time left.</summary>
 [Serializable]
 public class BardAuraSettings
 {
     public bool ShowHawksEyeAura { get; set; } = true;
 
     public float HawksEyeAuraOpacity { get; set; } = 1f;
+
+    public bool ShowBarrageAura { get; set; } = true;
+
+    /// <summary>The two green arcs at both sides of the character while Resonant Arrow Ready is on (30 seconds). The part in color is the time left.</summary>
+    public bool ShowResonantArrowAura { get; set; } = true;
+
+    /// <summary>The two violet arcs at both sides of the character while Blast Arrow Ready is on (10 seconds). The part in color is the time left.</summary>
+    public bool ShowBlastArrowAura { get; set; } = true;
+
+    /// <summary>The two golden arcs with musical notes at both sides of the character while Radiant Encore Ready is on (30 seconds). The part in color is the time left.</summary>
+    public bool ShowRadiantEncoreAura { get; set; } = true;
+
+    /// <summary>The three orbs under the Hawk's Eye arch: one lights for each stack of the Repertoire of Wanderer's Minuet (Pitch Perfect, up to 3).</summary>
+    public bool ShowPitchPerfectAura { get; set; } = true;
 }
 
 /// <summary>The aura of the Black Mage: an arch above the character while Thunderhead is on (the next Thunder is instant). It has no timer: it is there or it is not.</summary>
@@ -650,31 +664,14 @@ public class ExtraGaugesSettings
     }
 }
 
-/// <summary>What the user can change in one row of a generic gauge: to show it and its colours (the ones that were not changed follow the default).</summary>
+/// <summary>What the user can change in one row of a generic gauge: to show it, its colours (the ones that were not changed follow the default) and its look.</summary>
 [Serializable]
 public class ExtraPartSettings
 {
     public bool Show { get; set; } = true;
 
-    /// <summary>Space between the pips or slots of this row, in pixels. Null while the user has not chosen one (the job's old value is used, 3 by default).</summary>
-    public int? GapPx { get; set; }
-
-    /// <summary>The colours the user changed, by index of the row's list of colours.</summary>
-    public System.Collections.Generic.Dictionary<int, Vector4> Colors { get; set; } = new();
-}
-
-/// <summary>The settings of the generic gauge of one job. Position and size of each row belong to the layout system.</summary>
-[Serializable]
-public class ExtraGaugeJobSettings
-{
-    public bool Enabled { get; set; } = true;
-
-    /// <summary>Space between pips or slots for the rows that have no value of their own (configs saved before each row had its own). Not shown in the editor any more.</summary>
-    public int GapPx { get; set; } = 3;
-
-
-    /// <summary>The numbers and seconds written on the rows: place, offsets, size, font and colour (same controls as every other text).</summary>
-    public FrameTextSettings Text { get; set; } = new() { Anchor = AnchorPoint.Center, TextSize = 8 };
+    /// <summary>The numbers and seconds written on the row: place, offsets, size, font and colour (same controls as every other text).</summary>
+    public FrameTextSettings Text { get; set; } = new() { Anchor = AnchorPoint.Center, TextSize = 9 };
 
     private Vector4 backgroundColorValue = NahjaUI.Core.Ui.Theme.BarBackground;
     public bool CustomBackground { get; set; }
@@ -697,6 +694,25 @@ public class ExtraGaugeJobSettings
     }
 
     public Vector4 MarkColor { get; set; } = new(0f, 0f, 0f, 0.9f);
+
+    /// <summary>Space between the pips or slots of this row, in pixels. Null while the user has not chosen one (the job's old value is used, 3 by default).</summary>
+    public int? GapPx { get; set; }
+
+    /// <summary>The DoT bars of the Bard: the seconds left from which a bar changes colour (time to refresh). Null: 6.</summary>
+    public float? WarnSeconds { get; set; }
+
+    /// <summary>The colours the user changed, by index of the row's list of colours.</summary>
+    public System.Collections.Generic.Dictionary<int, Vector4> Colors { get; set; } = new();
+}
+
+/// <summary>The settings of the generic gauge of one job. Position and size of each row belong to the layout system.</summary>
+[Serializable]
+public class ExtraGaugeJobSettings
+{
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Space between pips or slots for the rows that have no value of their own (configs saved before each row had its own). Not shown in the editor any more.</summary>
+    public int GapPx { get; set; } = 3;
 
     public System.Collections.Generic.Dictionary<string, ExtraPartSettings> Parts { get; set; } = new();
 

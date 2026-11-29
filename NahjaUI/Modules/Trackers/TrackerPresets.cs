@@ -252,8 +252,10 @@ internal static class TrackerPresets
             }
 
             // A status of yours on the TARGET (a DoT) is kept up all the time, so it stays quiet while there is time left and calls for attention only when it
-            // is about to run out. For each name, two triggers: with RefreshWindowSeconds left or fewer, the icon in full color with the time big in the center
-            // (time to refresh); with more, the icon dimmed and washed out with the time small. Then, for each name, the red warning while it is missing.
+            // is about to run out. For each name, newest first, three triggers one after the other: with RefreshWindowSeconds left or fewer, the icon in full
+            // color with the time big in the center (time to refresh); with more, the icon dimmed and washed out with the time small; and the red warning
+            // while it is missing. The engine skips the triggers whose ability is not available yet (Dia at level 72, Aero II at 46...), so below the newest
+            // level the ones of the version of the DoT that the player has are the ones that count.
             if (unit == TrackerUnit.Target)
             {
                 foreach (var id in ids)
@@ -268,11 +270,7 @@ internal static class TrackerPresets
                     steady.Desaturate = true;
                     steady.Texts.Add(SmallTimeText());
                     tracker.Rules.Add(steady);
-                }
 
-                // The engine skips the warnings whose ability is not available yet (Dia at level 72, Aero II at 46...).
-                foreach (var id in ids)
-                {
                     var missing = Make(ConditionKind.StatusMissing, id);
                     missing.Red = true;
                     missing.Dim = true;
@@ -315,7 +313,7 @@ internal static class TrackerPresets
 
         // An ability: while its follow-up can be used, the follow-up; while its effect is on you, the time of the effect; otherwise its cooldown (dimmed while it cannot be used).
         // Alternative names (an ability that is replaced at a higher level) go newest first: the engine skips the ones not learned.
-        public void Cd(TrackerGroupRuntime group, string trackerName, string[] abilities, string[]? effects = null, bool charges = false, bool glow = true, bool effectStacks = false, bool abilityIcon = false, bool spender = false, bool effectOnlyMine = false, string? followUp = null, bool showWhenReady = true)
+        public void Cd(TrackerGroupRuntime group, string trackerName, string[] abilities, string[]? effects = null, bool charges = false, bool glow = true, bool effectStacks = false, bool abilityIcon = false, bool spender = false, bool effectOnlyMine = false, string? followUp = null, bool showWhenReady = true, bool enabled = true)
         {
             var tracker = NewTracker(group, trackerName);
 
@@ -417,6 +415,8 @@ internal static class TrackerPresets
                     tracker.Rules.Add(offCooldown);
                 }
             }
+
+            tracker.Enabled = enabled;
         }
 
         private static void AddCooldownTexts(TrackerRule rule, bool charges)

@@ -876,6 +876,15 @@ internal sealed class TrackerEngine
         // The job of the player, to leave the trackers of other jobs out of unlock mode (null while unknown: show all).
         uint? currentJob = snapshot.IsLoggedIn ? snapshot.Player?.JobId : null;
 
+        // Unlock mode started from the Jobs page for another job: it offers that job's trackers.
+        // The same for PvE or PvP: the Jobs page edits one of them at a time.
+        var viewPvp = snapshot.Context.InPvP;
+        if (unlock && plugin.Layout.UnlockJobId != 0)
+        {
+            currentJob = plugin.Layout.UnlockJobId;
+            viewPvp = plugin.Layout.UnlockPvp;
+        }
+
         // 1. Evaluate every tracker and sort the enabled ones into their groups.
         foreach (var runtime in runtimes)
         {
@@ -888,7 +897,7 @@ internal sealed class TrackerEngine
 
             // A tracker inside a group has no position of its own: the group places it.
             runtime.Element.IsManaged = group is not null;
-            runtime.Element.IsHidden = group is null && !AppliesToJob(definition, currentJob, snapshot.Context.InPvP);
+            runtime.Element.IsHidden = group is null && !AppliesToJob(definition, currentJob, viewPvp);
 
             if (!definition.Enabled || group is { Definition.Enabled: false } || runtime.ConsecutiveErrors >= MaxConsecutiveErrors)
             {
@@ -933,7 +942,7 @@ internal sealed class TrackerEngine
                     continue;
 
                 hasTrackers = true;
-                if (AppliesToJob(runtime.Definition, currentJob, snapshot.Context.InPvP))
+                if (AppliesToJob(runtime.Definition, currentJob, viewPvp))
                     anyApplies = true;
             }
 
@@ -945,7 +954,7 @@ internal sealed class TrackerEngine
             shown.Clear();
             foreach (var member in group.Members)
             {
-                if ((unlock && AppliesToJob(member.Definition, currentJob, snapshot.Context.InPvP)) || member.State.Visible)
+                if ((unlock && AppliesToJob(member.Definition, currentJob, viewPvp)) || member.State.Visible)
                     shown.Add(member);
             }
 
@@ -1142,8 +1151,9 @@ internal sealed class TrackerEngine
         if (!IsLoaded(tracker.Load, player, snapshot.Context))
             return TrackerState.Hidden;
 
-        // Some trackers only make sense with company: nobody else in the party and no chocobo companion, nothing to show.
-        if (tracker.Load.OnlyInParty && snapshot.Chocobo is null && !snapshot.Party.Any(member => member.EntityId != player.EntityId))
+        // Some trackers only make sense in a party (Closed Position needs someone to dance with): nobody else in the party, nothing to show.
+        // It does not matter who the others are (players, NPCs of a duty...); a chocobo companion is not a party member.
+        if (tracker.Load.OnlyInParty && !snapshot.Party.Any(member => member.EntityId != player.EntityId))
             return TrackerState.Hidden;
 
         // The triggers are tried in order; the first one that matches decides. None matching hides the tracker.

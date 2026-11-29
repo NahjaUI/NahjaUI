@@ -128,8 +128,15 @@ internal enum GaugePartKind
 {
     Bar,
     Pips,
-    Slots
+    Slots,
+    Cells
 }
+
+/// <summary>
+/// One cell of a row of Cells (the songs of the Bard): Variant is the index of its colour, Fill how much of it is filled from the left (0 to 1), Vivid whether it is in
+/// its full colour (the other way it is shown pale), Coda whether it has a white border, Mark where a line is drawn (-1 for none).
+/// </summary>
+internal sealed record GaugeCell(int Variant, float Fill, bool Vivid, bool Coda, float Mark = -1f);
 
 /// <summary>
 /// One row of a generic job gauge (the melee, physical ranged and caster jobs). Id is the row of the job's definition; the job decides every frame
@@ -139,7 +146,7 @@ internal enum GaugePartKind
 /// (only the background). Alert (bars): the bar pulses in red
 /// (the buff it follows is missing).
 /// </summary>
-internal sealed record GaugePartSnapshot(string Id, GaugePartKind Kind, float Value, float Max, float Partial = 0f, string? Text = null, int Variant = 0, int[]? SlotColors = null, int Highlights = 0, bool Alert = false, int Dim = 0, float Value2 = -1f, int Variant2 = 0, bool Alert2 = false, string? Text2 = null, float[]? Marks = null, float Flash = 0f);
+internal sealed record GaugePartSnapshot(string Id, GaugePartKind Kind, float Value, float Max, float Partial = 0f, string? Text = null, int Variant = 0, int[]? SlotColors = null, int Highlights = 0, bool Alert = false, int Dim = 0, float Value2 = -1f, int Variant2 = 0, bool Alert2 = false, string? Text2 = null, float[]? Marks = null, float Flash = 0f, GaugeCell[]? Cells = null);
 
 /// <summary>The gauge of one of the jobs that use the generic gauge: its rows, in the order of the job's definition.</summary>
 /// <summary>The global cooldown: whether it is running, how long it has run and how long it lasts (seconds).</summary>

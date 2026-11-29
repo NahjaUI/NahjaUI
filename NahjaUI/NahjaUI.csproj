@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.6.9</Version>
+    <Version>0.6.7.0</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Nahja Stark</Author>
     <Name>NahjaUI</Name>
@@ -10,8 +10,7 @@
     <Punchline>A complete, modular interface for Final Fantasy XIV.</Punchline>
     <Description>NahjaUI gives the game a clean, consistent interface that you build piece by piece. Switch on only what you want: everything else stays exactly as the game made it.
 
-HUD bars: your parameter bar, target, target of target, focus target and party list.
-Progress bars: your casts and your target's, with a slidecast marker, plus a global cooldown bar that shows the queue and weave windows.
+Frames: your player, target, target of target, focus and party list, each with its cast bar and a slidecast marker.
 Job gauges, status effects, nameplates and enmity list, each one with its own style.
 Trackers: pick the enhancements, enfeeblements and cooldowns you want to see. Every job comes with ready-made presets.
 Profiles: save, copy and share your whole setup.
@@ -42,6 +41,20 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\primal_rend_right_gray.png" LogicalName="Aura.primal_rend_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\primal_ruination_left_gray.png" LogicalName="Aura.primal_ruination_left_gray.png" />
     <EmbeddedResource Include="Assets\Auras\primal_ruination_right_gray.png" LogicalName="Aura.primal_ruination_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\barrage.png" LogicalName="Aura.barrage.png" />
+    <EmbeddedResource Include="Assets\Auras\barrage_gray.png" LogicalName="Aura.barrage_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\resonant_arrow.png" LogicalName="Aura.resonant_arrow.png" />
+    <EmbeddedResource Include="Assets\Auras\resonant_arrow_gray.png" LogicalName="Aura.resonant_arrow_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\pitch_perfect.png" LogicalName="Aura.pitch_perfect.png" />
+    <EmbeddedResource Include="Assets\Auras\pitch_perfect_gray.png" LogicalName="Aura.pitch_perfect_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_left.png" LogicalName="Aura.blast_arrow_left.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_right.png" LogicalName="Aura.blast_arrow_right.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_left_gray.png" LogicalName="Aura.blast_arrow_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_right_gray.png" LogicalName="Aura.blast_arrow_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\radiant_encore_left.png" LogicalName="Aura.radiant_encore_left.png" />
+    <EmbeddedResource Include="Assets\Auras\radiant_encore_right.png" LogicalName="Aura.radiant_encore_right.png" />
+    <EmbeddedResource Include="Assets\Auras\radiant_encore_left_gray.png" LogicalName="Aura.radiant_encore_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\radiant_encore_right_gray.png" LogicalName="Aura.radiant_encore_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\wrathful.png" LogicalName="Aura.wrathful.png" />
     <EmbeddedResource Include="Assets\Auras\wrathful_gray.png" LogicalName="Aura.wrathful_gray.png" />
     <EmbeddedResource Include="Assets\Auras\thunderhead.png" LogicalName="Aura.thunderhead.png" />

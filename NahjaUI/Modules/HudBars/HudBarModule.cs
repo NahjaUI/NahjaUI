@@ -328,7 +328,7 @@ internal sealed class HudBarModule : IDisposable
         // In PvP (no job gauges) the MP bar of every job is shown, in its own box on top of the global cooldown bar; in PvE it is the usual one.
         var inPvp = snapshot.Context.InPvP;
         MpElement.IsHidden = inPvp || (player is not null && !mpOn);
-        MpPvpElement.IsHidden = !inPvp;
+        MpPvpElement.IsHidden = !inPvp || !frames.Player.ShowMpInPvp;
 
         // While you are dead the bar of your own HP is not drawn (it would only be an empty black bar in the middle of the screen). Unlock mode and the previews still show it.
         var dead = player is not null && (player.IsDead || player.Hp == 0);
@@ -337,7 +337,7 @@ internal sealed class HudBarModule : IDisposable
             DrawUnit(frames.Player, PlayerElement, snapshot.Player, SamplePlayer, true, preview);
 
         // (The box of PvP is also drawn while it is selected in the Layout page, so it can be placed outside PvP.)
-        if (frames.Player.Enabled && (inPvp || plugin.Layout.IsPreviewing(MpPvpElement.Id)))
+        if (frames.Player.Enabled && ((inPvp && frames.Player.ShowMpInPvp) || plugin.Layout.IsPreviewing(MpPvpElement.Id)))
             DrawPlayerMp(frames.Player, MpPvpElement, snapshot.Player, preview);
 
         if (mpOn && !inPvp)

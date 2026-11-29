@@ -12,7 +12,9 @@ namespace NahjaUI.Modules.JobGauges;
 /// <summary>
 /// The aura of Hawk's Eye of the Bard (Heavy Shot, the DoTs and the other basic shots have a chance to grant it, and it makes Straight Shot / Refulgent Arrow
 /// and Shadowbite usable). One arch of electric blue feathers above the character, like the arch of Freecure. It works as a timer: the desaturated arch is
-/// always there and the arch in color is cut from the right toward the left while the 30 seconds run out.
+/// always there and the arch in color is cut from the right toward the left while the 30 seconds run out. Barrage (10 seconds, a volley of golden arrows) and
+/// Resonant Arrow Ready (30 seconds, green wind and arrows) use the same box, each with an arch of its own. Only one is shown, the one that has to be used first:
+/// Barrage, then Resonant Arrow, then Hawk's Eye (all three come from the same Barrage, and the one that lasts less is spent first).
 /// </summary>
 internal sealed partial class JobGaugeModule
 {
@@ -20,6 +22,9 @@ internal sealed partial class JobGaugeModule
 
     // The duration of the status (the time left over this is the part in color).
     private const float HawksEyeSeconds = 30f;
+
+    // The duration of Barrage.
+    private const float BarrageSeconds = 10f;
 
     // The width of the arch over its height (the image is 960 x 360).
     private const float HawksEyeAspect = 960f / 360f;
@@ -30,8 +35,15 @@ internal sealed partial class JobGaugeModule
     private bool hawksEyeTimeKnown;
     private float hawksEyeLastRemaining;
 
+    private long barrageFirstSeen;
+    private bool barrageTimeKnown;
+    private float barrageLastRemaining;
+
     // The status Hawk's Eye of the game (3861: the table has an older one with the same name that never shows up), found by name once.
     private static uint hawksEyeId;
+
+    // The statuses called Barrage (the table has the old one and the current one: whichever is on the player counts).
+    private static HashSet<uint>? barrageIds;
 
     private void RegisterHawksEyeElement()
     {
@@ -54,7 +66,7 @@ internal sealed partial class JobGaugeModule
     // The real status while playing; a sample while the page is open or the elements are unlocked, so it can be placed.
     private void DrawHawksEyeAura(BardAuraSettings settings, UnitSnapshot? player, uint previewJob, bool unlock)
     {
-        if (!settings.ShowHawksEyeAura)
+        if (!settings.ShowHawksEyeAura && !settings.ShowBarrageAura && !settings.ShowResonantArrowAura)
             return;
 
         var isBard = IsBardOrArcher(player);
@@ -64,8 +76,64 @@ internal sealed partial class JobGaugeModule
 
         var sample = previewJob == BardJobId || unlock || player is null;
         var fraction = 1f;
+        var art = settings.ShowHawksEyeAura ? "hawks_eye" : settings.ShowBarrageAura ? "barrage" : "resonant_arrow";
         if (!sample)
         {
+            // Barrage first: it lasts less and it is the one to notice.
+            if (settings.ShowBarrageAura)
+            {
+                barrageIds ??= StatusIdsNamed("Barrage");
+                var barrage = false;
+                foreach (var status in player!.Statuses)
+                {
+                    if (barrageIds.Contains(status.Id))
+                    {
+                        fraction = TimedFraction(status.RemainingTime, BarrageSeconds, ref barrageFirstSeen, ref barrageTimeKnown, ref barrageLastRemaining);
+                        barrage = true;
+                        break;
+                    }
+                }
+
+                if (barrage)
+                {
+                    Cover(false, () => DrawBardArc(settings, "barrage", fraction), HawksEyeElement);
+                    return;
+                }
+
+                barrageFirstSeen = 0;
+                barrageTimeKnown = false;
+                barrageLastRemaining = 0f;
+            }
+
+            // Then Resonant Arrow Ready (30 seconds): it is spent right after the Barrage shot.
+            if (settings.ShowResonantArrowAura)
+            {
+                resonantArrowIds ??= StatusIdsNamed("Resonant Arrow Ready");
+                var resonant = false;
+                foreach (var status in player!.Statuses)
+                {
+                    if (resonantArrowIds.Contains(status.Id))
+                    {
+                        fraction = TimedFraction(status.RemainingTime, ResonantArrowSeconds, ref resonantArrowFirstSeen, ref resonantArrowTimeKnown, ref resonantArrowLastRemaining);
+                        resonant = true;
+                        break;
+                    }
+                }
+
+                if (resonant)
+                {
+                    Cover(false, () => DrawBardArc(settings, "resonant_arrow", fraction), HawksEyeElement);
+                    return;
+                }
+
+                resonantArrowFirstSeen = 0;
+                resonantArrowTimeKnown = false;
+                resonantArrowLastRemaining = 0f;
+            }
+
+            if (!settings.ShowHawksEyeAura)
+                return;
+
             if (hawksEyeId == 0)
                 hawksEyeId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Hawk's Eye");
 
@@ -89,14 +157,14 @@ internal sealed partial class JobGaugeModule
             }
         }
 
-        Cover(sample, () => DrawHawksEye(settings, fraction), HawksEyeElement);
+        Cover(sample, () => DrawBardArc(settings, art, fraction), HawksEyeElement);
     }
 
     // The arch keeps the proportions of its image inside the box.
-    private void DrawHawksEye(BardAuraSettings settings, float fraction)
+    private void DrawBardArc(BardAuraSettings settings, string art, float fraction)
     {
         if (!LayoutManager.IsShownNow(HawksEyeElement)
-            || !auraTextures.TryGetValue("hawks_eye", out var texture) || !auraTextures.TryGetValue("hawks_eye_gray", out var gray))
+            || !auraTextures.TryGetValue(art, out var texture) || !auraTextures.TryGetValue($"{art}_gray", out var gray))
             return;
 
         var (pos, size) = LayoutManager.GetRect(HawksEyeElement.Layout);

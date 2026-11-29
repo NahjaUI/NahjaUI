@@ -18,7 +18,7 @@ namespace NahjaUI.Windows;
 public class MainWindow : Window, IDisposable
 {
 
-    private static readonly string[] Pages = { "General", "Trackers", "HUD bars", "Progress bars", "Job gauges", "Status effects", "Nameplates", "Enmity list", "Others", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
+    private static readonly string[] Pages = { "General", "Jobs", "Frames", "Status effects", "Nameplates", "Enmity list", "Others", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
 
     private readonly Plugin plugin;
     private readonly ProfilesPage profilesPage;
@@ -137,6 +137,14 @@ public class MainWindow : Window, IDisposable
 
     public override void Draw()
     {
+        // The pages "Trackers" and "Job gauges" were joined into "Jobs": a window left on one of them opens on the new page.
+        if (plugin.Configuration.SelectedPage is "Trackers" or "Job gauges")
+            plugin.Configuration.SelectedPage = "Jobs";
+
+        // The progress bars went inside the tabs of the frames, and "HUD bars" is now called "Frames".
+        if (plugin.Configuration.SelectedPage is "Progress bars" or "HUD bars")
+            plugin.Configuration.SelectedPage = "Frames";
+
         var scale = ImGuiHelpers.GlobalScale;
 
         // Remember where the window is, for the small bar to appear in the same corner.
@@ -187,7 +195,7 @@ public class MainWindow : Window, IDisposable
         ImGui.SameLine();
 
         // The pages with tabs do not scroll as a whole: each tab scrolls its own body, so the tabs stay in place.
-        var tabbedPage = plugin.Configuration.SelectedPage is "HUD bars" or "Progress bars" or "Nameplates" or "Status effects" or "Enmity list" or "Others" or "Layout";
+        var tabbedPage = plugin.Configuration.SelectedPage is "Frames" or "Nameplates" or "Status effects" or "Enmity list" or "Others" or "Layout";
         var contentFlags = tabbedPage ? ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse : ImGuiWindowFlags.None;
 
         // See-through: the animated background shows between the cards.
@@ -380,10 +388,7 @@ public class MainWindow : Window, IDisposable
 
         switch (page)
         {
-            case "Trackers":
-                plugin.TrackerEditorPage.Draw();
-                break;
-            case "HUD bars":
+            case "Frames":
                 plugin.HudBarEditorPage.Draw();
                 break;
             case "Status effects":
@@ -401,11 +406,8 @@ public class MainWindow : Window, IDisposable
             case "Tooltip":
                 plugin.TooltipEditorPage.Draw();
                 break;
-            case "Progress bars":
-                plugin.ProgressBarEditorPage.Draw();
-                break;
-            case "Job gauges":
-                plugin.JobGaugeEditorPage.Draw();
+            case "Jobs":
+                plugin.JobsEditorPage.Draw();
                 break;
             case "Others":
                 if (ImGui.BeginTabBar("##others_tabs"))
@@ -418,18 +420,10 @@ public class MainWindow : Window, IDisposable
                         ImGui.EndTabItem();
                     }
 
-                    if (ImGui.BeginTabItem("Limit Break (PvP)"))
+                    if (ImGui.BeginTabItem("Mouse"))
                     {
-                        using (Widgets.TabBody("##others_body_lbpvp"))
-                            plugin.JobGaugeEditorPage.DrawLimitBreakPvpPage();
-
-                        ImGui.EndTabItem();
-                    }
-
-                    if (ImGui.BeginTabItem("Frontline gauge"))
-                    {
-                        using (Widgets.TabBody("##others_body_fl"))
-                            plugin.JobGaugeEditorPage.DrawFrontlinePage();
+                        using (Widgets.TabBody("##others_body_mouse"))
+                            DrawMouse();
 
                         ImGui.EndTabItem();
                     }
@@ -457,73 +451,80 @@ public class MainWindow : Window, IDisposable
 
     private static string PageSubtitle(string page) => page switch
     {
-        "Trackers" => "Icons for the enhancements, enfeeblements and ability cooldowns you want to watch",
-        "HUD bars" => "Player, target, focus and party list: HP, MP, names and status icons",
+        "Frames" => "Player, target, focus and party list: HP, MP, names, status icons and progress bars",
         "Status effects" => "Your own enhancements and enfeeblements, as two separate groups of icons",
         "Filters" => "Named lists of statuses, reused by icon rows, nameplates and trackers",
         "Nameplates" => "Bars and names over enemies and players, with progress bars and status icons",
         "Enmity list" => "The enemies fighting you: HP, enmity, progress bars and status icons",
         "Tooltip" => "The box that describes an enhancement or enfeeblement when you hover over its icon",
-        "Progress bars" => "Your progress bar and your target's",
-        "Job gauges" => "The gauges of your job",
-        "Others" => "Limit Break, Frontline and other special bars",
+        "Jobs" => "Gauges, auras and trackers of each job",
+        "Others" => "Limit Break, the mouse and other special bars",
         "Appearance" => "General settings of the interface",
         "Profiles" => "Export, import and back up your settings",
         "Layout" => "Position and size of every element",
         _ => "Overview and status"
     };
 
+    // One plain screen, no cards (nothing to fold): the welcome, how to get started and the commands.
     private void DrawGeneral()
     {
-        // ---- Welcome
-        Widgets.Card("##card_welcome", 8, () =>
-        {
-            ImGui.TextColored(Theme.Accent, "NahjaUI");
-            ImGui.TextColored(Theme.TextMuted, $"Version {typeof(Plugin).Assembly.GetName().Version}  -  early development build");
-            ImGui.Spacing();
-            ImGui.TextWrapped("A modular, minimal interface for FINAL FANTASY XIV. It redraws the parts of the game's interface you choose, and a tracker engine shows only the enhancements, enfeeblements and cooldowns you care about.");
-            ImGui.Spacing();
-            ImGui.TextColored(Theme.TextMuted, "NahjaUI only reads the game and draws. The one thing that touches how the game plays is the Mouseover actions switch below, and it is off unless you turn it on.");
-        });
+        ImGui.TextColored(Theme.Accent, "NahjaUI");
+        ImGui.TextColored(Theme.TextMuted, $"Version {typeof(Plugin).Assembly.GetName().Version}  -  early development build");
+        ImGui.Spacing();
+        ImGui.TextWrapped("A modular, minimal interface for FINAL FANTASY XIV.");
 
-        // ---- Getting started
-        Widgets.Card("##card_start", 11, () =>
-        {
-            Widgets.SectionLabel("Getting started");
+        ImGui.Spacing();
+        ImGui.Spacing();
+        Widgets.SectionLabel("Getting started");
 
-            ImGui.TextColored(Theme.Accent, "1");
-            ImGui.SameLine();
-            ImGui.TextWrapped("Turn on what you want to replace: HUD bars, Nameplates, Enmity list, Progress bars, Job gauges. Each page has its own switch, and the game's own element is hidden only while ours is on.");
+        ImGui.TextColored(Theme.Accent, "1");
+        ImGui.SameLine();
+        ImGui.TextWrapped("Browse each of the options and turn on the ones you want to use.");
 
-            ImGui.TextColored(Theme.Accent, "2");
-            ImGui.SameLine();
-            ImGui.TextWrapped("Create your trackers on the Trackers page: which status or cooldown to track, and how it looks.");
+        ImGui.TextColored(Theme.Accent, "2");
+        ImGui.SameLine();
+        ImGui.TextWrapped("Set the options to your liking.");
 
-            ImGui.TextColored(Theme.Accent, "3");
-            ImGui.SameLine();
-            ImGui.TextWrapped("Place everything with unlock mode: drag each box, or type exact values. Elements can also be attached to each other on the Layout page.");
+        ImGui.TextColored(Theme.Accent, "3");
+        ImGui.SameLine();
+        ImGui.TextWrapped("Place each element wherever you want.");
 
-            ImGui.Spacing();
-            if (ImGui.Button("Start unlock mode"))
-                plugin.Layout.UnlockMode = true;
+        ImGui.Spacing();
+        if (ImGui.Button("Start unlock mode"))
+            plugin.Layout.UnlockMode = true;
 
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.TextMuted, "or type /nui unlock");
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextMuted, "or type /nui unlock");
 
-            ImGui.Spacing();
-            if (ImGui.Button("Run the setup again"))
-                plugin.OpenSetup();
+        ImGui.Spacing();
+        if (ImGui.Button("Run the setup again"))
+            plugin.OpenSetup();
 
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.TextMuted, "or type /nui setup");
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextMuted, "or type /nui setup");
 
-            ImGui.Spacing();
-            ImGui.TextColored(Theme.Accent, "4");
-            ImGui.SameLine();
-            ImGui.TextWrapped("Back up and share your setup on the Profiles page.");
-        });
+        ImGui.Spacing();
+        ImGui.TextColored(Theme.Accent, "4");
+        ImGui.SameLine();
+        ImGui.TextWrapped("Back up and share your setup on the Profiles page.");
 
-        // ---- Mouseover actions
+        ImGui.Spacing();
+        ImGui.Spacing();
+        Widgets.SectionLabel("Commands");
+        ImGui.TextColored(Theme.Accent, "/nui");
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextMuted, "Open or close this window.");
+        ImGui.TextColored(Theme.Accent, "/nui unlock");
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextMuted, "Start or stop unlock mode, to move elements.");
+        ImGui.TextColored(Theme.Accent, "/nui setup");
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextMuted, "Run the setup again.");
+    }
+
+    // The mouse tab of Others: what the mouse does over the frames (mouseover actions) and the rings around the cursor.
+    private void DrawMouse()
+    {
         Widgets.Card("##card_mouseover", 6, () =>
         {
             Widgets.SectionLabel("Mouseover actions");
@@ -538,46 +539,8 @@ public class MainWindow : Window, IDisposable
             ImGui.TextWrapped("With the mouse over one of the frames of NahjaUI (yours, the party, the alliance, the enemies), an action you use goes to that frame's unit, if the action can be used on it. Otherwise it goes where it would go anyway. Actions placed on the ground are dropped where that unit is.");
         });
 
-        // ---- What is inside
-        Widgets.Card("##card_pages", Pages.Length + 1, () =>
-        {
-            Widgets.SectionLabel("What is inside");
-
-            foreach (var page in Pages)
-            {
-                if (page is "General")
-                    continue;
-
-                ImGui.PushStyleColor(ImGuiCol.Text, Theme.Accent);
-                var open = ImGui.Selectable($"{page}##open_{page}", false, ImGuiSelectableFlags.None, new Vector2(ImGui.CalcTextSize("Status effects").X + 24f * ImGuiHelpers.GlobalScale, 0f));
-                ImGui.PopStyleColor();
-
-                ImGui.SameLine();
-                ImGui.TextColored(Theme.TextMuted, PageSubtitle(page));
-
-                if (open)
-                {
-                    plugin.Configuration.SelectedPage = page;
-                    plugin.RequestSave();
-                }
-            }
-        });
-
-        // ---- Commands
-        Widgets.Card("##card_commands", 5, () =>
-        {
-            Widgets.SectionLabel("Commands");
-            ImGui.TextColored(Theme.Accent, "/nui");
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.TextMuted, "Open or close this window.");
-            ImGui.TextColored(Theme.Accent, "/nui unlock");
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.TextMuted, "Start or stop unlock mode, to move elements.");
-            ImGui.TextColored(Theme.Accent, "/nui setup");
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.TextMuted, "Run the setup again.");
-        });
-
+        // The mouse cursor ring and the global cooldown ring.
+        plugin.CursorRingSystem.DrawSettings();
     }
 
     // The page has four tabs: the window itself, the colors, the shape of bars and icons, and how the interface behaves.
@@ -819,68 +782,46 @@ public class MainWindow : Window, IDisposable
         var layout = plugin.Layout;
         layout.MarkLayoutPageOpen();
 
-        // The explanation and the button stay pinned at the top; the rest of the page scrolls under them.
-        Widgets.Callout(
-            "##callout_unlock",
-            "Unlock mode shows every element as a box you can drag. Select one to get its position, size and anchors next to it. Everything is saved automatically, and the size follows the UI scale of Dalamud.",
-            Theme.Info,
-            4,
-            () =>
-            {
-                ImGui.Spacing();
-                if (Widgets.PrimaryButton("Unlock elements"))
-                    layout.UnlockMode = true;
-            });
+        // The button and the slider stay pinned at the top; the rest of the page scrolls under them.
+        if (Widgets.PrimaryButton("Unlock elements"))
+            layout.UnlockMode = true;
+
+        ImGui.SameLine();
+        ResizeControls.Draw(plugin, "main");
+        ImGui.Spacing();
 
         using (Widgets.TabBody("##layout_body"))
         {
-            DrawResizeCard();
-
             // Alphabetical, so an element is found by its name.
             var movable = layout.Positionable.OrderBy(element => element.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var selected = layout.SelectedElement;
 
-            Widgets.Card("##card_elements", movable.Count + 2, () =>
+            // One card (with an id that was never folded: the old "##card_elements" can be saved as folded): the list of elements folds into a drop-down and the settings of the one picked come right under it.
+            Widgets.Card("##card_layout_element", 16, () =>
             {
-                Widgets.SectionLabel("Elements");
-
-                foreach (var element in movable)
+                if (ImGui.BeginCombo("Element##layout_element", selected?.Name ?? "Select an element"))
                 {
-                    var listName = layout.HasAnyOwnPosition(element.Id) ? element.Name + "  (own position on some jobs)" : element.Name;
-                    if (ImGui.Selectable(listName + "##" + element.Id, layout.SelectedId == element.Id))
-                        layout.SelectedId = element.Id;
+                    foreach (var element in movable)
+                    {
+                        if (ImGui.Selectable(element.Name + "##" + element.Id, layout.SelectedId == element.Id))
+                            layout.SelectedId = element.Id;
+                    }
+
+                    ImGui.EndCombo();
+                }
+
+                if (selected is not null)
+                {
+                    ImGui.Spacing();
+                    DrawElementEditor(selected);
                 }
             });
-
-            var selected = layout.SelectedElement;
-            if (selected is null)
-            {
-                ImGui.TextColored(Theme.TextMuted, "Select an element to edit its position and size.");
-                return;
-            }
-
-            Widgets.Card("##card_editor", 20, () => DrawElementEditor(selected));
         }
-    }
-
-    // Makes everything bigger or smaller (the numbers saved are changed; nothing stays scaled afterwards). 100 % is always the original size.
-    private void DrawResizeCard()
-    {
-        Widgets.Card("##card_resize", 12, () =>
-        {
-            Widgets.SectionLabel("Resize everything");
-
-            ImGui.TextWrapped("Makes every element bigger or smaller in one go: the sizes, letters, spaces and positions change together, so the layout keeps its shape. Drag the slider and the interface follows it on the screen. The percentage always counts from the normal size (100 %), so you can go up and down and come back to it whenever you want. The normal size changes only when you resize an element by hand: that size becomes its new normal.");
-
-            ImGui.Spacing();
-            ResizeControls.Draw(plugin, "main");
-        });
     }
 
     private void DrawElementEditor(LayoutElement element)
     {
         var data = element.Layout;
-
-        Widgets.SectionLabel(element.Name);
 
         // The element can be placed on the screen or on another element (the enfeeblements under the target bar, for example).
         if (AnchorControls.DrawAnchors(plugin.Layout, element))
@@ -917,14 +858,13 @@ public class MainWindow : Window, IDisposable
             plugin.RequestSave();
 
         ImGui.Spacing();
-        ImGui.TextColored(Theme.TextMuted, "Show this element");
         if (VisibilityControls.Draw(data))
             plugin.RequestSave();
 
         ImGui.Spacing();
 
         var locked = data.Locked;
-        if (ImGui.Checkbox("Locked (cannot be moved in unlock mode)", ref locked))
+        if (ImGui.Checkbox("Locked", ref locked))
         {
             data.Locked = locked;
             plugin.RequestSave();

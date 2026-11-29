@@ -63,27 +63,13 @@ internal sealed class ProgressBarModule : IDisposable
             Height = 22
         });
 
-        // The global cooldown bar is off by default: it waits in the middle of the screen until somebody turns it on and places it.
-        GcdElement = plugin.Layout.Register("progressbar.gcd", "Global cooldown bar", new ElementLayout
-        {
-            ScreenAnchor = AnchorPoint.Center,
-            SelfAnchor = AnchorPoint.Center,
-            OffsetX = 0,
-            OffsetY = 0,
-            Width = 240,
-            Height = 6
-        });
-
-        // PvP has another column of bars (the Frontline gauge is above), so these two have a common position for PvP apart from the one of PvE.
+        // PvP has another column of bars (the Frontline gauge is above), so this one has a common position for PvP apart from the one of PvE.
         PlayerElement.SeparatePvp = true;
-        GcdElement.SeparatePvp = true;
 
         Plugin.AddonLifecycle.RegisterListener(AddonEvent.PreDraw, NativeBars, OnNativePreDraw);
     }
 
     public LayoutElement PlayerElement { get; }
-
-    public LayoutElement GcdElement { get; }
 
     public LayoutElement TargetElement { get; }
 
@@ -144,8 +130,6 @@ internal sealed class ProgressBarModule : IDisposable
         var (playerPos, playerSize) = LayoutManager.GetRect(PlayerElement.Layout);
         plugin.GameCover.Draw(playerPos, playerSize, 80f * UiScale.Overlay, () => DrawBar(settings.Player, PlayerElement, snapshot.Player?.Cast, preview, false, true));
 
-        DrawGcd(settings.Gcd, snapshot.Gcd, preview);
-
         // The icon of an enemy action means nothing (the game's own bar has none): the target bar shows it only for allies.
         var (targetPos, targetSize) = LayoutManager.GetRect(TargetElement.Layout);
         plugin.GameCover.Draw(targetPos, targetSize, 80f * UiScale.Overlay, () => DrawBar(settings.Target, TargetElement, snapshot.Target?.Cast, preview, true, false));
@@ -153,75 +137,6 @@ internal sealed class ProgressBarModule : IDisposable
         // The focus bar works like the target's. The game's own focus cast bar is part of its focus frame, which the Focus frame hides.
         var (focusPos, focusSize) = LayoutManager.GetRect(FocusElement.Layout);
         plugin.GameCover.Draw(focusPos, focusSize, 80f * UiScale.Overlay, () => DrawBar(settings.Focus, FocusElement, snapshot.Focus?.Cast, preview, true, false));
-    }
-
-    // The global cooldown: a thin bar that fills while it runs, with the queue window (last 0.5 s) and the weave limit marked.
-    private void DrawGcd(GcdBarSettings settings, GcdSnapshot? gcd, bool preview)
-    {
-        if (!settings.Enabled || !plugin.Layout.IsShown(GcdElement, preview))
-            return;
-
-        preview |= plugin.Layout.IsPreviewing(GcdElement.Id) && !plugin.GameData.Current.Context.InCombat;
-
-        float elapsed, total;
-        if (gcd is { Active: true })
-        {
-            elapsed = gcd.Elapsed;
-            total = gcd.Total;
-        }
-        else if (preview)
-        {
-            total = 2.5f;
-            elapsed = 1.5f;
-
-            if (!plugin.Layout.UnlockMode)
-                PreviewBadge.Draw(ImGui.GetBackgroundDrawList(), LayoutManager.GetRect(GcdElement.Layout).Item1);
-        }
-        else if (settings.AlwaysVisible)
-        {
-            total = 2.5f;
-            elapsed = 0f;
-        }
-        else
-        {
-            return;
-        }
-
-        var scale = UiScale.Overlay;
-        var (pos, size) = LayoutManager.GetRect(GcdElement.Layout);
-        var max = pos + size;
-        var rounding = MathF.Min(MathF.Round(GlobalColors.Current.Rounding * scale), size.Y / 2f);
-        var thickness = MathF.Max(1f, MathF.Round(scale));
-        var drawList = ImGui.GetBackgroundDrawList();
-
-        var fraction = Math.Clamp(elapsed / total, 0f, 1f);
-
-        drawList.AddRectFilled(pos, max, ImGui.GetColorU32(settings.BackgroundColor), rounding, ImDrawFlags.RoundCornersAll);
-
-        var fillRight = MathF.Round(pos.X + size.X * fraction);
-        if (fillRight > pos.X)
-            FillShape(drawList, pos, max, pos.X, fillRight, ImGui.GetColorU32(settings.BarColor), rounding, ImDrawFlags.RoundCornersAll, true);
-
-        // The queue window: from 0.5 s before the end to the end. An action pressed here is kept and used right when the cooldown ends.
-        var queue = settings.QueueMs / 1000f;
-        if (settings.ShowQueueWindow && queue > 0f && total > queue)
-        {
-            var x = MathF.Round(pos.X + size.X * ((total - queue) / total));
-            FillShape(drawList, pos, max, x, max.X, ImGui.GetColorU32(Theme.WithAlpha(settings.QueueColor, 0.45f)), rounding, ImDrawFlags.RoundCornersAll);
-            var lineX = x + thickness / 2f;
-            drawList.AddLine(new Vector2(lineX, pos.Y), new Vector2(lineX, max.Y), ImGui.GetColorU32(settings.QueueColor), thickness);
-        }
-
-        // The weave limit: an ability used after this line delays the next global action.
-        var weave = settings.WeaveMs / 1000f;
-        if (settings.ShowWeaveWindow && weave > 0f && total > weave)
-        {
-            var x = MathF.Round(pos.X + size.X * ((total - weave) / total));
-            var lineX = x + thickness / 2f;
-            drawList.AddLine(new Vector2(lineX, pos.Y), new Vector2(lineX, max.Y), ImGui.GetColorU32(settings.WeaveColor), thickness);
-        }
-
-        BorderStyle.BarRect(drawList, pos, max, ImGui.GetColorU32(settings.BorderColor), rounding, ImDrawFlags.RoundCornersAll, thickness);
     }
 
     private void DrawBar(ProgressBarSettings settings, LayoutElement element, CastSnapshot? cast, bool preview, bool isTarget, bool allowIcon)

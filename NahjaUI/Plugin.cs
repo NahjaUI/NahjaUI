@@ -72,7 +72,9 @@ public sealed class Plugin : IDalamudPlugin
     internal ProgressBarEditor ProgressBarEditorPage { get; init; }
     internal JobGaugeModule JobGaugeSystem { get; init; }
     internal JobGaugeEditor JobGaugeEditorPage { get; init; }
+    internal NahjaUI.Modules.Jobs.JobsEditor JobsEditorPage { get; init; }
     internal HudBarModule HudBarSystem { get; init; }
+    internal NahjaUI.Modules.CursorRing.CursorRingModule CursorRingSystem { get; init; }
     internal MouseoverActions MouseoverSystem { get; init; }
 
     /// <summary>Makes the whole interface bigger or smaller once, on request (Layout page and the setup).</summary>
@@ -151,6 +153,7 @@ public sealed class Plugin : IDalamudPlugin
             NahjaUI.Modules.Filters.DefaultFilters.EnsureCreated(Configuration);
             NahjaUI.Modules.Filters.DefaultFilters.AddMissingThunders(Configuration.Filters);
             NahjaUI.Modules.Filters.DefaultFilters.RemoveClosedPositionFromDancePartner(Configuration.Filters);
+            HangBardSongsFromSoulVoice(Configuration);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreak);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreakPvp);
             WhitenUmbralHearts(Configuration.JobGauges.Extra);
@@ -168,7 +171,9 @@ public sealed class Plugin : IDalamudPlugin
         ProgressBarEditorPage = new ProgressBarEditor(this);
         JobGaugeSystem = new JobGaugeModule(this);
         JobGaugeEditorPage = new JobGaugeEditor(this);
+        JobsEditorPage = new NahjaUI.Modules.Jobs.JobsEditor(this);
         HudBarSystem = new HudBarModule(this);
+        CursorRingSystem = new NahjaUI.Modules.CursorRing.CursorRingModule(this);
         MouseoverSystem = new MouseoverActions(this);
         Rescaler = new NahjaUI.Core.Profiles.ConfigRescaler(this);
         HudBarEditorPage = new HudBarEditor(this);
@@ -225,6 +230,7 @@ public sealed class Plugin : IDalamudPlugin
         Safely(() => JobGaugeSystem.Dispose());
         Safely(() => MouseoverSystem.Dispose());
         Safely(() => HudBarSystem.Dispose());
+        Safely(() => CursorRingSystem.Dispose());
         Safely(() => StatusEffectsSystem.Dispose());
         Safely(() => PartyListSystem.Dispose());
         Safely(() => AllianceListSystem.Dispose());
@@ -253,7 +259,12 @@ public sealed class Plugin : IDalamudPlugin
         Guard("layout", () =>
         {
             var currentSnapshot = GameData.Current;
-            Layout.SyncJob(currentSnapshot.IsLoggedIn ? GameNames.ProfileJobId(currentSnapshot.Player?.JobId ?? 0u) : 0u, currentSnapshot.Context.InPvP);
+            var playedJob = currentSnapshot.IsLoggedIn ? GameNames.ProfileJobId(currentSnapshot.Player?.JobId ?? 0u) : 0u;
+
+            // Unlock mode started from the Jobs page for another job: the positions shown and saved are that job's.
+            var layoutJob = Layout.UnlockMode && Layout.UnlockJobId != 0 ? Layout.UnlockJobId : playedJob;
+            var layoutPvp = Layout.UnlockMode && Layout.UnlockJobId != 0 ? Layout.UnlockPvp : currentSnapshot.Context.InPvP;
+            Layout.SyncJob(layoutJob, layoutPvp);
         });
 
         // Nothing stays out of the screen: an element that is partly out is moved back inside.
@@ -286,7 +297,7 @@ public sealed class Plugin : IDalamudPlugin
 
         // Drawn first, so the nameplates stay under every frame (the player's, the target's, the enemies', the party's).
         Guard("nameplates", NamePlateSystem.Draw);
-        Guard("HUD bars", HudBarSystem.Draw);
+        Guard("frames", HudBarSystem.Draw);
         Guard("status effects", StatusEffectsSystem.Draw);
         Guard("party list", PartyListSystem.Draw);
         Guard("alliance list", AllianceListSystem.Draw);
@@ -295,10 +306,76 @@ public sealed class Plugin : IDalamudPlugin
         Guard("progress bars", ProgressBarSystem.Draw);
         Guard("job gauges", JobGaugeSystem.Draw);
         Guard("unlock overlay", UnlockOverlay.Draw);
+        Guard("cursor ring", CursorRingSystem.Draw);
 
         Guard("cursor", HudBarSystem.UpdateCursor);
 
         FlushSave();
+    }
+
+    // The Repertoire row of the Bard is not drawn any more, but it used to sit between Soul Voice and the songs and it still held 6 px of the column. The song row
+    // (and anything else hung from the Repertoire) is hung from what the Repertoire hung from, with its offset added, so the songs follow Soul Voice with no gap.
+    // It does nothing once nothing hangs from the Repertoire.
+    private static void HangBardSongsFromSoulVoice(Configuration config)
+    {
+        const string repertoire = "gauge.brd.repertoire";
+
+        bool Rehang(ElementLayout layout, ElementLayout? parent)
+        {
+            if (layout.AttachTo != repertoire || parent is null || string.IsNullOrEmpty(parent.AttachTo) || parent.AttachTo == repertoire)
+                return false;
+
+            // Only a column hung from the bottom of the one above, top to top (what the standard column does).
+            if (parent.ScreenAnchor != AnchorPoint.Bottom || parent.SelfAnchor != AnchorPoint.Top)
+                return false;
+
+            layout.AttachTo = parent.AttachTo;
+            layout.OffsetX += parent.OffsetX;
+            layout.OffsetY += parent.OffsetY;
+            return true;
+        }
+
+        var changed = false;
+
+        config.Layouts.TryGetValue(repertoire, out var liveParent);
+        foreach (var (id, layout) in config.Layouts)
+        {
+            if (id != repertoire)
+                changed |= Rehang(layout, liveParent);
+        }
+
+        config.CommonLayouts.TryGetValue(repertoire, out var commonParents);
+        config.JobLayouts.TryGetValue(repertoire, out var jobParents);
+
+        foreach (var (id, byKey) in config.CommonLayouts)
+        {
+            if (id == repertoire)
+                continue;
+
+            foreach (var (key, layout) in byKey)
+            {
+                ElementLayout? parent = null;
+                commonParents?.TryGetValue(key, out parent);
+                parent ??= commonParents is not null && commonParents.TryGetValue(0, out var zero) ? zero : liveParent;
+                changed |= Rehang(layout, parent);
+            }
+        }
+
+        foreach (var (id, byKey) in config.JobLayouts)
+        {
+            if (id == repertoire)
+                continue;
+
+            foreach (var (key, layout) in byKey)
+            {
+                ElementLayout? parent = null;
+                jobParents?.TryGetValue(key, out parent);
+                parent ??= commonParents is not null && commonParents.TryGetValue(0, out var zero) ? zero : liveParent;
+                changed |= Rehang(layout, parent);
+            }
+        }
+
+        _ = changed;
     }
 
     // The border of a full Limit Break bar used to be light blue by default; it is white now. Only the old default is changed (a color the user chose stays).

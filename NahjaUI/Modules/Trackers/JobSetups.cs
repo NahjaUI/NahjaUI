@@ -48,12 +48,20 @@ internal static class JobSetups
         bool MpBar = false,
         Move[]? Moves = null,
         string? Stance = null,
-        bool Spellbook = false);
+        bool Spellbook = false,
+        bool Hand = false);
+
+    // The Beastmaster came in patch 7.56: its id is read from the game's data (43 if it is not there).
+    private static readonly uint BeastmasterId = GameNames.JobIdByAbbreviation("BST", 43);
+
+    // Crafters and gatherers: no gauge, no rotation, no cooldowns (nothing to track). They get the general row (Sprint, Jog...), the CP / GP bar and the progress bar.
+    private static Job HandJob(uint id, string abbreviation)
+        => new(id, abbreviation, _ => Array.Empty<LayoutElement>(), NoAbilities, NoAbilities, NoAbilities, MpBar: true, Spellbook: true, Hand: true);
 
     // The gauge elements go from the top one to the bottom one. What the job learns first goes at the bottom and what it learns later goes above it
     // (the White Mage learns the lilies before the blood lilies: lilies at the bottom, blood lilies on top, hung from the Rotation row).
     // The rows that are learned at the same level keep the order they have in the settings of the job. Single-row jobs (PLD, WAR, GNB) have no order.
-    //   SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Song, Repertoire. PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
+    //   SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
     private static readonly Dictionary<string, Job> Jobs = new()
     {
         ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
@@ -70,14 +78,27 @@ internal static class JobSetups
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
         ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress"), new Move("Hell's Egress") }),
         ["Viper"] = new Job(41, "VPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("VPR")), ViperRotation, ViperCooldowns, NoAbilities, Moves: new[] { new Move("Slither", true) }),
-        ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 2, 0, 3, 1), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Peloton", ShowWhenReady: false), new Move("Repelling Shot") }),
-        ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives, Moves: new[] { new Move("Peloton", ShowWhenReady: false) }),
-        ["Dancer"] = new Job(38, "DNC", p => BottomUp(p.JobGaugeSystem.ElementsOf("DNC")), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("Peloton", ShowWhenReady: false), new Move("En Avant", true) }, Stance: "Closed Position"),
+        ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 2, 0, 3), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Repelling Shot") }),
+        ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
+        ["Dancer"] = new Job(38, "DNC", p => BottomUp(p.JobGaugeSystem.ElementsOf("DNC")), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
         ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Aetherial Manipulation") }),
         ["Summoner"] = new Job(27, "SMN", p => BottomUp(p.JobGaugeSystem.ElementsOf("SMN")), SummonerRotation, SummonerCooldowns, SummonerDefensives),
         ["Red Mage"] = new Job(35, "RDM", p => new[] { p.JobGaugeSystem.RedStackElement, p.JobGaugeSystem.RedWhiteElement, p.JobGaugeSystem.RedBlackElement }, RedMageRotation, RedMageCooldowns, RedMageDefensives),
         ["Pictomancer"] = new Job(42, "PCT", p => Pick(p.JobGaugeSystem.ElementsOf("PCT"), 1, 0, 2), PictomancerRotation, PictomancerCooldowns, PictomancerDefensives, Moves: new[] { new Move("Smudge") }),
         // The Blue Mage has no gauge and a spellbook of about 120 spells: only the ones chosen below get a tracker (no safety net).
+        // The Beastmaster has no gauge here yet and cannot use role actions: its cooldowns are the ones the game says have a recharge.
+        ["Beastmaster"] = new Job(BeastmasterId, "BST", p => Array.Empty<LayoutElement>(), NoAbilities, NoAbilities, NoAbilities),
+        ["Carpenter"] = HandJob(8, "CRP"),
+        ["Blacksmith"] = HandJob(9, "BSM"),
+        ["Armorer"] = HandJob(10, "ARM"),
+        ["Goldsmith"] = HandJob(11, "GSM"),
+        ["Leatherworker"] = HandJob(12, "LTW"),
+        ["Weaver"] = HandJob(13, "WVR"),
+        ["Alchemist"] = HandJob(14, "ALC"),
+        ["Culinarian"] = HandJob(15, "CUL"),
+        ["Miner"] = HandJob(16, "MIN"),
+        ["Botanist"] = HandJob(17, "BTN"),
+        ["Fisher"] = HandJob(18, "FSH"),
         ["Blue Mage"] = new Job(36, "BLU", p => Array.Empty<LayoutElement>(), BlueMageRotation, BlueMageCooldowns, BlueMageDefensives, MpBar: true, Spellbook: true),
     };
 
@@ -89,11 +110,15 @@ internal static class JobSetups
     // The rows of a gauge as the settings list them (top to bottom) turned upside down: the first one the job learns was listed on top and now goes at the bottom.
     private static LayoutElement[] BottomUp(LayoutElement[] elements) => Enumerable.Reverse(elements).ToArray();
 
-    // The rows in another order (the positions of the list, top to bottom). A list that does not have that many rows is left as it is.
+    // The rows in another order (the positions of the list, top to bottom); a row that is not named is left out (the Repertoire of the Bard is not in its column).
+    // A list that does not have the rows named is left as it is.
     private static LayoutElement[] Pick(LayoutElement[] elements, params int[] order)
-        => elements.Length == order.Length ? order.Select(index => elements[index]).ToArray() : elements;
+        => order.Max() < elements.Length ? order.Select(index => elements[index]).ToArray() : elements;
 
-    public static string[] Names => Jobs.Keys.ToArray();
+    public static string[] Names => Jobs.OrderBy(pair => Array.IndexOf(JobOrder, pair.Value.Id)).Select(pair => pair.Key).ToArray();
+
+    /// <summary>Every job that has a preset: its id and name.</summary>
+    public static (uint Id, string Name)[] AllJobs() => Jobs.OrderBy(pair => Array.IndexOf(JobOrder, pair.Value.Id)).Select(pair => (pair.Value.Id, pair.Key)).ToArray();
 
     public static string? NameOfJob(uint jobId) => Jobs.FirstOrDefault(pair => pair.Value.Id == jobId).Key;
 
@@ -163,6 +188,10 @@ internal static class JobSetups
         // your own). The jobs with the ability themselves (Bard, Machinist, Dancer) also get a dimmed cooldown of it (see Moves), only while it recharges.
         {
             var general = Find("General") ?? CreateGeneral(plugin, engine, builder);
+
+            // The cooldown of Peloton (5 seconds) is not tracked any more: the ones made before go. Only the enhancement stays.
+            foreach (var oldCooldown in engine.MembersOf(general).Where(a => a.Definition.Name == "Peloton" && a.Definition.Rules.Any(rule => rule.IsAbility)).ToList())
+                engine.Remove(oldCooldown);
 
             // The ones made for one job alone (older presets made one for each job) are the same thing as the general one: they go.
             var universal = engine.MembersOf(general).FirstOrDefault(a => a.Definition.Name == "Peloton" && a.Definition.Load.JobIds.Count == 0
@@ -360,32 +389,8 @@ internal static class JobSetups
         // even if they were there already: the user asked for them.
         var showsMp = ArrangeColumn(plugin, job, rotation, cooldowns, defensives, roleRow, restore);
 
-        // PvP has its own column, from the same top: the Rotation row, then 6 px below it the Frontline gauge, the MP bar of PvP, the global
-        // cooldown bar and the progress bar, 1 px apart. There are no job gauges and no CDs rows in PvP, so nothing else is in between,
-        // and every job has the same one.
-        var pvpTop = rotation is null ? TopY : TopY + rotation.Element.Layout.Height + 6;
-        var pvpColumn = new (LayoutElement Element, int Height)[]
-        {
-            (plugin.JobGaugeSystem.FrontlineElement, 6),
-            (plugin.HudBarSystem.MpPvpElement, 6),
-            (plugin.ProgressBarSystem.GcdElement, 6),
-            (plugin.ProgressBarSystem.PlayerElement, 18)
-        };
-
-        foreach (var (pvpElement, pvpHeight) in pvpColumn)
-        {
-            var barTop = pvpTop;
-
-            void PlacePvp(ElementLayout layout)
-            {
-                TrackerPresets.Builder.AttachToScreenTop(layout, barTop);
-                layout.Width = 240;
-                layout.Height = pvpHeight;
-            }
-
-            plugin.Layout.PlaceForJob(pvpElement, job.Id, true, PlacePvp, PlacePvp);
-            pvpTop += pvpHeight + BarGap;
-        }
+        // PvP has its own column (see ArrangePvpColumn); every job has the same one.
+        ArrangePvpColumn(plugin, job, rotation, restore);
 
         var restored = DropRestoredDuplicates();
 
@@ -425,8 +430,57 @@ internal static class JobSetups
             return engine.Trackers.Any(t => t.Definition.GroupId == groupId && t.Definition.Load.JobIds.Any(jid => GameNames.JobMatches(job.Id, jid))) ? group : null;
         }
 
-        ArrangeColumn(plugin, job, engine.EnsureSharedGroup(TrackerEngine.SharedRotationId), RowOf(TrackerEngine.SharedCdsId), RowOf(TrackerEngine.SharedDefensiveId), RowOf(TrackerEngine.SharedRoleId), true);
+        var rotationRow = engine.EnsureSharedGroup(TrackerEngine.SharedRotationId);
+        ArrangeColumn(plugin, job, rotationRow, RowOf(TrackerEngine.SharedCdsId), RowOf(TrackerEngine.SharedDefensiveId), RowOf(TrackerEngine.SharedRoleId), true);
+        ArrangePvpColumn(plugin, job, rotationRow, true);
         plugin.RequestSave();
+    }
+
+    // The column of PvP, from the Rotation row down, each piece hung from the one above (the same for every job; there are no job gauges in PvP):
+    //   Rotation / the Frontline gauge (3 px under it) / the Limit Break of PvP (0 px) / the MP bar of PvP (0 px) / the progress bar (0 px).
+    // The CDs and Defensive CDs rows are hung from the progress bar, so in PvP they follow it down. All of them 240 px wide.
+    private static void ArrangePvpColumn(Plugin plugin, Job job, TrackerGroupRuntime? rotation, bool force)
+    {
+        var column = new (LayoutElement Element, int Height)[]
+        {
+            (plugin.JobGaugeSystem.FrontlineElement, 6),
+            (plugin.JobGaugeSystem.LimitBreakPvpElement, 6),
+            (plugin.HudBarSystem.MpPvpElement, 6),
+            (plugin.ProgressBarSystem.PlayerElement, 18)
+        };
+
+        LayoutElement? above = rotation?.Element;
+        var gap = 3;
+
+        foreach (var (element, height) in column)
+        {
+            var hangFrom = above;
+            var hangGap = gap;
+
+            void PlacePvp(ElementLayout layout)
+            {
+                if (hangFrom is null)
+                {
+                    TrackerPresets.Builder.AttachToScreenTop(layout, TopY);
+                }
+                else
+                {
+                    layout.Locked = false;
+                    layout.AttachTo = hangFrom.Id;
+                    layout.ScreenAnchor = AnchorPoint.Bottom;
+                    layout.SelfAnchor = AnchorPoint.Top;
+                    layout.OffsetX = 0;
+                    layout.OffsetY = hangGap;
+                }
+
+                layout.Width = 240;
+                layout.Height = height;
+            }
+
+            plugin.Layout.PlaceForJob(element, job.Id, true, PlacePvp, PlacePvp, force);
+            above = element;
+            gap = 0;
+        }
     }
 
     // The standard column of every job, from the top, each piece hung from the one above (the user can still move any of them):
@@ -477,7 +531,8 @@ internal static class JobSetups
             }, force);
         }
 
-        var above = rotation?.Element;
+        // Crafters and gatherers have no Rotation row: their bars start at the top of the column.
+        var above = job.Hand ? null : rotation?.Element;
         var aboveIsBar = false;
 
         // The parts of the job gauge, from the top one down.
@@ -521,10 +576,6 @@ internal static class JobSetups
             layout.Height = 18;
         });
 
-        // The global cooldown bar is not a piece of the column: it is off by default, and whoever turns it on places it. The own place that older
-        // presets saved for the job (hung from the progress bar) goes, so the bar follows the common one (the middle of the screen, 0, 0).
-        layouts.ClearOwnPosition(plugin.ProgressBarSystem.GcdElement, job.Id);
-
         above = cast;
 
         // A row under the one above it, 3 px apart. If the job has what the common place expects above it, the place is the common one.
@@ -555,7 +606,8 @@ internal static class JobSetups
     // of the group "General" (Sprint, which every job has, goes first).
     private static readonly uint[] JobOrder =
     {
-        19, 21, 32, 37, 24, 28, 33, 40, 20, 22, 30, 34, 39, 41, 23, 31, 38, 25, 27, 35, 42, 36
+        19, 21, 32, 37, 24, 28, 33, 40, 20, 22, 30, 34, 39, 41, BeastmasterId, 23, 31, 38, 25, 27, 35, 42, 36,
+        8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
     };
 
     private static int OrderOf(TrackerDefinition tracker)
@@ -937,11 +989,12 @@ internal static class JobSetups
     private static void WhiteMageRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // Dia always up, then Sacred Sight (Glare IV, with its stacks), then what the other cooldowns give and runs out
-        // (Divine Grace lets Divine Caress follow Temperance).
+        // (Divine Grace lets Divine Caress follow Temperance). Sacred Sight and Freecure have an aura of their own (see the White Mage gauge),
+        // so their trackers are made switched off.
         b.Enfeeblement(row, "Dia", "Aero II", "Aero");
-        b.Enhancement(row, "Sacred Sight", stacks: true, iconAbility: "Glare IV");
+        b.Enhancement(row, "Sacred Sight", stacks: true, iconAbility: "Glare IV", enabled: false);
         b.Enhancement(row, "Divine Grace");
-        b.Enhancement(row, "Freecure");
+        b.Enhancement(row, "Freecure", enabled: false);
     }
 
     private static void WhiteMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -1263,25 +1316,28 @@ internal static class JobSetups
 
     private static void BardRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The two DoTs and Hawk's Eye are followed by the gauge (two pips) and by an aura, so their trackers are there but switched off. Then what the other
-        // buttons give (Blast Arrow, Resonant Arrow, Radiant Encore).
+        // Everything of the Bard's rotation is covered by the gauge and the auras, so the trackers are there but switched off (switch one on to see it):
+        // the two DoTs (the gauge has their dots), and the five statuses that have an aura of their own. In the order the auras go.
         b.Enfeeblement(row, false, "Stormbite", "Windbite");
         b.Enfeeblement(row, false, "Caustic Bite", "Venomous Bite");
-        b.Enhancement(row, "Blast Arrow Ready");
-        b.Enhancement(row, "Resonant Arrow Ready");
-        b.Enhancement(row, "Radiant Encore Ready");
+        b.Enhancement(row, "Radiant Encore Ready", enabled: false);
+        b.Enhancement(row, "Blast Arrow Ready", enabled: false);
         b.Enhancement(row, "Hawk's Eye", enabled: false);
+        b.Enhancement(row, "Resonant Arrow Ready", enabled: false);
+        b.Enhancement(row, "Barrage", enabled: false);
     }
 
     private static void BardCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The three songs share their cooldown: one tracker that shows the song that is playing and then the cooldown. They are tied to the
-        // gauge, so first. Then from the longest cooldown to the shortest.
-        b.Cd(row, "Wanderer's Minuet", new[] { "Wanderer's Minuet" }, new[] { "Wanderer's Minuet", "Mage's Ballad", "Army's Paeon" });
-        b.Cd(row, "Raging Strikes", new[] { "Raging Strikes" }, new[] { "Raging Strikes" });
-        b.Cd(row, "Battle Voice", new[] { "Battle Voice" }, new[] { "Battle Voice" });
-        b.Cd(row, "Barrage", new[] { "Barrage" }, new[] { "Barrage" });
+        // The three songs, one tracker each (the game names the Minuet "the Wanderer's Minuet"), switched off: the gauge already shows them. Then the party
+        // buffs and the rest from the longest cooldown to the shortest.
+        b.Cd(row, "the Wanderer's Minuet", new[] { "the Wanderer's Minuet" }, enabled: false);
+        b.Cd(row, "Army's Paeon", new[] { "Army's Paeon" }, enabled: false);
+        b.Cd(row, "Mage's Ballad", new[] { "Mage's Ballad" }, enabled: false);
         b.Cd(row, "Radiant Finale", new[] { "Radiant Finale" }, new[] { "Radiant Finale" });
+        b.Cd(row, "Battle Voice", new[] { "Battle Voice" }, new[] { "Battle Voice" });
+        b.Cd(row, "Raging Strikes", new[] { "Raging Strikes" }, new[] { "Raging Strikes" });
+        b.Cd(row, "Barrage", new[] { "Barrage" }, new[] { "Barrage" });
         b.Cd(row, "Sidewinder", new[] { "Sidewinder" });
         b.Cd(row, "Empyreal Arrow", new[] { "Empyreal Arrow" });
         // Rain of Death shares its charges with Bloodletter: one tracker.
@@ -1290,9 +1346,9 @@ internal static class JobSetups
 
     private static void BardDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The one that covers the party, then the individual ones.
-        b.Cd(row, "Troubadour", new[] { "Troubadour" }, new[] { "Troubadour" });
+        // The individual one first, then the one that covers the party.
         b.Cd(row, "Nature's Minne", new[] { "Nature's Minne" }, new[] { "Nature's Minne" });
+        b.Cd(row, "Troubadour", new[] { "Troubadour" }, new[] { "Troubadour" });
         b.Cd(row, "The Warden's Paean", new[] { "The Warden's Paean" });
     }
 

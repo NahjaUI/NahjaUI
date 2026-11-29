@@ -10,7 +10,7 @@ using NahjaUI.Game;
 
 namespace NahjaUI.Modules.JobGauges;
 
-/// <summary>The "Job gauges" page of the main window: one card per job (White Mage and Warrior for now).</summary>
+/// <summary>The settings cards of the job gauges, drawn by the Jobs page (the Gauge tab of each job).</summary>
 internal sealed class JobGaugeEditor
 {
     private readonly Plugin plugin;
@@ -20,36 +20,15 @@ internal sealed class JobGaugeEditor
         this.plugin = plugin;
     }
 
-    public void Draw()
+    /// <summary>True when the job has gauge cards on this page.</summary>
+    public static bool HasCards(uint jobId) => Array.FindIndex(Jobs, entry => entry.JobId == jobId) >= 0;
+
+    /// <summary>The gauge cards of one job (used by the Gauge tab of the Jobs page). Sets the job that shows sample values while it is drawn.</summary>
+    internal void DrawJobCards(uint jobId)
     {
+        plugin.JobGaugeSystem.PreviewJobId = jobId;
 
-        // Cards follow the order of the game's job list: tanks (PLD, WAR, DRK, GNB), healers (WHM, SCH, AST, SGE),
-        // melee (MNK, DRG, NIN, SAM, RPR, VPR, BST), physical ranged (BRD, MCH, DNC), magical ranged (BLM, SMN, RDM, PCT, BLU).
-        // New jobs are added in their place in this list.
-        var current = NahjaUI.Game.GameNames.ProfileJobId(plugin.GameData.Current.Player?.JobId ?? 0);
-        var currentEntry = Array.FindIndex(Entries, entry => entry.JobId == current);
-
-        // By default the gauge of the job being played. The combo lets the user edit another job's gauge meanwhile.
-        var shown = chosen >= 0 ? chosen : Math.Max(currentEntry, 0);
-
-        if (ImGui.BeginCombo("Job", Entries[shown].Name))
-        {
-            for (var i = 0; i < Entries.Length; i++)
-            {
-                var label = i == currentEntry ? $"{Entries[i].Name} (current)" : Entries[i].Name;
-                if (ImGui.Selectable(label, i == shown))
-                    chosen = i == currentEntry ? -1 : i;
-            }
-
-            ImGui.EndCombo();
-        }
-
-        ImGui.Spacing();
-
-        // While this page is open, the gauge being edited (only that one) shows sample values, so it can be adjusted without playing the job.
-        plugin.JobGaugeSystem.PreviewJobId = Entries[shown].JobId;
-
-        switch (Entries[shown].JobId)
+        switch (jobId)
         {
             case 19:
                 DrawBarGauge("Paladin", "pld", plugin.Configuration.JobGauges.Paladin, plugin.JobGaugeSystem.PaladinElement, "Oath Gauge");
@@ -62,7 +41,6 @@ internal sealed class JobGaugeEditor
                 break;
             case 35:
                 DrawRedMage(plugin.Configuration.JobGauges.RedMage);
-                DrawRedMageAuras(plugin.Configuration.JobGauges.RedMage);
                 break;
             case 28:
                 DrawScholar(plugin.Configuration.JobGauges.Scholar);
@@ -73,35 +51,14 @@ internal sealed class JobGaugeEditor
             case 40:
                 DrawSage(plugin.Configuration.JobGauges.Sage);
                 break;
-            case 25:
-                if (ExtraGauges.ByJob.TryGetValue(25, out var blackMage))
-                    DrawExtra(blackMage);
-
-                DrawBlackMageAura(plugin.Configuration.JobGauges.BlackMage);
-                break;
-            case 38:
-                if (ExtraGauges.ByJob.TryGetValue(38, out var dancer))
-                    DrawExtra(dancer);
-
-                DrawDancerAuras(plugin.Configuration.JobGauges.Dancer);
-                break;
             case 21:
                 DrawBarGauge("Warrior", "war", plugin.Configuration.JobGauges.Warrior, plugin.JobGaugeSystem.WarriorElement, "Beast Gauge", extra: () => DrawWarriorBeastExtras(plugin.Configuration.JobGauges.Warrior));
                 DrawWarriorExtras(plugin.Configuration.JobGauges.Warrior);
                 break;
             default:
-                if (ExtraGauges.ByJob.TryGetValue(Entries[shown].JobId, out var extra))
-                {
-                    DrawExtra(extra);
-
-                    if (Entries[shown].JobId == 23)
-                        DrawBardAura(plugin.Configuration.JobGauges.BardAura);
-                }
-                else
-                {
+                // The rows of a generic gauge are listed one by one on the Jobs page (DrawGaugePart).
+                if (!ExtraGauges.ByJob.ContainsKey(jobId))
                     DrawWhiteMage(plugin.Configuration.JobGauges.WhiteMage);
-                    DrawWhiteMageAura(plugin.Configuration.JobGauges.WhiteMageAura);
-                }
 
                 break;
         }
@@ -129,7 +86,7 @@ internal sealed class JobGaugeEditor
     }
 
     // The jobs that have a gauge, in the order of the game's job list. New jobs are added in their place.
-    private static readonly (uint JobId, string Name)[] Entries =
+    internal static readonly (uint JobId, string Name)[] Jobs =
     {
         (19, "Paladin"), (21, "Warrior"), (32, "Dark Knight"), (37, "Gunbreaker"), (24, "White Mage"), (28, "Scholar"), (33, "Astrologian"), (40, "Sage"),
         (20, "Monk"), (22, "Dragoon"), (30, "Ninja"), (34, "Samurai"), (39, "Reaper"), (41, "Viper"),
@@ -137,14 +94,11 @@ internal sealed class JobGaugeEditor
         (25, "Black Mage"), (27, "Summoner"), (35, "Red Mage"), (42, "Pictomancer")
     };
 
-    // The job picked by hand (index into Entries), or -1 to follow the job being played.
-    private int chosen = -1;
-
     private void DrawWhiteMage(WhiteMageGaugeSettings settings)
     {
         Widgets.Card("##card_gauge_whm", 25, () =>
         {
-            Widgets.SectionLabel("White Mage");
+            Widgets.SectionLabel("Lilies");
 
             var enabled = settings.Enabled;
             if (ImGui.Checkbox("Enabled", ref enabled))
@@ -335,7 +289,7 @@ internal sealed class JobGaugeEditor
     {
         Widgets.Card("##card_gauge_sch", 22, () =>
         {
-            Widgets.SectionLabel("Scholar (Aetherflow, Faerie Gauge)");
+            Widgets.SectionLabel("Aetherflow, Faerie Gauge");
 
             Check("Enabled##sch", settings.Enabled, v => settings.Enabled = v);
             Widgets.EnabledHint();
@@ -368,7 +322,7 @@ internal sealed class JobGaugeEditor
     {
         Widgets.Card("##card_gauge_ast", 20, () =>
         {
-            Widgets.SectionLabel("Astrologian (Cards, Crown card)");
+            Widgets.SectionLabel("Cards, Crown card");
 
             Check("Enabled##ast", settings.Enabled, v => settings.Enabled = v);
             Widgets.EnabledHint();
@@ -393,52 +347,64 @@ internal sealed class JobGaugeEditor
     }
 
     // The page of a job with a generic gauge (melee, physical ranged and casters): the same controls for all of them, one block for each row.
-    private void DrawExtra(ExtraGaugeDef def)
+    /// <summary>The settings of ONE row of a generic gauge (size, space between pips and colours), for the Jobs page. Its switch is on the list.</summary>
+    internal void DrawGaugePart(uint jobId, string partId)
     {
+        plugin.JobGaugeSystem.PreviewJobId = jobId;
+
+        if (!ExtraGauges.ByJob.TryGetValue(jobId, out var def))
+            return;
+
+        var index = Array.FindIndex(def.Parts, p => p.Id == partId);
+        if (index < 0)
+            return;
+
+        var part = def.Parts[index];
         var settings = plugin.Configuration.JobGauges.Extra.For(def.Abbr);
+        var partSettings = settings.Part(part.Id);
         var id = def.Abbr.ToLowerInvariant();
-        var elements = plugin.JobGaugeSystem.ElementsOf(def.Abbr);
+        var element = plugin.JobGaugeSystem.ElementsOf(def.Abbr)[index];
 
-        Widgets.Card($"##card_gauge_{id}", 10 + def.Parts.Length * 6, () =>
+        Widgets.Card($"##card_part_{id}{part.Id}", 30 + part.Colors.Length * 2, () =>
         {
-            Widgets.SectionLabel($"{def.Name} ({string.Join(", ", def.Parts.Select(part => part.Label))})");
+            SizeControls(part.Label, element.Layout);
 
-            Check($"Enabled##{id}", settings.Enabled, v => settings.Enabled = v);
-            Widgets.EnabledHint();
+            // Only the rows of pips or slots have space between their parts (the bars do not).
+            if (def.Sample.FirstOrDefault(p => p.Id == part.Id)?.Kind != GaugePartKind.Bar)
+                Slider($"Space between pips (px)##{id}{part.Id}gap", partSettings.GapPx ?? settings.GapPx, 20, v => partSettings.GapPx = v);
 
-            for (var i = 0; i < def.Parts.Length; i++)
+            // A row with a refresh warning (the DoTs): from how many seconds left the bar changes colour (and where its mark is).
+            if (part.WarnSeconds > 0f)
             {
-                var part = def.Parts[i];
-                var partSettings = settings.Part(part.Id);
-
-                ImGui.Spacing();
-                ImGui.TextDisabled(part.Label);
-                Check($"Show##{id}{part.Id}", partSettings.Show, v => partSettings.Show = v);
-                SizeControls(part.Label, elements[i].Layout);
-
-                // Only the rows of pips or slots have space between their parts (the bars do not).
-                if (def.Sample.FirstOrDefault(p => p.Id == part.Id)?.Kind != GaugePartKind.Bar)
-                    Slider($"Space between pips (px)##{id}{part.Id}gap", partSettings.GapPx ?? settings.GapPx, 20, v => partSettings.GapPx = v);
-
-                for (var c = 0; c < part.Colors.Length; c++)
+                var warn = (int)MathF.Round(partSettings.WarnSeconds ?? part.WarnSeconds);
+                if (ImGui.SliderInt($"Change colour at (seconds left)##{id}{part.Id}warn", ref warn, 1, 30))
                 {
-                    var index = c;
-                    Color($"{part.ColorNames[c]} color##{id}{part.Id}{c}", settings.ColorOf(part, c), false, v => partSettings.Colors[index] = v, part.Colors[c]);
+                    partSettings.WarnSeconds = warn;
+                    plugin.RequestSave();
                 }
             }
 
+            for (var c = 0; c < part.Colors.Length; c++)
+            {
+                var colorIndex = c;
+                Color($"{part.ColorNames[c]} color##{id}{part.Id}{c}", settings.ColorOf(part, c), false, v => partSettings.Colors[colorIndex] = v, part.Colors[c]);
+            }
+
+            // The look of this row alone: the writing on it, its background and its border (and the marks, if it has any).
             ImGui.Spacing();
-            ImGui.PushID($"{id}Text");
-            if (HudBarEditor.TextControls(settings.Text))
+            ImGui.PushID($"{id}{part.Id}Text");
+            if (HudBarEditor.TextControls(partSettings.Text))
                 plugin.RequestSave();
             ImGui.PopID();
 
             ImGui.Spacing();
-            if (HudBarEditor.BackgroundAndBorder($"bgbd7_{id}", "Background color", "Border color",
-                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
-                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
+            if (HudBarEditor.BackgroundAndBorder($"bgbd7_{id}{part.Id}", "Background color", "Border color",
+                partSettings.CustomBackground, partSettings.BackgroundColor, onBg => partSettings.CustomBackground = onBg, colBg => partSettings.BackgroundColor = colBg,
+                partSettings.CustomBorder, partSettings.BorderColor, onBd => partSettings.CustomBorder = onBd, colBd => partSettings.BorderColor = colBd))
                 plugin.RequestSave();
-            Color($"Mark color##{id}", settings.MarkColor, true, v => settings.MarkColor = v, Widgets.Default(settings).MarkColor);
+
+            if (part.Marks is not null || part.WarnSeconds > 0f)
+                Color($"Mark color##{id}{part.Id}mk", partSettings.MarkColor, true, v => partSettings.MarkColor = v, Widgets.Default(partSettings).MarkColor);
         });
     }
 
@@ -446,7 +412,7 @@ internal sealed class JobGaugeEditor
     {
         Widgets.Card("##card_gauge_sge", 22, () =>
         {
-            Widgets.SectionLabel("Sage (Addersgall, Addersting)");
+            Widgets.SectionLabel("Addersgall, Addersting");
 
             Check("Enabled##sge", settings.Enabled, v => settings.Enabled = v);
             Widgets.EnabledHint();
@@ -480,7 +446,7 @@ internal sealed class JobGaugeEditor
         const string id = "gnb";
         Widgets.Card("##card_gauge_gnb", 12, () =>
         {
-            Widgets.SectionLabel("Gunbreaker (Cartridges)");
+            Widgets.SectionLabel("Cartridges");
 
             var enabled = settings.Enabled;
             if (ImGui.Checkbox($"Enabled##{id}", ref enabled))
@@ -524,7 +490,7 @@ internal sealed class JobGaugeEditor
         const string id = "drk";
         Widgets.Card("##card_gauge_drk", 30, () =>
         {
-            Widgets.SectionLabel("Dark Knight (Blood, Darkside)");
+            Widgets.SectionLabel("Blood, Darkside");
 
             void Check(string label, bool value, Action<bool> set)
             {
@@ -608,7 +574,7 @@ internal sealed class JobGaugeEditor
         const string id = "rdm";
         Widgets.Card("##card_gauge_rdm", 26, () =>
         {
-            Widgets.SectionLabel("Red Mage (White Mana, Black Mana, Mana Stacks)");
+            Widgets.SectionLabel("White Mana, Black Mana, Mana Stacks");
 
             void Check(string label, bool value, Action<bool> set)
             {
@@ -700,7 +666,7 @@ internal sealed class JobGaugeEditor
     }
 
     // The Warrior is drawn as one card per piece, each with its own settings: the Beast Gauge (its flash is inside that card, see
-    // DrawWarriorBeastExtras), the Inner Release pips, the Surging Tempest bar, the auras of Primal Rend and Primal Ruination, and the combo pips.
+    // DrawWarriorBeastExtras), the Inner Release pips, the Surging Tempest bar and the combo pips.
     private void DrawWarriorExtras(WarriorGaugeSettings settings)
     {
         const string id = "warx";
@@ -735,7 +701,7 @@ internal sealed class JobGaugeEditor
 
         Widgets.Card("##card_gauge_war_release", 8, () =>
         {
-            Widgets.SectionLabel("Warrior (Inner Release)");
+            Widgets.SectionLabel("Inner Release");
             Check("Show the Inner Release pips", settings.ShowInnerRelease, v => settings.ShowInnerRelease = v);
             ImGui.Spacing();
             SizeControls("Inner Release pips", plugin.JobGaugeSystem.WarriorReleaseElement.Layout);
@@ -746,7 +712,7 @@ internal sealed class JobGaugeEditor
 
         Widgets.Card("##card_gauge_war_tempest", 14, () =>
         {
-            Widgets.SectionLabel("Warrior (Surging Tempest)");
+            Widgets.SectionLabel("Surging Tempest");
             Check("Show the Surging Tempest bar", settings.ShowSurgingTempest, v => settings.ShowSurgingTempest = v);
             Check("Show the seconds on the bar", settings.ShowSurgingTempestSeconds, v => settings.ShowSurgingTempestSeconds = v);
             ImGui.Spacing();
@@ -766,24 +732,9 @@ internal sealed class JobGaugeEditor
             Pick("Bar color", settings.SurgingTempestColor, v => settings.SurgingTempestColor = v, original.SurgingTempestColor);
         });
 
-        Widgets.Card("##card_gauge_war_auras", 7, () =>
-        {
-            Widgets.SectionLabel("Warrior (Primal Rend and Primal Ruination)");
-            Check("Show the auras of Primal Rend and Primal Ruination", settings.ShowProcAuras, v => settings.ShowProcAuras = v);
-            ImGui.Spacing();
-            SizeControls("Auras (the box holds both wings)", plugin.JobGaugeSystem.WarriorAurasElement.Layout);
-
-            var opacity = settings.ProcAuraOpacity;
-            if (ImGui.SliderFloat($"Aura opacity##{id}", ref opacity, 0.1f, 1f))
-            {
-                settings.ProcAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-
         Widgets.Card("##card_gauge_war_combo", 13, () =>
         {
-            Widgets.SectionLabel("Warrior (combo)");
+            Widgets.SectionLabel("Combo");
             Check("Show the combo pips (3 after Heavy Swing, 2 after Overpower)", settings.ShowCombo, v => settings.ShowCombo = v);
             Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
             ImGui.Spacing();
@@ -796,241 +747,16 @@ internal sealed class JobGaugeEditor
         });
     }
 
-    // The Sacred Sight aura of the White Mage: on or off, with a size and an opacity. The sigils show the stacks left (3, 2 or 1).
-    private void DrawWhiteMageAura(WhiteMageAuraSettings settings)
+    /// <summary>The colors of the Black Mage's MP bar when the MP no longer reaches for Fire or Flare (the bar itself is on the Frames page).</summary>
+    internal void DrawBlackMageMpBar()
     {
-        Widgets.Card("##card_gauge_whm_sacredsight", 6, () =>
-        {
-            Widgets.SectionLabel("White Mage (Sacred Sight)");
-
-            var show = settings.ShowSacredSightAura;
-            if (ImGui.Checkbox("Show the Sacred Sight auras##whms", ref show))
-            {
-                settings.ShowSacredSightAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Sacred Sight auras (the box holds both arcs)", plugin.JobGaugeSystem.SacredSightElement.Layout);
-
-            var opacity = settings.SacredSightAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##whms", ref opacity, 0.1f, 1f))
-            {
-                settings.SacredSightAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
-
-            var showFreeCure = settings.ShowFreeCureAura;
-            if (ImGui.Checkbox("Show the Freecure aura (the next Cure II costs no MP)##whmf", ref showFreeCure))
-            {
-                settings.ShowFreeCureAura = showFreeCure;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Freecure aura", plugin.JobGaugeSystem.FreeCureElement.Layout);
-
-            var freeCureOpacity = settings.FreeCureAuraOpacity;
-            if (ImGui.SliderFloat("Freecure opacity##whmf", ref freeCureOpacity, 0.1f, 1f))
-            {
-                settings.FreeCureAuraOpacity = freeCureOpacity;
-                plugin.RequestSave();
-            }
-        });
-    }
-
-    // The Hawk's Eye aura of the Bard: on or off, with a size and an opacity. The part in color is the time left of the 30 seconds.
-    private void DrawBardAura(BardAuraSettings settings)
-    {
-        Widgets.Card("##card_gauge_brd_hawkseye", 6, () =>
-        {
-            Widgets.SectionLabel("Bard (Hawk's Eye)");
-
-            var show = settings.ShowHawksEyeAura;
-            if (ImGui.Checkbox("Show the Hawk's Eye aura (Straight Shot / Refulgent Arrow ready)##brdh", ref show))
-            {
-                settings.ShowHawksEyeAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Hawk's Eye aura", plugin.JobGaugeSystem.HawksEyeElement.Layout);
-
-            var opacity = settings.HawksEyeAuraOpacity;
-            if (ImGui.SliderFloat("Hawk's Eye opacity##brdh", ref opacity, 0.1f, 1f))
-            {
-                settings.HawksEyeAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-    }
-
-    // The auras of Verfire Ready and Verstone Ready of the Red Mage: on or off, with a size and an opacity.
-    private void DrawRedMageAuras(RedMageGaugeSettings settings)
-    {
-        Widgets.Card("##card_gauge_rdm_auras", 6, () =>
-        {
-            Widgets.SectionLabel("Red Mage (Verfire Ready and Verstone Ready auras)");
-
-            var show = settings.ShowProcAuras;
-            if (ImGui.Checkbox("Show the Verfire and Verstone auras##rdma", ref show))
-            {
-                settings.ShowProcAuras = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Verfire and Verstone auras (the box holds both arcs)", plugin.JobGaugeSystem.RedProcAurasElement.Layout);
-
-            var opacity = settings.ProcAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##rdma", ref opacity, 0.1f, 1f))
-            {
-                settings.ProcAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-    }
-
-    // The auras of Threefold Fan Dance and Fourfold Fan Dance of the Dancer: on or off, each with a size and an opacity. They have no timer.
-    private void DrawDancerAuras(DancerAuraSettings settings)
-    {
-        Widgets.Card("##card_gauge_dnc_threefold", 6, () =>
-        {
-            Widgets.SectionLabel("Dancer (Threefold Fan Dance)");
-
-            var show = settings.ShowThreefoldAura;
-            if (ImGui.Checkbox("Show the Fan Dance III auras##dnct", ref show))
-            {
-                settings.ShowThreefoldAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Fan Dance III auras (the box holds both arcs)", plugin.JobGaugeSystem.ThreefoldElement.Layout);
-
-            var opacity = settings.ThreefoldAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##dnct", ref opacity, 0.1f, 1f))
-            {
-                settings.ThreefoldAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-
-        Widgets.Card("##card_gauge_dnc_fourfold", 6, () =>
-        {
-            Widgets.SectionLabel("Dancer (Fourfold Fan Dance)");
-
-            var show = settings.ShowFourfoldAura;
-            if (ImGui.Checkbox("Show the Fan Dance IV aura##dncf", ref show))
-            {
-                settings.ShowFourfoldAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Fan Dance IV aura", plugin.JobGaugeSystem.FourfoldElement.Layout);
-
-            var opacity = settings.FourfoldAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##dncf", ref opacity, 0.1f, 1f))
-            {
-                settings.FourfoldAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-    }
-
-    // The Thunderhead aura of the Black Mage: on or off, with a size and an opacity. It has no timer.
-    private void DrawBlackMageAura(BlackMageAuraSettings settings)
-    {
-        Widgets.Card("##card_gauge_blm_thunderhead", 6, () =>
-        {
-            Widgets.SectionLabel("Black Mage (Thunderhead)");
-
-            var show = settings.ShowThunderheadAura;
-            if (ImGui.Checkbox("Show the Thunderhead aura##blmx", ref show))
-            {
-                settings.ShowThunderheadAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Thunderhead aura", plugin.JobGaugeSystem.ThunderheadElement.Layout);
-
-            var opacity = settings.ThunderheadAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##blmx", ref opacity, 0.1f, 1f))
-            {
-                settings.ThunderheadAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-
-        Widgets.Card("##card_gauge_blm_firestarter", 6, () =>
-        {
-            Widgets.SectionLabel("Black Mage (Firestarter)");
-
-            var show = settings.ShowFirestarterAura;
-            if (ImGui.Checkbox("Show the Firestarter auras##blmf", ref show))
-            {
-                settings.ShowFirestarterAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Firestarter auras (the box holds both arcs)", plugin.JobGaugeSystem.FirestarterElement.Layout);
-
-            var opacity = settings.FirestarterAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##blmf", ref opacity, 0.1f, 1f))
-            {
-                settings.FirestarterAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
-
-        Widgets.Card("##card_gauge_blm_paradox", 6, () =>
-        {
-            Widgets.SectionLabel("Black Mage (Paradox)");
-
-            var show = settings.ShowParadoxAura;
-            if (ImGui.Checkbox("Show the Paradox auras##blmp", ref show))
-            {
-                settings.ShowParadoxAura = show;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Paradox auras (the box holds both spirals)", plugin.JobGaugeSystem.ParadoxElement.Layout);
-
-            var opacity = settings.ParadoxAuraOpacity;
-            if (ImGui.SliderFloat("Aura opacity##blmp", ref opacity, 0.1f, 1f))
-            {
-                settings.ParadoxAuraOpacity = opacity;
-                plugin.RequestSave();
-            }
-        });
+        var settings = plugin.Configuration.JobGauges.BlackMage;
 
         Widgets.Card("##card_gauge_blm_mp", 9, () =>
         {
-            Widgets.SectionLabel("Black Mage (MP bar)");
-
             // The MP bar shows the three states one after the other while this page is open (out of combat).
             BlackMageMp.PreviewAt = Environment.TickCount64;
 
-            var color = settings.ColorMpBar;
-            if (ImGui.Checkbox("Change the color of the MP bar in Astral Fire##blmmp", ref color))
-            {
-                settings.ColorMpBar = color;
-                plugin.RequestSave();
-            }
-
-            PushMutedText();
-            ImGui.TextWrapped("The first color shows when the MP no longer reaches for Fire. The second one shows when it no longer reaches for Flare either. The costs are the ones the game gives.");
-            ImGui.PopStyleColor();
-
-            ImGui.Spacing();
             Color("Not enough for Fire##blmmpw", settings.MpWarningColor, false, c => settings.MpWarningColor = c, new Vector4(0.98f, 0.75f, 0.20f, 1f));
             Color("Not enough for Flare##blmmpe", settings.MpEmptyColor, false, c => settings.MpEmptyColor = c, new Vector4(0.92f, 0.22f, 0.22f, 1f));
         });
@@ -1063,7 +789,7 @@ internal sealed class JobGaugeEditor
     {
         Widgets.Card($"##card_gauge_{id}", extra is null ? 22 : 25, () =>
         {
-            Widgets.SectionLabel($"{title} ({gaugeName})");
+            Widgets.SectionLabel(gaugeName);
 
             var enabled = settings.Enabled;
             if (ImGui.Checkbox($"Enabled##{id}", ref enabled))

@@ -40,22 +40,17 @@ internal sealed partial class JobGaugeModule
     private static uint innerReleaseId;
     private static uint nascentChaosId;
     private static uint surgingTempestId;
-    // The game can list a new status for a frame or two before its time is filled in (the time reads 0). Until a real time has been read once, the aura shows
-    // the full time of its proc instead of an empty one. After that the time is used as it comes, so the aura still empties at the end.
-    private static bool rendTimed;
-    private static bool ruinationTimed;
-    private static bool wrathTimed;
-
-    private static float ProcSeconds(float remaining, ref bool timed, float maxSeconds)
-    {
-        if (remaining > 0f)
-        {
-            timed = true;
-            return remaining;
-        }
-
-        return timed ? 0f : maxSeconds;
-    }
+    // What TimedFraction (the White Mage's file) needs for each proc: the game can list a new status before its time is filled in, and the aura
+    // counts as full until it is. They are the same three values for every aura that empties with a timer.
+    private static long rendFirstSeen;
+    private static bool rendTimeKnown;
+    private static float rendLastRemaining;
+    private static long ruinationFirstSeen;
+    private static bool ruinationTimeKnown;
+    private static float ruinationLastRemaining;
+    private static long wrathFirstSeen;
+    private static bool wrathTimeKnown;
+    private static float wrathLastRemaining;
 
     private static uint primalRendReadyId;
     private static uint primalRuinationReadyId;
@@ -68,6 +63,7 @@ internal sealed partial class JobGaugeModule
     // The wings, in color and desaturated, loaded from the plugin once. Each one is missing from the dictionary until it is ready (nothing is drawn meanwhile).
     private static readonly string[] AuraNames =
     {
+        "pitch_perfect", "pitch_perfect_gray",
         "primal_rend_left", "primal_rend_right", "primal_ruination_left", "primal_ruination_right",
         "primal_rend_left_gray", "primal_rend_right_gray", "primal_ruination_left_gray", "primal_ruination_right_gray",
         "wrathful", "wrathful_gray", "thunderhead", "firestarter_left", "firestarter_right", "paradox_left", "paradox_right",
@@ -75,7 +71,7 @@ internal sealed partial class JobGaugeModule
         "sacred_sight_3_stacks_left", "sacred_sight_3_stacks_right",
         "sacred_sight_1_stacks_left_gray", "sacred_sight_1_stacks_right_gray", "sacred_sight_2_stacks_left_gray", "sacred_sight_2_stacks_right_gray",
         "sacred_sight_3_stacks_left_gray", "sacred_sight_3_stacks_right_gray",
-        "free_cure", "free_cure_gray", "hawks_eye", "hawks_eye_gray",
+        "free_cure", "free_cure_gray", "hawks_eye", "hawks_eye_gray", "barrage", "barrage_gray", "resonant_arrow", "resonant_arrow_gray", "blast_arrow_left", "blast_arrow_right", "blast_arrow_left_gray", "blast_arrow_right_gray", "radiant_encore_left", "radiant_encore_right", "radiant_encore_left_gray", "radiant_encore_right_gray",
         "verfire_left", "verfire_right", "verstone_left", "verstone_right",
         "verfire_left_gray", "verfire_right_gray", "verstone_left_gray", "verstone_right_gray",
         "fan_dance_3_left", "fan_dance_3_right", "fan_dance_4"
@@ -232,24 +228,41 @@ internal sealed partial class JobGaugeModule
             else if (status.Id == wrathfulId)
             {
                 wrath = true;
-                wrathSeconds = ProcSeconds(status.RemainingTime, ref wrathTimed, WrathMaxSeconds);
+                wrathSeconds = TimedFraction(status.RemainingTime, WrathMaxSeconds, ref wrathFirstSeen, ref wrathTimeKnown, ref wrathLastRemaining) * WrathMaxSeconds;
             }
             else if (status.Id == primalRendReadyId)
             {
                 rend = true;
-                rendSeconds = ProcSeconds(status.RemainingTime, ref rendTimed, RendMaxSeconds);
+                rendSeconds = TimedFraction(status.RemainingTime, RendMaxSeconds, ref rendFirstSeen, ref rendTimeKnown, ref rendLastRemaining) * RendMaxSeconds;
             }
             else if (status.Id == primalRuinationReadyId)
             {
                 ruination = true;
-                ruinationSeconds = ProcSeconds(status.RemainingTime, ref ruinationTimed, RuinationMaxSeconds);
+                ruinationSeconds = TimedFraction(status.RemainingTime, RuinationMaxSeconds, ref ruinationFirstSeen, ref ruinationTimeKnown, ref ruinationLastRemaining) * RuinationMaxSeconds;
             }
         }
 
         // A proc that is gone forgets that its time was read, so the next one starts again from its full time.
-        if (!wrath) wrathTimed = false;
-        if (!rend) rendTimed = false;
-        if (!ruination) ruinationTimed = false;
+        if (!wrath)
+        {
+            wrathFirstSeen = 0;
+            wrathTimeKnown = false;
+            wrathLastRemaining = 0f;
+        }
+
+        if (!rend)
+        {
+            rendFirstSeen = 0;
+            rendTimeKnown = false;
+            rendLastRemaining = 0f;
+        }
+
+        if (!ruination)
+        {
+            ruinationFirstSeen = 0;
+            ruinationTimeKnown = false;
+            ruinationLastRemaining = 0f;
+        }
 
         var (length, done) = ReadWarriorCombo(combo);
         return new WarriorState(stacks, nascentChaos, tempest, rend, ruination, ruination ? ruinationSeconds : rendSeconds, length, done, wrath, wrathSeconds);

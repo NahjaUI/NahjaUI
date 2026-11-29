@@ -31,7 +31,7 @@ internal sealed partial class JobGaugeModule
 
     // The fraction of time left of an aura that works as a timer. The game sends the time of a status a little late (up to about a second): when the
     // status has just appeared, and when it is refreshed by a new proc (Hawk's Eye hit again, Freecure again) it reports no time for a moment. Meanwhile the
-    // aura counts as full for up to two seconds, so it does not flash desaturated. firstSeen is the moment of the last report with time (the first sight
+    // aura counts as full (for up to two seconds when it is a refresh), so it does not flash desaturated. firstSeen is the moment of the last report with time (the first sight
     // before there is one); lastRemaining is the time that report gave. A status that really ran out is not held: by the count, it had no time left.
     private static float TimedFraction(float remaining, float total, ref long firstSeen, ref bool timeKnown, ref float lastRemaining)
     {
@@ -48,8 +48,9 @@ internal sealed partial class JobGaugeModule
         }
 
         var since = (float)Stopwatch.GetElapsedTime(firstSeen, now).TotalSeconds;
+        // Never had a time: it counts as a status without a duration (full), however long it takes for the time to arrive.
         if (!timeKnown)
-            return since < 2f ? 1f : 0f;
+            return 1f;
 
         return since < 2f && lastRemaining - since > 0.5f ? 1f : 0f;
     }

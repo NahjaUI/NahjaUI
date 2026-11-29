@@ -37,7 +37,21 @@ internal sealed class UnlockOverlay
     private Vector2 panelPos;
     private Vector2 panelSize;
 
+    // Where the panel was put for the element it belongs to. It is worked out once, when the panel starts to belong to an element, and then it stays
+    // there: moving the element does not move the panel. It is moved by dragging it from any place that does nothing.
+    private string? panelFixedFor;
+    private Vector2 panelFixed;
+    private bool draggingPanel;
+
     private const double PanelGraceSeconds = 0.4;
+
+    // Boxes that overlap: only ONE of the boxes under the mouse answers it (the smallest, so the small ones inside a big one can always be reached;
+    // the mouse wheel goes through the others). While a box is being dragged it is the only one that answers.
+    private string? topId;
+    private string? draggingId;
+    private string cycleKey = string.Empty;
+    private int cycleIndex;
+    private int stackCount;
 
     // Frames since unlock mode opened, to center the top bar a few times (see DrawToolbar).
     private int toolbarFrames;
@@ -71,11 +85,72 @@ internal sealed class UnlockOverlay
         activeId = null;
         hoveredId = null;
 
+        if (draggingId is not null && (!ImGui.IsMouseDown(ImGuiMouseButton.Left) || movable.All(element => element.Id != draggingId)))
+            draggingId = null;
+
+        PickBoxUnderMouse(movable);
+
         foreach (var element in movable)
             DrawElement(element);
 
-        DrawInspector(movable);
+        DrawStackHint();
+
+        // The bar with Done first, then the panel of the box: the panel is always over the bar.
         DrawToolbar();
+        DrawInspector(movable);
+    }
+
+    // Which of the boxes under the mouse answers it: the smallest one. The mouse wheel goes to the next bigger one under the same point (and back to
+    // the smallest after the biggest), so a box that is covered by the ones inside it can still be picked. A window of the game's own or of the panel on top does not count.
+    private void PickBoxUnderMouse(List<LayoutElement> movable)
+    {
+        topId = null;
+        stackCount = 0;
+
+        var mouse = ImGui.GetMousePos();
+        var under = movable
+            .Where(element =>
+            {
+                var (pos, size) = LayoutManager.GetDisplayRect(element);
+                return mouse.X >= pos.X && mouse.X < pos.X + size.X && mouse.Y >= pos.Y && mouse.Y < pos.Y + size.Y;
+            })
+            .OrderBy(element => (long)element.Layout.Width * element.Layout.Height)
+            .ThenBy(element => element.Id, StringComparer.Ordinal)
+            .ToList();
+
+        var key = string.Join("|", under.Select(element => element.Id));
+        if (key != cycleKey)
+        {
+            cycleKey = key;
+            cycleIndex = 0;
+        }
+
+        stackCount = under.Count;
+        if (under.Count == 0)
+            return;
+
+        var wheel = ImGui.GetIO().MouseWheel;
+        if (under.Count > 1 && wheel != 0f && draggingId is null && !MouseOverPanel())
+            cycleIndex = ((cycleIndex + (wheel < 0f ? 1 : -1)) % under.Count + under.Count) % under.Count;
+
+        topId = under[Math.Clamp(cycleIndex, 0, under.Count - 1)].Id;
+    }
+
+    // A small note by the mouse when several boxes are on the same point: which one is picked and that the wheel changes it.
+    private void DrawStackHint()
+    {
+        if (stackCount < 2 || draggingId is not null || MouseOverPanel())
+            return;
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var text = $"{Math.Clamp(cycleIndex, 0, stackCount - 1) + 1}/{stackCount}  mouse wheel: next box";
+        var at = ImGui.GetMousePos() + new Vector2(16f, 18f) * scale;
+        var drawList = ImGui.GetForegroundDrawList();
+        var textSize = ImGui.CalcTextSize(text);
+        var pad = new Vector2(6f, 3f) * scale;
+
+        drawList.AddRectFilled(at - pad, at + textSize + pad, ImGui.GetColorU32(new Vector4(0f, 0f, 0f, 0.7f)), 3f * scale);
+        drawList.AddText(at, ImGui.GetColorU32(Theme.Text), text);
     }
 
     // Thin lines through the centre of the screen, to help with alignment.
@@ -124,24 +199,35 @@ internal sealed class UnlockOverlay
                     ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings |
                     ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoBringToFrontOnFocus;
 
+        // Only the box picked under the mouse (or the one being dragged) answers the mouse; the others are only drawn, and the mouse goes through them.
+        var interactive = draggingId is not null ? draggingId == element.Id : topId == element.Id;
+        if (!interactive)
+            flags |= ImGuiWindowFlags.NoInputs;
+
         var open = true;
         if (ImGui.Begin($"##nui_layout_{element.Id}", ref open, flags))
         {
-            ImGui.SetCursorPos(Vector2.Zero);
-            ImGui.InvisibleButton("##drag", size);
-
-            // The box being dragged wins over the one under the mouse.
-            if (ImGui.IsItemActive())
-                activeId = element.Id;
-            else if (ImGui.IsItemHovered())
-                hoveredId = element.Id;
-
-            // Right click on the selected box lets go of it, so the panel can follow the mouse again.
-            if (selected && ImGui.IsItemClicked(ImGuiMouseButton.Right))
-                layout.SelectedId = null;
-
-            if (ImGui.IsItemActivated())
+            var hovered = false;
+            if (interactive)
             {
+                ImGui.SetCursorPos(Vector2.Zero);
+                ImGui.InvisibleButton("##drag", size);
+                hovered = ImGui.IsItemHovered();
+
+                // The box being dragged wins over the one under the mouse.
+                if (ImGui.IsItemActive())
+                    activeId = element.Id;
+                else if (hovered)
+                    hoveredId = element.Id;
+
+                // Right click on the selected box lets go of it, so the panel can follow the mouse again.
+                if (selected && ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                    layout.SelectedId = null;
+            }
+
+            if (interactive && ImGui.IsItemActivated())
+            {
+                draggingId = element.Id;
                 layout.SelectedId = element.Id;
                 dragTotal = Vector2.Zero;
                 dragStartX = data.OffsetX;
@@ -149,7 +235,7 @@ internal sealed class UnlockOverlay
             }
 
             // Dragging: the mouse moves in physical pixels, offsets are logical pixels (the scale of Dalamud).
-            if (ImGui.IsItemActive() && !data.Locked)
+            if (interactive && ImGui.IsItemActive() && !data.Locked)
             {
                 var overlayScale = UiScale.Overlay;
                 dragTotal += ImGui.GetIO().MouseDelta;
@@ -166,10 +252,17 @@ internal sealed class UnlockOverlay
 
             var drawList = ImGui.GetWindowDrawList();
             var baseColor = data.Locked ? Theme.Warning : (selected ? Theme.Accent : Theme.Info);
-            var fillAlpha = selected || ImGui.IsItemHovered() ? 0.35f : 0.22f;
+            var fillAlpha = selected ? 0.35f : 0.22f;
+
+            // The box under the mouse is clearly different from the rest: a bright yellow (white when it is locked), more solid and with a thicker border.
+            if (hovered)
+            {
+                baseColor = data.Locked ? new Vector4(1f, 1f, 1f, 1f) : new Vector4(1f, 0.9f, 0.25f, 1f);
+                fillAlpha = 0.5f;
+            }
 
             drawList.AddRectFilled(pos, pos + size, ImGui.GetColorU32(Theme.WithAlpha(baseColor, fillAlpha)), 0f);
-            drawList.AddRect(pos, pos + size, ImGui.GetColorU32(baseColor), 0f, ImDrawFlags.None, selected ? 2f : 1f);
+            drawList.AddRect(pos, pos + size, ImGui.GetColorU32(baseColor), 0f, ImDrawFlags.None, selected || hovered ? 2f : 1f);
         }
 
         ImGui.End();
@@ -219,6 +312,8 @@ internal sealed class UnlockOverlay
             panelShown = false;
             panelId = null;
             panelBusy = false;
+            panelFixedFor = null;
+            draggingPanel = false;
             return;
         }
 
@@ -267,6 +362,16 @@ internal sealed class UnlockOverlay
 
         panelX = Math.Clamp(panelX, viewMin.X + margin, Math.Max(viewMin.X + margin, viewMax.X - panelW - margin));
         panelY = Math.Clamp(panelY, viewMin.Y + margin, Math.Max(viewMin.Y + margin, viewMax.Y - panelH - margin));
+
+        // The place is the one worked out above only the first time for this element; after that the panel stays where it is (or where it was dragged).
+        if (panelFixedFor == selected.Id)
+        {
+            panelX = Math.Clamp(panelFixed.X, viewMin.X + margin, Math.Max(viewMin.X + margin, viewMax.X - panelW - margin));
+            panelY = Math.Clamp(panelFixed.Y, viewMin.Y + margin, Math.Max(viewMin.Y + margin, viewMax.Y - panelH - margin));
+        }
+
+        panelFixedFor = selected.Id;
+        panelFixed = new Vector2(panelX, panelY);
 
         ImGuiHelpers.ForceNextWindowMainViewport();
         ImGui.SetNextWindowPos(new Vector2(MathF.Round(panelX), MathF.Round(panelY)), ImGuiCond.Always, Vector2.Zero);
@@ -365,10 +470,22 @@ internal sealed class UnlockOverlay
                 selected.DrawOptions();
             }
 
+            // Dragging the panel: pressing on any place that is not a field, a button, a check or a list moves it with the mouse.
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsWindowHovered() && !ImGui.IsAnyItemHovered() && !ImGui.IsAnyItemActive())
+                draggingPanel = true;
+
+            if (draggingPanel)
+            {
+                if (ImGui.IsMouseDown(ImGuiMouseButton.Left))
+                    panelFixed += ImGui.GetIO().MouseDelta;
+                else
+                    draggingPanel = false;
+            }
+
             // Remember where the panel is and whether a field is in use, for the next frame.
             panelPos = ImGui.GetWindowPos();
             panelSize = ImGui.GetWindowSize();
-            panelBusy = ImGui.IsAnyItemActive() && activeId is null;
+            panelBusy = (ImGui.IsAnyItemActive() && activeId is null) || draggingPanel;
             panelShown = true;
         }
 
@@ -450,7 +567,7 @@ internal sealed class UnlockOverlay
             ImGui.SameLine();
             ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Round((markSize - ImGui.GetTextLineHeight()) * 0.5f));
             ImGui.TextColored(Theme.Accent, "Unlock mode");
-            ImGui.TextColored(Theme.TextMuted, "Point at a box to see its name and position. Click it to keep its panel open, drag it to move it, or type exact values. Right click lets go.");
+            ImGui.TextColored(Theme.TextMuted, "Point at a box to see its name and position. Click it to keep its panel open, drag it to move it, or type exact values. Right click lets go. Where boxes overlap, the smallest is picked; the mouse wheel changes it.");
             ImGui.Spacing();
 
             if (layout.ConfirmExitPending)

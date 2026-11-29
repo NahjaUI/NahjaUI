@@ -8,8 +8,12 @@ namespace NahjaUI.Modules.JobGauges;
 /// <summary>
 /// One row of a generic job gauge: its name, its height and its list of colours (the game data says which colour each row uses
 /// at every moment, see GaugePartSnapshot.Variant and SlotColors). Marks are fractions of a bar where a line is drawn (where a spender can be used).
+/// A row of timer bars (the DoTs) can have a refresh warning: WarnSeconds is the default number of seconds left from which a bar takes the colour number
+/// WarnVariant (the user can change the number, see ExtraPartSettings.WarnSeconds), and the mark is drawn at that moment of the bar. The values of the bars
+/// of such a row are in seconds and Max is the duration of the effect, so the mark is exact whatever the duration is (20, 30 or 45 seconds). 0: no warning.
+/// Level is the level at which the job learns the row (1: from the start). The Jobs page lists the rows in that order and shows the level of the ones learned later.
 /// </summary>
-internal sealed record GaugePartDef(string Id, string Label, int Height, Vector4[] Colors, string[] ColorNames, float[]? Marks = null);
+internal sealed record GaugePartDef(string Id, string Label, int Height, Vector4[] Colors, string[] ColorNames, float[]? Marks = null, float WarnSeconds = 0f, int WarnVariant = 0, int Level = 1, bool Listed = true);
 
 /// <summary>A job that uses the generic gauge: its rows from top to bottom, the windows of the game that are hidden when it is on, and a sample for the preview.</summary>
 internal sealed record ExtraGaugeDef(uint JobId, string Abbr, string Name, GaugePartDef[] Parts, string[] NativeWindows, GaugePartSnapshot[] Sample);
@@ -92,18 +96,22 @@ internal static class ExtraGauges
 
         new(23, "BRD", "Bard", new GaugePartDef[]
         {
-            new("song", "Song", 6, new[] { C(0.95f, 0.85f, 0.35f), C(0.70f, 0.45f, 0.95f), C(1f, 0.55f, 0.30f), C(0.30f, 0.30f, 0.35f) }, new[] { "Wanderer's Minuet", "Mage's Ballad", "Army's Paeon", "No song" }),
-            new("repertoire", "Repertoire", 6, new[] { C(0.95f, 0.85f, 0.35f), C(0.70f, 0.45f, 0.95f), C(1f, 0.55f, 0.30f) }, new[] { "Wanderer's Minuet", "Mage's Ballad", "Army's Paeon" }),
-            new("soulvoice", "Soul Voice", 6, new[] { C(0.95f, 0.80f, 0.40f) }, new[] { "Soul Voice" }, new[] { 0.2f, 0.8f }),
+            // The three songs as cells side by side, one per song learned (the order they are learned: Mage's Ballad, Army's Paeon, Wanderer's Minuet), as wide
+            // as the other rows. Full colour: the song is ready. Emptying from the right: it is playing (45 seconds; the mark is where to leave it). Pale and
+            // filling from the left: it is on recast (it reaches the full colour when the song is ready again). White border: the Coda of that song is held.
+            // The colours are the ones of the game's gauge.
+            new("song", "Songs", 6, new[] { C(0.62f, 0.78f, 0.28f), C(0.90f, 0.42f, 0.78f), C(1f, 0.60f, 0.15f), C(0.30f, 0.30f, 0.35f) }, new[] { "Wanderer's Minuet", "Mage's Ballad", "Army's Paeon", "No song" }, Level: 30),
+            new("repertoire", "Repertoire", 6, new[] { C(0.70f, 0.88f, 1f) }, new[] { "Wanderer's Minuet" }, Level: 52, Listed: false),
+            new("soulvoice", "Soul Voice", 6, new[] { C(0.85f, 0.20f, 0.18f), C(0.35f, 0.90f, 0.10f), C(0.72f, 1f, 0.30f) }, new[] { "Under 20 (Apex Arrow cannot be used)", "Apex Arrow", "80 or more (Blast Arrow Ready)" }, new[] { 0.2f, 0.8f }, Level: 80),
             // The two DoTs on the target as two progress bars side by side (Iron Jaws refreshes both): Venomous / Caustic Bite on the left, Windbite / Stormbite on
             // the right (it only appears once Windbite is learned). They empty as the time runs out (45 seconds); the mark is where to refresh them (6 seconds left),
             // and below it the bar turns orange. A bar pulses in red when its DoT is missing on an enemy, in combat.
-            new("dots", "DoTs (Venomous / Windbite)", 6, new[] { C(0.90f, 0.30f, 0.80f), C(0.30f, 0.65f, 1f), C(1f, 0.55f, 0.25f) }, new[] { "Caustic Bite / Venomous Bite", "Stormbite / Windbite", "6 seconds or less" }, new[] { 6f / 45f })
+            new("dots", "DoTs", 6, new[] { C(0.90f, 0.30f, 0.80f), C(0.30f, 0.65f, 1f), C(1f, 0.55f, 0.25f) }, new[] { "Caustic Bite / Venomous Bite", "Stormbite / Windbite", "Time to refresh" }, null, 6f, 2, 6)
         }, new[] { "JobHudBRD0" }, new GaugePartSnapshot[]
         {
-            new("song", GaugePartKind.Bar, 30000, 45000, Text: "30"),
+            new("song", GaugePartKind.Cells, 0, 3, Cells: new[] { new GaugeCell(0, 0.6f, true, true, 3f / 45f), new GaugeCell(1, 1f, true, false), new GaugeCell(2, 0.4f, false, false) }),
             new("repertoire", GaugePartKind.Pips, 2, 3),
-            new("soulvoice", GaugePartKind.Bar, 40, 100, Text: "40"),
+            new("soulvoice", GaugePartKind.Bar, 40, 100, Text: "40", Variant: 1),
             new("dots", GaugePartKind.Bar, 30, 45, Text: "30", Variant: 1, Value2: 5, Variant2: 2, Text2: "5")
         }),
 
@@ -136,9 +144,9 @@ internal static class ExtraGauges
         new(25, "BLM", "Black Mage", new GaugePartDef[]
         {
             new("element", "Astral Fire / Umbral Ice", 6, new[] { C(0.95f, 0.40f, 0.25f), C(0.45f, 0.70f, 1f) }, new[] { "Astral Fire", "Umbral Ice" }),
-            new("hearts", "Umbral Hearts", 6, new[] { C(0.95f, 0.95f, 0.90f) }, new[] { "Umbral Hearts" }),
-            new("polyglot", "Polyglot", 6, new[] { C(0.85f, 0.55f, 1f) }, new[] { "Polyglot" }),
-            new("soul", "Astral Soul", 6, new[] { C(1f, 0.55f, 0.20f) }, new[] { "Astral Soul" })
+            new("hearts", "Umbral Hearts", 6, new[] { C(0.95f, 0.95f, 0.90f) }, new[] { "Umbral Hearts" }, Level: 58),
+            new("polyglot", "Polyglot", 6, new[] { C(0.85f, 0.55f, 1f) }, new[] { "Polyglot" }, Level: 70),
+            new("soul", "Astral Soul", 6, new[] { C(1f, 0.55f, 0.20f) }, new[] { "Astral Soul" }, Level: 100)
         }, new[] { "JobHudBLM0", "JobHudBLM1" }, new GaugePartSnapshot[]
         {
             new("element", GaugePartKind.Pips, 3, 3),

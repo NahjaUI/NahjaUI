@@ -111,6 +111,27 @@ internal static class ConfigMigrations
         }
 
         MergeBardDotRows(config);
+        ForgetRetiredElements(config);
+    }
+
+    // Elements that no longer exist (the global cooldown bar): their saved positions go, and so does the attachment of any element to them.
+    // It does nothing once there is none left, so it can run every time.
+    private static readonly string[] RetiredElements = { "progressbar.gcd" };
+
+    private static void ForgetRetiredElements(Configuration config)
+    {
+        foreach (var id in RetiredElements)
+        {
+            config.Layouts.Remove(id);
+            config.CommonLayouts.Remove(id);
+            config.JobLayouts.Remove(id);
+        }
+
+        foreach (var layout in config.Layouts.Values.Concat(config.JobLayouts.Values.SelectMany(jobs => jobs.Values)).Concat(config.CommonLayouts.Values.SelectMany(jobs => jobs.Values)))
+        {
+            if (layout.AttachTo is not null && RetiredElements.Contains(layout.AttachTo))
+                layout.AttachTo = null;
+        }
     }
 
     // The first version of the Bard DoT rows had two bars ("stormbite" and "causticbite"); they are now one row of two pips ("dots"). The saved

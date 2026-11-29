@@ -11,7 +11,7 @@ using NahjaUI.Modules.AllianceList;
 
 namespace NahjaUI.Modules.HudBars;
 
-/// <summary>The "HUD bars" page of the main window: pick a frame at the top, then edit it in the cards below.</summary>
+/// <summary>The "Frames" page of the main window: pick a frame at the top, then edit it in the cards below.</summary>
 internal sealed class HudBarEditor
 {
     // The jobs of the game by role, in the order of the game (for the on/off lists of the HP bar and the MP bar).
@@ -61,8 +61,8 @@ internal sealed class HudBarEditor
     private const int FocusPage = 4;
     private const int PartyPage = 5;
     private const int AlliancePage = 6;
-    // (The MP cards come at the end of the Parameter bar page; MpPage is not a button of the picker.)
-    private static readonly string[] PickerNames = { "Parameter bar", "MP bar", "Target", "Target of target", "Focus", "Party List", "Alliance List" };
+    // (The MP cards come at the end of the Player page; MpPage is not a button of the picker.)
+    private static readonly string[] PickerNames = { "Player", "MP bar", "Target", "Target of target", "Focus", "Party List", "Alliance List" };
     private static readonly string[] FrameNames = { "HP bar", "Player MP bar", "Target frame", "Target of target frame", "Focus frame" };
 
     private readonly Plugin plugin;
@@ -110,7 +110,7 @@ internal sealed class HudBarEditor
 
             selectedFrame = i;
 
-            // The pages that only hold sub-tabs (Parameter bar; Target, Focus and Party List with Frame and Status icons) let the sub-tabs scroll their own bodies.
+            // The pages that only hold sub-tabs (Player; Target, Focus and Party List with Frame and Status icons) let the sub-tabs scroll their own bodies.
             using (Widgets.TabBody($"##uf_body_{i}", i is not (HpPage or TargetPage or FocusPage or PartyPage)))
                 DrawPage();
 
@@ -166,7 +166,7 @@ internal sealed class HudBarEditor
 
         var isPlayer = selectedFrame == HpPage;
 
-        // The Parameter bar page has two sub-tabs, one for the HP bar and one for the MP bar.
+        // The Player page has sub-tabs: the HP bar, the MP bar and the progress bar.
         if (isPlayer)
         {
             DrawParameterBarTabs(settings, element);
@@ -197,11 +197,12 @@ internal sealed class HudBarEditor
                 DrawFrameStatusOptions(settings);
                 DrawStatusRows($"##card_uf{frame}_enhancements", "Enhancements", settings.Enhancements, true, frameEnhancementSearch);
                 DrawStatusRows($"##card_uf{frame}_enfeeblements", "Enfeeblements", settings.Enfeeblements, false, frameEnfeeblementSearch);
-            });
+            },
+            frame == TargetPage ? plugin.ProgressBarEditorPage.DrawTarget : frame == FocusPage ? plugin.ProgressBarEditorPage.DrawFocus : null);
     }
 
     // The two sub-tabs of a frame (the same names as in the nameplates and the enmity list): the frame itself and its status icons.
-    private static void DrawFrameTabs(string id, Action frame, Action statusIcons)
+    private static void DrawFrameTabs(string id, Action frame, Action statusIcons, Action? progressBar = null)
     {
         if (!ImGui.BeginTabBar($"##uf_sub_tabs_{id}"))
             return;
@@ -222,10 +223,18 @@ internal sealed class HudBarEditor
             ImGui.EndTabItem();
         }
 
+        if (progressBar is not null && ImGui.BeginTabItem("Progress bar"))
+        {
+            using (Widgets.TabBody($"##uf_body_{id}_progress"))
+                progressBar();
+
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
     }
 
-    // The Parameter bar page (the game's name for the HP and MP bars of the player): one sub-tab for each bar.
+    // The Player page (the HP and MP bars of the player, and the progress bar of its casts): one sub-tab for each.
     private void DrawParameterBarTabs(HudBarSettings settings, LayoutElement element)
     {
         if (!ImGui.BeginTabBar("##uf_param_tabs"))
@@ -251,6 +260,14 @@ internal sealed class HudBarEditor
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Progress Bar"))
+        {
+            using (Widgets.TabBody("##uf_body_progress"))
+                plugin.ProgressBarEditorPage.DrawPlayer();
+
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
     }
 
@@ -262,7 +279,7 @@ internal sealed class HudBarEditor
         {
             Widgets.SectionLabel(selectedFrame == PartyPage ? "Party List" : FrameNames[selectedFrame]);
 
-            // The player's Enabled is the master switch of the whole Parameter bar page (HP and MP).
+            // The player's Enabled is the master switch of the whole Player page (HP and MP).
             {
                 var enabled = settings.Enabled;
                 if (ImGui.Checkbox("Enabled", ref enabled))
@@ -271,7 +288,7 @@ internal sealed class HudBarEditor
                     plugin.RequestSave();
                 }
                 Widgets.EnabledHint(selectedFrame == TargetPage ? "It only works if the game's target info is set to separate parts in its HUD layout."
-                    : selectedFrame == HpPage ? "Turns the whole Parameter bar on or off: the HP bar and the MP bar."
+                    : selectedFrame == HpPage ? "Turns the whole Player frame on or off: the HP bar and the MP bar."
                     : selectedFrame == PartyPage ? "The game's Party List is the one hidden."
                     : null);
             }
@@ -855,7 +872,7 @@ internal sealed class HudBarEditor
 
     private readonly Dictionary<string, StatusSearchState> otherRowSearches = new();
 
-    /// <summary>One row of status icons for another page (the nameplates): the same card as the one of the HUD bars.</summary>
+    /// <summary>One row of status icons for another page (the nameplates): the same card as the one of the frames.</summary>
     internal void DrawStatusRowCard(string cardId, string title, StatusRowSettings row, bool isEnhancement, bool canAttach = true)
     {
         if (!otherRowSearches.TryGetValue(cardId, out var search))

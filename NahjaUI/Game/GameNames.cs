@@ -588,6 +588,25 @@ internal static class GameNames
         return 0;
     }
 
+    /// <summary>The id of the job with this abbreviation in the game's data (a job that came in a later patch, like the Beastmaster), or the fallback when it is not there.</summary>
+    public static uint JobIdByAbbreviation(string abbreviation, uint fallback)
+    {
+        try
+        {
+            foreach (var row in Plugin.DataManager.GetExcelSheet<ClassJob>())
+            {
+                if (row.Abbreviation.ToString() == abbreviation)
+                    return row.RowId;
+            }
+        }
+        catch
+        {
+            // The data is not ready: the fallback is used.
+        }
+
+        return fallback;
+    }
+
     public static string JobAbbreviation(uint jobId)
     {
         if (JobNames.TryGetValue(jobId, out var cached))

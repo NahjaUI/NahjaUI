@@ -64,7 +64,7 @@ internal sealed partial class JobGaugeModule
             // The Thaumaturge (7) has the gauge of the Black Mage (25).
             var isJob = player is null || player.JobId == def.JobId || (def.JobId == 25 && player.JobId == 7) || (def.JobId == 23 && player.JobId == 5);
             for (var i = 0; i < elements.Length; i++)
-                elements[i].IsHidden = !isJob || !settings.Part(def.Parts[i].Id).Show;
+                elements[i].IsHidden = !isJob || !def.Parts[i].Listed || !settings.Part(def.Parts[i].Id).Show;
 
             if (!settings.Enabled)
                 continue;
@@ -86,7 +86,7 @@ internal sealed partial class JobGaugeModule
                 }
             }
 
-            var shown = elements.Where((_, i) => settings.Part(def.Parts[i].Id).Show).ToArray();
+            var shown = elements.Where((_, i) => def.Parts[i].Listed && settings.Part(def.Parts[i].Id).Show).ToArray();
             if (shown.Length == 0)
                 continue;
 
@@ -94,14 +94,18 @@ internal sealed partial class JobGaugeModule
         }
     }
 
+    // The white borders of the cells that hold a Coda. They are drawn after every row of the gauge, so the row below (the DoTs, 0 px apart) cannot paint over them.
+    private readonly List<(Vector2 A, Vector2 B, float Rounding, float Thickness)> codaBorders = new();
+
     private void DrawExtraGauge(ExtraGaugeDef def, ExtraGaugeJobSettings settings, LayoutElement[] elements, IReadOnlyList<GaugePartSnapshot> parts)
     {
         var drawList = ImGui.GetBackgroundDrawList();
+        codaBorders.Clear();
 
         for (var i = 0; i < def.Parts.Length; i++)
         {
             var partDef = def.Parts[i];
-            if (!settings.Part(partDef.Id).Show)
+            if (!partDef.Listed || !settings.Part(partDef.Id).Show)
                 continue;
 
             var part = parts.FirstOrDefault(p => p.Id == partDef.Id);
@@ -119,6 +123,10 @@ internal sealed partial class JobGaugeModule
             {
                 case GaugePartKind.Bar:
                     DrawExtraBar(drawList, settings, partDef, part, pos, size);
+                    break;
+
+                case GaugePartKind.Cells:
+                    DrawExtraCells(drawList, settings, partDef, pos, size, part);
                     break;
 
                 case GaugePartKind.Pips:
@@ -139,15 +147,94 @@ internal sealed partial class JobGaugeModule
                     break;
             }
         }
+
+        // A border that can change colour goes on top of the rows next to it.
+        var white = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 1f));
+        foreach (var border in codaBorders)
+            BorderStyle.BarRect(drawList, border.A, border.B, white, border.Rounding, ImDrawFlags.None, border.Thickness);
+
+        codaBorders.Clear();
+    }
+
+    // Cells side by side, each one a small bar filled from the left (the songs of the Bard): a cell in its full colour, or pale when it is still recasting,
+    // with a thin line where it should be left (the mark) and a white border when it holds a Coda. They share the width of the row (one cell: all of it).
+    private void DrawExtraCells(ImDrawListPtr drawList, ExtraGaugeJobSettings settings, GaugePartDef def, Vector2 pos, Vector2 size, GaugePartSnapshot part)
+    {
+        var cells = part.Cells;
+        if (cells is null || cells.Length == 0)
+            return;
+
+        var scale = UiScale.Overlay;
+        var style = settings.Part(def.Id);
+        var gap = GapPixels(style.GapPx ?? settings.GapPx, scale);
+        var rounding = MathF.Round(GlobalColors.Current.Rounding * scale);
+        var thickness = MathF.Max(1f, MathF.Round(scale));
+
+        var total = SlotsTotal(cells.Length, size.X, gap);
+        var left = pos.X + MathF.Round((size.X - total) / 2f);
+        var background = ImGui.GetColorU32(style.BackgroundColor);
+        var border = ImGui.GetColorU32(style.BorderColor);
+        var white = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 1f));
+
+        for (var i = 0; i < cells.Length; i++)
+        {
+            var cell = cells[i];
+            var slot = SlotAt(i, cells.Length, size.X, gap);
+            var a = new Vector2(left + slot.Offset, pos.Y);
+            var b = new Vector2(a.X + slot.Width, pos.Y + size.Y);
+
+            drawList.AddRectFilled(a, b, background, rounding);
+
+            var colour = settings.ColorOf(def, cell.Variant);
+            if (!cell.Vivid)
+            {
+                // Pale: it is still recasting.
+                var grey = 0.299f * colour.X + 0.587f * colour.Y + 0.114f * colour.Z;
+                colour = new Vector4(colour.X + (grey - colour.X) * 0.75f, colour.Y + (grey - colour.Y) * 0.75f, colour.Z + (grey - colour.Z) * 0.75f, colour.W);
+            }
+
+            var fillWidth = MathF.Round((b.X - a.X) * Math.Clamp(cell.Fill, 0f, 1f));
+            if (fillWidth > 0f)
+            {
+                drawList.PushClipRect(a, new Vector2(a.X + fillWidth, b.Y), true);
+                BarGradient.Fill(drawList, a, b, ImGui.GetColorU32(colour), rounding, ImDrawFlags.None, left, left + total);
+                drawList.PopClipRect();
+            }
+
+            if (cell.Mark >= 0f)
+            {
+                var x = a.X + MathF.Round((b.X - a.X) * cell.Mark);
+                drawList.AddLine(new Vector2(x, a.Y), new Vector2(x, b.Y), ImGui.GetColorU32(style.MarkColor), thickness);
+            }
+
+            // The white flash of the proc of the Mage's Ballad is over the song that is playing (it does not depend on the mark).
+            if (part.Flash > 0f && cell.Variant == 1 && cell.Vivid && cell.Fill < 1f)
+                drawList.AddRectFilled(a, b, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.75f * Math.Clamp(part.Flash, 0f, 1f))), rounding);
+
+            // The border of a cell with a Coda is white and is drawn later, over the row below (see DrawExtraGauge).
+            if (cell.Coda)
+                codaBorders.Add((a, b, rounding, thickness));
+            else
+                BorderStyle.BarRect(drawList, a, b, border, rounding, ImDrawFlags.None, thickness);
+        }
     }
 
     // A rounded bar filled from the left, with the marks where a spender can be used and the text over it. A row can hold two bars side by side (the DoTs
     // of the Bard): the second one is there when Value2 is not negative, and the two share the width with a gap between them.
     private void DrawExtraBar(ImDrawListPtr drawList, ExtraGaugeJobSettings settings, GaugePartDef def, GaugePartSnapshot part, Vector2 pos, Vector2 size)
     {
+        // A row with a refresh warning (the DoTs): the user picks the seconds left from which a bar changes colour. The mark is drawn at that
+        // moment of the bar (its maximum is the duration of the effect, so it is exact for 20, 30 or 45 seconds).
+        var warn = def.WarnSeconds > 0f ? settings.Part(def.Id).WarnSeconds ?? def.WarnSeconds : 0f;
+        var marks = part.Marks;
+        if (warn > 0f)
+            marks ??= new[] { Math.Clamp(warn / MathF.Max(1f, part.Max), 0f, 1f) };
+
+        int Warned(float value, int variant) => warn > 0f && value > 0f && value <= warn ? def.WarnVariant : variant;
+
         if (part.Value2 < 0f)
         {
-            DrawOneBar(drawList, settings, def, pos, size, part.Value, part.Max, part.Variant, part.Alert, part.Text, part.Marks, part.Flash);
+            DrawOneBar(drawList, settings, def, pos, size, part.Value, part.Max, Warned(part.Value, part.Variant), part.Alert, part.Text, marks, part.Flash);
             return;
         }
 
@@ -155,8 +242,8 @@ internal sealed partial class JobGaugeModule
         var half = MathF.Round((size.X - gap) / 2f);
         var other = new Vector2(pos.X + half + gap, pos.Y);
 
-        DrawOneBar(drawList, settings, def, pos, new Vector2(half, size.Y), part.Value, part.Max, part.Variant, part.Alert, part.Text, part.Marks, part.Flash);
-        DrawOneBar(drawList, settings, def, other, new Vector2(MathF.Max(1f, pos.X + size.X - other.X), size.Y), part.Value2, part.Max, part.Variant2, part.Alert2, part.Text2, part.Marks, part.Flash);
+        DrawOneBar(drawList, settings, def, pos, new Vector2(half, size.Y), part.Value, part.Max, Warned(part.Value, part.Variant), part.Alert, part.Text, marks, part.Flash);
+        DrawOneBar(drawList, settings, def, other, new Vector2(MathF.Max(1f, pos.X + size.X - other.X), size.Y), part.Value2, part.Max, Warned(part.Value2, part.Variant2), part.Alert2, part.Text2, marks, part.Flash);
     }
 
     private void DrawOneBar(ImDrawListPtr drawList, ExtraGaugeJobSettings settings, GaugePartDef def, Vector2 pos, Vector2 size, float value, float max, int variant, bool alert, string? text, float[]? marks, float flash = 0f)
@@ -165,8 +252,9 @@ internal sealed partial class JobGaugeModule
         var rounding = MathF.Round(GlobalColors.Current.Rounding * scale);
         var thickness = MathF.Max(1f, MathF.Round(scale));
         var end = pos + size;
+        var style = settings.Part(def.Id);
 
-        drawList.AddRectFilled(pos, end, ImGui.GetColorU32(settings.BackgroundColor), rounding);
+        drawList.AddRectFilled(pos, end, ImGui.GetColorU32(style.BackgroundColor), rounding);
 
         // The buff that the bar follows is missing: the whole bar pulses in red.
         if (alert)
@@ -192,7 +280,7 @@ internal sealed partial class JobGaugeModule
             foreach (var mark in shownMarks)
             {
                 var x = pos.X + MathF.Round(size.X * mark);
-                drawList.AddLine(new Vector2(x, pos.Y), new Vector2(x, end.Y), ImGui.GetColorU32(settings.MarkColor), thickness);
+                drawList.AddLine(new Vector2(x, pos.Y), new Vector2(x, end.Y), ImGui.GetColorU32(style.MarkColor), thickness);
             }
         }
 
@@ -200,10 +288,10 @@ internal sealed partial class JobGaugeModule
         if (flash > 0f)
             drawList.AddRectFilled(pos, end, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.75f * Math.Clamp(flash, 0f, 1f))), rounding);
 
-        BorderStyle.BarRect(drawList, pos, end, ImGui.GetColorU32(settings.BorderColor), rounding, ImDrawFlags.None, thickness);
+        BorderStyle.BarRect(drawList, pos, end, ImGui.GetColorU32(style.BorderColor), rounding, ImDrawFlags.None, thickness);
 
         if (!string.IsNullOrEmpty(text))
-            QueueText(drawList, text, settings.Text, pos, size);
+            QueueText(drawList, text, style.Text, pos, size);
     }
 
     // The slots of a row of steps: a slot is lit when its bit is in Highlights, at 33 % when it is in Dim, and off (only the background) otherwise.
@@ -240,8 +328,9 @@ internal sealed partial class JobGaugeModule
 
         var total = SlotsTotal(slots.Length, size.X, gap);
         var left = pos.X + MathF.Round((size.X - total) / 2f);
-        var background = ImGui.GetColorU32(settings.BackgroundColor);
-        var border = ImGui.GetColorU32(settings.BorderColor);
+        var style = settings.Part(def.Id);
+        var background = ImGui.GetColorU32(style.BackgroundColor);
+        var border = ImGui.GetColorU32(style.BorderColor);
 
         for (var i = 0; i < slots.Length; i++)
         {
@@ -269,6 +358,6 @@ internal sealed partial class JobGaugeModule
         }
 
         if (!string.IsNullOrEmpty(text))
-            QueueText(drawList, text, settings.Text, pos, size);
+            QueueText(drawList, text, style.Text, pos, size);
     }
 }

@@ -7,6 +7,7 @@ using NahjaUI.Core.Ui;
 using NahjaUI.Modules.Trackers;
 using NahjaUI.Modules.ProgressBars;
 using NahjaUI.Modules.JobGauges;
+using NahjaUI.Modules.CursorRing;
 using NahjaUI.Modules.EnmityList;
 using NahjaUI.Modules.Filters;
 using NahjaUI.Modules.NamePlates;
@@ -100,7 +101,10 @@ public class Configuration : IPluginConfiguration
     // The job gauges (White Mage for now).
     public JobGaugesSettings JobGauges { get; set; } = new();
 
-    // The HUD bars (the player's for now).
+    /// <summary>The ring of the global cooldown and the cross around the mouse.</summary>
+    public CursorRingSettings CursorRing { get; set; } = new();
+
+    // The frames (player, target, target of target, focus, party).
     public HudBarsSettings HudBars { get; set; } = new();
 
     // The enhancements and enfeeblements of the player.

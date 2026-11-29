@@ -48,36 +48,10 @@ internal sealed class TrackerEditor
     private TrackerGroupRuntime? pendingDuplicateGroup;
     private TrackerGroupRuntime? pendingRemoveGroup;
 
-    // What the last preset did (shown under the buttons of the explorer until it is dismissed).
-    private string? presetReport;
 
-    // Importing a preset asks first whether the positions come too: every job (importAll) or one preset (importTarget).
-    private bool importAll;
-    private string? importTarget;
-    private bool openImportAsk;
-
-    // Status search
-    // The filter of the explorer: only the trackers that load on a job (the one you play, or the one you pick), or every tracker.
-    private enum JobFilterMode
-    {
-        MyJob,
-        AllJobs,
-        PickedJob
-    }
-
-    // PvE trackers and PvP trackers never are the same ones: by default the list shows the kind of content you are in.
-    private enum ContentFilterMode
-    {
-        Here,
-        Pve,
-        Pvp,
-        Both
-    }
-
-    private ContentFilterMode contentFilter = ContentFilterMode.Here;
-
-    private JobFilterMode jobFilter = JobFilterMode.MyJob;
-    private uint pickedFilterJob;
+    // The job and the mode (PvE or PvP) of the Jobs page: the list only has the trackers that load there.
+    private uint? fixedJob;
+    private bool? fixedPvp;
 
     private string search = string.Empty;
     private string appliedSearch = string.Empty;
@@ -133,10 +107,9 @@ internal sealed class TrackerEditor
 
     // ---------------------------------------------------------------- layout of the page
 
-    public void Draw()
+    // Removals and duplicates asked for in the last frame (done here, never in the middle of drawing the list).
+    private void ProcessPending(TrackerEngine engine)
     {
-        var engine = plugin.TrackerSystem;
-
         if (pendingRemove is not null)
         {
             engine.Remove(pendingRemove);
@@ -171,6 +144,29 @@ internal sealed class TrackerEditor
             pendingDuplicate = null;
             SelectTracker(copy.Definition.Id);
         }
+    }
+
+    /// <summary>The Trackers tab of the Jobs page: the groups and trackers that load on this job in PvE or in PvP, and the editor of the one selected.</summary>
+    public void DrawForJob(uint jobId, bool pvp)
+    {
+        fixedJob = jobId;
+        fixedPvp = pvp;
+
+        try
+        {
+            Draw();
+        }
+        finally
+        {
+            fixedJob = null;
+            fixedPvp = null;
+        }
+    }
+
+    private void Draw()
+    {
+        var engine = plugin.TrackerSystem;
+        ProcessPending(engine);
         var snapshot = plugin.GameData.Current;
         var scale = ImGuiHelpers.GlobalScale;
 
@@ -215,8 +211,7 @@ internal sealed class TrackerEditor
         if (tracker is null)
         {
             ImGui.Spacing();
-            ImGui.TextColored(Theme.TextMuted, "Select a group or a tracker to edit it,");
-            ImGui.TextColored(Theme.TextMuted, "or create a new one.");
+            ImGui.TextColored(Theme.TextMuted, "Select a group or a tracker.");
             return;
         }
 
@@ -249,8 +244,6 @@ internal sealed class TrackerEditor
     {
         var scale = ImGuiHelpers.GlobalScale;
 
-        Widgets.SectionLabel("Groups and trackers");
-
         if (Widgets.PrimaryButton("New group"))
         {
             var created = engine.AddGroup();
@@ -265,94 +258,17 @@ internal sealed class TrackerEditor
             var target = SelectedGroupContext(engine);
             var created = engine.AddNew(target);
 
-            // Looking at the trackers of one job: a loose new tracker loads on that job (it can be changed in its load conditions).
-            // A tracker created inside a group keeps loading on every job, so a general group never ends up limited by mistake.
-            var filterNow = JobFilterNow();
-            if (target is null && filterNow is { } jobForNew && !created.Definition.Load.JobIds.Contains(jobForNew))
+            // The new tracker is for the job and the mode (PvE or PvP) of the list; the general row is for every job.
+            if (fixedJob is { } jobForNew && target?.Definition.Name != "General" && !created.Definition.Load.JobIds.Contains(jobForNew))
                 created.Definition.Load.JobIds.Add(jobForNew);
+
+            if (fixedPvp is { } pvpForNew)
+                created.Definition.Load.Where = pvpForNew ? TrackerPvpMode.PvpOnly : TrackerPvpMode.PveOnly;
 
             if (target is not null)
                 target.Definition.Expanded = true;
 
             SelectTracker(created.Definition.Id);
-        }
-
-        ImGui.SameLine();
-
-        if (ImGui.Button("Presets"))
-            ImGui.OpenPopup("##tracker_presets");
-
-        if (ImGui.BeginPopup("##tracker_presets"))
-        {
-            if (ImGui.Selectable("Import all presets again"))
-            {
-                importAll = true;
-                importTarget = null;
-                openImportAsk = true;
-            }
-
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Brings back the trackers of every job that were deleted. The ones you have are not changed. It asks whether the positions are put in the standard column too.");
-
-            ImGui.Separator();
-            ImGui.TextColored(Theme.TextMuted, "Add the trackers of a job");
-
-            // The preset of the job you are playing (or of the job of your class: Black Mage for Thaumaturge) first, then the others in the order of the game's job list.
-            var myPreset = TrackerPresets.NameForJob(GameNames.ProfileJobId(plugin.GameData.Current.Player?.JobId ?? 0));
-            var ordered = TrackerPresets.Names.OrderBy(name => name == myPreset ? 0 : 1).ToArray();
-
-            foreach (var presetName in ordered)
-            {
-                if (ImGui.Selectable(presetName))
-                {
-                    importAll = false;
-                    importTarget = presetName;
-                    openImportAsk = true;
-                }
-            }
-
-            ImGui.EndPopup();
-        }
-
-        if (openImportAsk)
-        {
-            ImGui.OpenPopup("##import_presets_ask");
-            openImportAsk = false;
-        }
-
-        if (ImGui.BeginPopup("##import_presets_ask"))
-        {
-            ImGui.PushTextWrapPos(360f * scale);
-            ImGui.TextUnformatted(importAll
-                ? "Import the presets of every job. Do you want the positions too?"
-                : $"Add the trackers of {importTarget}. Do you want its positions too?");
-            ImGui.Spacing();
-            ImGui.TextColored(Theme.TextMuted, "Only the trackers: nothing is moved. Trackers and positions: the central column (Rotation, gauge, MP bar, progress bar, CDs, Defensive CDs, Role Actions) goes back to the standard place, and the positions you had for it are replaced.");
-            ImGui.PopTextWrapPos();
-            ImGui.Spacing();
-
-            var choice = -1;
-            if (ImGui.Button("Only the trackers"))
-                choice = 0;
-
-            ImGui.SameLine();
-            if (ImGui.Button("Trackers and positions"))
-                choice = 1;
-
-            ImGui.SameLine();
-            if (ImGui.Button("Cancel"))
-                ImGui.CloseCurrentPopup();
-
-            if (choice >= 0)
-            {
-                var withPositions = choice == 1;
-                presetReport = importAll || importTarget is null
-                    ? TrackerPresets.ApplyAll(engine, withPositions)
-                    : TrackerPresets.Apply(engine, importTarget, withPositions);
-                ImGui.CloseCurrentPopup();
-            }
-
-            ImGui.EndPopup();
         }
 
         if (openRename)
@@ -395,28 +311,11 @@ internal sealed class TrackerEditor
             ImGui.EndPopup();
         }
 
-        if (presetReport is not null)
-        {
-            ImGui.Spacing();
-            ImGui.TextWrapped(presetReport);
-
-            if (ImGui.SmallButton("OK##preset_report"))
-                presetReport = null;
-        }
-
         ImGui.Spacing();
 
-        // The header (buttons and filter) stays in place; only the list below it scrolls.
-        ImGui.TextColored(Theme.TextMuted, "Show trackers of");
-        var filterWidth = ImGui.GetContentRegionAvail().X;
-        var filterJob = DrawJobFilter();
-
-        // The second filter goes next to the first one when both fit; otherwise it goes on the next line (never cut).
-        var filterGap = ImGui.GetStyle().ItemSpacing.X;
-        if (filterWidth >= (220f + 150f) * ImGuiHelpers.GlobalScale + filterGap + 8f * ImGuiHelpers.GlobalScale)
-            ImGui.SameLine();
-
-        var filterPvp = DrawContentFilter();
+        // The header (buttons) stays in place; only the list below it scrolls.
+        var filterJob = fixedJob;
+        var filterPvp = fixedPvp;
 
         ImGui.Spacing();
 
@@ -436,7 +335,6 @@ internal sealed class TrackerEditor
         // Rows are close together, like in a file explorer.
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(8f * scale, RowGap * scale));
 
-        var hidden = 0;
         var entries = engine.RootEntries();
         if (entries.Count == 0)
             ImGui.TextColored(Theme.TextMuted, "Nothing here yet.");
@@ -447,7 +345,6 @@ internal sealed class TrackerEditor
             {
                 var allMembers = engine.MembersOf(group);
                 var members = allMembers.Where(Passes).ToList();
-                hidden += allMembers.Count - members.Count;
 
                 // A group with trackers but none for this job is left out; an empty group is always shown.
                 if (allMembers.Count > 0 && members.Count == 0)
@@ -465,120 +362,12 @@ internal sealed class TrackerEditor
             {
                 if (Passes(tracker))
                     DrawTrackerRow(tracker, null);
-                else
-                    hidden++;
             }
         }
 
         ImGui.PopStyleVar();
 
-        if (hidden > 0)
-            ImGui.TextColored(Theme.TextMuted, $"{hidden} tracker(s) of other jobs are hidden by the filter.");
-
         HandleDrag(engine);
-    }
-
-    // The job filter of the explorer: a combo with my job, every job, or one job of the list. Returns the job to filter by
-    // (null = show every tracker).
-    private uint? DrawJobFilter()
-    {
-        var myJob = plugin.GameData.Current.Player?.JobId;
-
-        // Without a job to look at (not logged in), "my job" shows everything.
-        var mode = jobFilter == JobFilterMode.MyJob && myJob is null ? JobFilterMode.AllJobs : jobFilter;
-
-        var label = mode switch
-        {
-            JobFilterMode.AllJobs => "All jobs",
-            JobFilterMode.PickedJob => GameNames.JobAbbreviation(pickedFilterJob),
-            _ => $"My job ({GameNames.JobAbbreviation(myJob ?? 0)})"
-        };
-
-        ImGui.SetNextItemWidth(220f * ImGuiHelpers.GlobalScale);
-        if (ImGui.BeginCombo("##tracker_job_filter", label, ImGuiComboFlags.None))
-        {
-            if (myJob is not null && ImGui.Selectable($"My job ({GameNames.JobAbbreviation(myJob.Value)})", jobFilter == JobFilterMode.MyJob))
-                jobFilter = JobFilterMode.MyJob;
-
-            if (ImGui.Selectable("All jobs", jobFilter == JobFilterMode.AllJobs))
-                jobFilter = JobFilterMode.AllJobs;
-
-            foreach (var (role, jobs) in RolesWithBeastmaster())
-            {
-                ImGui.TextColored(Theme.TextMuted, role);
-
-                foreach (var jobId in jobs)
-                {
-                    if (ImGui.Selectable($"   {GameNames.JobAbbreviation(jobId)}##filter_{jobId}", jobFilter == JobFilterMode.PickedJob && pickedFilterJob == jobId))
-                    {
-                        jobFilter = JobFilterMode.PickedJob;
-                        pickedFilterJob = jobId;
-                    }
-                }
-            }
-
-            ImGui.EndCombo();
-        }
-
-        return mode switch
-        {
-            JobFilterMode.AllJobs => null,
-            JobFilterMode.PickedJob => pickedFilterJob,
-            _ => myJob
-        };
-    }
-
-    // The content filter of the explorer: the kind of content you are in, PvE, PvP or both. Returns true to show the trackers of PvP,
-    // false for PvE, null for both.
-    private bool? DrawContentFilter()
-    {
-        var inPvp = plugin.GameData.Current.Context.InPvP;
-
-        var label = contentFilter switch
-        {
-            ContentFilterMode.Pve => "PvE",
-            ContentFilterMode.Pvp => "PvP",
-            ContentFilterMode.Both => "PvE and PvP",
-            _ => inPvp ? "Here (PvP)" : "Here (PvE)"
-        };
-
-        ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
-        if (ImGui.BeginCombo("##tracker_content_filter", label, ImGuiComboFlags.None))
-        {
-            if (ImGui.Selectable(inPvp ? "Here (PvP)" : "Here (PvE)", contentFilter == ContentFilterMode.Here))
-                contentFilter = ContentFilterMode.Here;
-
-            if (ImGui.Selectable("PvE", contentFilter == ContentFilterMode.Pve))
-                contentFilter = ContentFilterMode.Pve;
-
-            if (ImGui.Selectable("PvP", contentFilter == ContentFilterMode.Pvp))
-                contentFilter = ContentFilterMode.Pvp;
-
-            if (ImGui.Selectable("PvE and PvP", contentFilter == ContentFilterMode.Both))
-                contentFilter = ContentFilterMode.Both;
-
-            ImGui.EndCombo();
-        }
-
-        return contentFilter switch
-        {
-            ContentFilterMode.Pve => false,
-            ContentFilterMode.Pvp => true,
-            ContentFilterMode.Both => null,
-            _ => inPvp
-        };
-    }
-
-    // The job the explorer is filtering by right now (null when it shows every tracker).
-    private uint? JobFilterNow()
-    {
-        var myJob = plugin.GameData.Current.Player?.JobId;
-        return jobFilter switch
-        {
-            JobFilterMode.AllJobs => null,
-            JobFilterMode.PickedJob => pickedFilterJob,
-            _ => myJob
-        };
     }
 
     // The group a "New tracker" should go into: the selected group, or the group of the selected tracker.
@@ -1212,9 +1001,6 @@ internal sealed class TrackerEditor
                 definition.Spacing = Math.Clamp(spacing, -1, 128);
                 plugin.RequestSave();
             }
-
-            ImGui.Spacing();
-            ImGui.TextColored(Theme.TextMuted, "Drag the trackers in the list on the left to change their order.");
         });
 
         // One card for what is set on the whole group: the icon size and the load conditions are applied to every tracker of it.
@@ -1222,7 +1008,11 @@ internal sealed class TrackerEditor
 
         if (pendingDeleteId == definition.Id)
         {
-            if (ImGui.Button("Click again to delete this group"))
+            // What the delete takes with it, said only now that it is about to happen.
+            var inside = engine.MembersOf(group).Count();
+            ImGui.TextColored(Theme.Warning, inside == 0 ? "Delete this group?" : inside == 1 ? "This also deletes the tracker inside it." : $"This also deletes the {inside} trackers inside it.");
+
+            if (ImGui.Button("Delete group##confirm"))
             {
                 engine.RemoveGroupWithTrackers(group);
                 selectedGroupId = null;
@@ -1238,8 +1028,6 @@ internal sealed class TrackerEditor
         {
             pendingDeleteId = definition.Id;
         }
-
-        ImGui.TextColored(Theme.TextMuted, "Deleting a group deletes all the trackers inside it.");
     }
 
     // ---------------------------------------------------------------- icon triggers
@@ -1350,12 +1138,6 @@ internal sealed class TrackerEditor
         Widgets.Card("##card_tracker_triggers", 22 * definition.Rules.Count + 2, () =>
         {
             Widgets.SectionLabel("Icon triggers");
-
-            if (definition.Rules.Count > 1)
-            {
-                using (ImRaii.PushColor(ImGuiCol.Text, Theme.TextMuted))
-                    ImGui.TextWrapped("Triggers are tried in order. The first one that matches decides the icon; if it does not match, the next one is tried.");
-            }
 
             for (var i = 0; i < definition.Rules.Count; i++)
             {
@@ -2378,10 +2160,6 @@ internal sealed class TrackerEditor
             ImGui.Spacing();
             Widgets.SectionLabel("Load conditions");
             changed |= DrawLoadContent(template, "##jobs_popup_group");
-
-            ImGui.Spacing();
-            ImGui.TextColored(Theme.TextMuted, "A change here overwrites that setting in every tracker of the group,");
-            ImGui.TextColored(Theme.TextMuted, "and trackers that join the group later take these values too.");
         });
 
         if (changed)
@@ -2519,7 +2297,7 @@ internal sealed class TrackerEditor
         }
 
         var onlyInParty = definition.Load.OnlyInParty;
-        if (ImGui.Checkbox("Only with company (party member or chocobo)##only_party", ref onlyInParty))
+        if (ImGui.Checkbox("Only when in a party##only_party", ref onlyInParty))
         {
             definition.Load.OnlyInParty = onlyInParty;
             changed = true;
@@ -2533,11 +2311,6 @@ internal sealed class TrackerEditor
             definition.Load.JobIds.Clear();
             changed = true;
         }
-
-        if (definition.Load.JobIds.Count == 0)
-            ImGui.TextColored(Theme.TextMuted, "Loads on every job.");
-        else
-            ImGui.TextColored(Theme.TextMuted, "Loads only on these jobs (click a job to remove it):");
 
         uint? removeJob = null;
         foreach (var jobId in definition.Load.JobIds)

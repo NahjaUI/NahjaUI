@@ -124,6 +124,9 @@ internal sealed partial class JobGaugeModule : IDisposable
     // Preview of the Limit Break: one bar full and the next one half.
     private static readonly LimitBreakSnapshot LimitBreakSample = new(15000, 10000, 3);
 
+    // Preview of the Limit Break of PvP: a single bar (every job has one ability in it), half full.
+    private static readonly LimitBreakSnapshot LimitBreakPvpSample = new(5000, 10000, 1);
+
     // Preview of the Frontline gauge.
     private static readonly FrontlineGaugeSnapshot FrontlineSample = new(49, 100);
 
@@ -171,6 +174,9 @@ internal sealed partial class JobGaugeModule : IDisposable
         RegisterSacredSightElement();
         RegisterFreeCureElement();
         RegisterHawksEyeElement();
+        RegisterBlastArrowElement();
+        RegisterRadiantEncoreElement();
+        RegisterPitchPerfectElement();
         RegisterRedMageAuraElement();
         RegisterDancerAuraElements();
 
@@ -455,8 +461,8 @@ internal sealed partial class JobGaugeModule : IDisposable
 
     public void Draw()
     {
-        // The preview of a page of the menu is never shown during combat, and while it is shown the "show when" conditions of the gauges are ignored.
-        var previewing = PreviewJobId != 0 && !plugin.GameData.Current.Context.InCombat;
+        // The preview of a page of the menu is shown in combat too (what the user asks for is what is drawn), and while it is shown the "show when" conditions of the gauges are ignored.
+        var previewing = PreviewJobId != 0;
         LayoutManager.PreviewNow = previewing;
 
         try
@@ -495,9 +501,21 @@ internal sealed partial class JobGaugeModule : IDisposable
     {
         hider.ShowAgain(HidesNative);
         var snapshot = plugin.GameData.Current;
+
+        // Unlock mode started from the Jobs page: everything behaves as in PvE or in PvP, as that page asked, whatever the player is doing.
+        if (plugin.Layout.UnlockMode && plugin.Layout.UnlockJobId != 0)
+        {
+            var pvp = plugin.Layout.UnlockPvp;
+            snapshot = snapshot with { Context = snapshot.Context with { InPvP = pvp, InPvPMatch = pvp } };
+        }
+
         var player = snapshot.IsLoggedIn ? snapshot.Player : null;
-        var previewJob = snapshot.Context.InCombat ? 0u : PreviewJobId;
+        var previewJob = PreviewJobId;
         PreviewJobId = 0;
+
+        var unlockJob = plugin.Layout.UnlockMode && player is not null && player.JobId != plugin.Layout.UnlockJobId ? plugin.Layout.UnlockJobId : 0u;
+        if (unlockJob != 0)
+            previewJob = unlockJob;
 
         // The page of ANOTHER job is open: the gauge of the job being played is not drawn, so the two never pile up in the same place.
         // (The pages of the Limit Break and of the Frontline gauge are special ids, not jobs, and do not hide anything.)
@@ -509,6 +527,10 @@ internal sealed partial class JobGaugeModule : IDisposable
                 Scholar = null, Astrologian = null, Sage = null, RedMage = null, ExtraGauge = null
             };
         }
+
+        // Unlock mode started from the Jobs page for another job: its gauges and auras show as samples and the played job's are left out.
+        if (unlockJob != 0 && player is not null)
+            player = player with { JobId = unlockJob };
 
         // The job gauges are for PvE: in PvP only the Frontline gauge is drawn (unlock mode still shows all of them so they can be placed).
         var frontline = plugin.Configuration.JobGauges.Frontline;
@@ -533,9 +555,9 @@ internal sealed partial class JobGaugeModule : IDisposable
         if (limitBreakPvp.Enabled && (snapshot.Context.InPvP || previewJob == LimitBreakPvpPageId))
         {
             var pvpGauge = snapshot.Context.InPvP ? snapshot.LimitBreak : null;
-            pvpGauge ??= previewJob == LimitBreakPvpPageId || plugin.Layout.UnlockMode ? LimitBreakSample : null;
+            pvpGauge ??= previewJob == LimitBreakPvpPageId || plugin.Layout.UnlockMode ? LimitBreakPvpSample : null;
             if (pvpGauge is not null)
-                Cover(!(snapshot.Context.InPvP && snapshot.LimitBreak is not null), () => DrawLimitBreak(limitBreakPvp, pvpGauge, LimitBreakPvpElement), LimitBreakPvpElement);
+                Cover(!(snapshot.Context.InPvP && snapshot.LimitBreak is not null), () => DrawLimitBreak(limitBreakPvp, pvpGauge, LimitBreakPvpElement, 1), LimitBreakPvpElement);
         }
 
         if (snapshot.Context.InPvP)
@@ -554,6 +576,9 @@ internal sealed partial class JobGaugeModule : IDisposable
             SacredSightElement.IsHidden = true;
             FreeCureElement.IsHidden = true;
             HawksEyeElement.IsHidden = true;
+            BlastArrowElement.IsHidden = true;
+            RadiantEncoreElement.IsHidden = true;
+            PitchPerfectElement.IsHidden = true;
             RedProcAurasElement.IsHidden = true;
             ThreefoldElement.IsHidden = true;
             FourfoldElement.IsHidden = true;
@@ -598,7 +623,10 @@ internal sealed partial class JobGaugeModule : IDisposable
         ParadoxElement.IsHidden = !isBlackMage || !blackMageAura.ShowParadoxAura;
         SacredSightElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowSacredSightAura;
         FreeCureElement.IsHidden = !IsWhiteMageOrConjurer(player) || !plugin.Configuration.JobGauges.WhiteMageAura.ShowFreeCureAura;
-        HawksEyeElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowHawksEyeAura;
+        RadiantEncoreElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowRadiantEncoreAura;
+        PitchPerfectElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowPitchPerfectAura;
+        BlastArrowElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowBlastArrowAura;
+        HawksEyeElement.IsHidden = !IsBardOrArcher(player) || !(plugin.Configuration.JobGauges.BardAura.ShowHawksEyeAura || plugin.Configuration.JobGauges.BardAura.ShowBarrageAura || plugin.Configuration.JobGauges.BardAura.ShowResonantArrowAura);
 
         var isPaladin = player is null || player.JobId == PaladinJobId;
         PaladinElement.IsHidden = !isPaladin;
@@ -668,6 +696,9 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         // The aura of Hawk's Eye (Straight Shot ready) of the Bard.
         DrawHawksEyeAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
+        DrawBlastArrowAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
+        DrawRadiantEncoreAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
+        DrawPitchPerfectAura(snapshot, plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
 
         // The auras of Verfire Ready and Verstone Ready of the Red Mage.
         DrawRedMageProcAuras(plugin.Configuration.JobGauges.RedMage, player, previewJob, unlock, isRedMage);
@@ -770,7 +801,8 @@ internal sealed partial class JobGaugeModule : IDisposable
 
     // As many bars as the content has (1 to 3), side by side: each one fills from the left; a full bar has the "full" colour. The level (LB1...) is written over it.
     // The width of the box is the width of THREE bars: with one or two bars each keeps the size it would have with three, and they stay centered in the box.
-    private void DrawLimitBreak(LimitBreakGaugeSettings settings, LimitBreakSnapshot gauge, LayoutElement element)
+    // maxBars: the bars the element has room for. The Limit Break of PvP is always one single bar (the one ability of the job), so it takes the whole width.
+    private void DrawLimitBreak(LimitBreakGaugeSettings settings, LimitBreakSnapshot gauge, LayoutElement element, int maxBars = 3)
     {
         if (gauge.BarUnits == 0 || !LayoutManager.IsShownNow(element))
             return;
@@ -781,12 +813,12 @@ internal sealed partial class JobGaugeModule : IDisposable
         if (size.X < 2f || size.Y < 2f)
             return;
 
-        var bars = Math.Clamp(gauge.Bars, 1, 3);
+        var bars = Math.Clamp(gauge.Bars, 1, maxBars);
         var gap = GapPixels(settings.GapPx, scale);
         var rounding = MathF.Round(GlobalColors.Current.Rounding * scale);
         var thickness = MathF.Max(1f, MathF.Round(scale));
 
-        const int MaxBars = 3;
+        var MaxBars = maxBars;
         var barWidth = MathF.Floor((size.X - gap * (MaxBars - 1)) / MaxBars);
         if (barWidth < 1f)
             return;

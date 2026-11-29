@@ -177,7 +177,7 @@ public class TrackerLoadConditions
     /// <summary>PvE only by default.</summary>
     public TrackerPvpMode Where { get; set; } = TrackerPvpMode.PveOnly;
 
-    /// <summary>Loads only while there is someone else in the party or a chocobo companion (a buff that needs a partner, like Closed Position).</summary>
+    /// <summary>Loads only while you are in a party (someone else in it, whoever they are): for a buff that needs a partner, like Closed Position. A chocobo companion is not a party member.</summary>
     public bool OnlyInParty { get; set; }
 }
 

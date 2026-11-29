@@ -288,6 +288,9 @@ public class HudBarSettings : IValueTextFormat
             MpOnJobs.Add(jobId);
     }
 
+    /// <summary>In PvP every job has its own heal, so the MP bar of PvP is shown for every job. This switch turns that bar off (it is separate from the jobs list above, which is for PvE).</summary>
+    public bool ShowMpInPvp { get; set; } = true;
+
     /// <summary>The number on the MP bar (off by default).</summary>
     public MpTextSettings MpText { get; set; } = new();
 

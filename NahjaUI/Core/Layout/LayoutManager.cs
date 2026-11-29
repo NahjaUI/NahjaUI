@@ -102,7 +102,30 @@ internal sealed class LayoutManager
     public IReadOnlyList<LayoutElement> Positionable => elements.Where(e => !e.IsManaged && !e.IsHidden).ToList();
 
     /// <summary>True while the user is moving elements around.</summary>
-    public bool UnlockMode { get; set; }
+    public bool UnlockMode
+    {
+        get => unlockMode;
+        set
+        {
+            unlockMode = value;
+            if (!value)
+            {
+                UnlockJobId = 0;
+                UnlockPvp = false;
+            }
+        }
+    }
+
+    private bool unlockMode;
+
+    /// <summary>
+    /// The job whose elements unlock mode shows, when it was started from the Jobs page with another job picked than the one being played
+    /// (0: the job being played). It goes back to 0 when unlock mode ends.
+    /// </summary>
+    public uint UnlockJobId { get; set; }
+
+    /// <summary>With <see cref="UnlockJobId"/>: the elements to place are the ones of PvP (true) or of PvE (false), whatever the player is doing now.</summary>
+    public bool UnlockPvp { get; set; }
 
     // The positions and sizes as they were when unlock mode started (as text), to know if something changed and to go back to them.
     private string? unlockSnapshot;
@@ -352,6 +375,46 @@ internal sealed class LayoutManager
     /// <summary>True when some job has its own position for this element.</summary>
     public bool HasAnyOwnPosition(string id) => config.JobLayouts.TryGetValue(id, out var own) && own.Count > 0;
 
+    /// <summary>The other jobs that have their own position for this element (in this zone, for the elements that tell PvP apart), by job id.</summary>
+    public List<uint> OtherJobsWithOwnPosition(LayoutElement element)
+    {
+        var result = new List<uint>();
+        if (CurrentJob == 0 || !config.JobLayouts.TryGetValue(element.Id, out var own))
+            return result;
+
+        var offset = element.SeparatePvp && InPvp ? PvpKeyOffset : 0u;
+        foreach (var key in own.Keys)
+        {
+            var isPvpKey = key >= PvpKeyOffset;
+            if (isPvpKey != (offset != 0))
+                continue;
+
+            var job = key - offset;
+            if (job != CurrentJob)
+                result.Add(job);
+        }
+
+        result.Sort();
+        return result;
+    }
+
+    /// <summary>Gives the job being edited the position that another job has for this element (the job gets its own position if it had none).</summary>
+    public void CopyPositionFromJob(LayoutElement element, uint fromJob)
+    {
+        if (CurrentJob == 0 || !config.JobLayouts.TryGetValue(element.Id, out var own))
+            return;
+
+        var offset = element.SeparatePvp && InPvp ? PvpKeyOffset : 0u;
+        if (!own.TryGetValue(fromJob + offset, out var source))
+            return;
+
+        if (!HasOwnPosition(element))
+            SetOwnPosition(element, true);
+
+        // The next SyncJob saves what is shown into the job's own position.
+        Show(element, source);
+    }
+
     /// <summary>Drops the own position (PvE) that a job has for an element, so that the job follows the common one.</summary>
     public void ClearOwnPosition(LayoutElement element, uint jobId)
     {
@@ -446,9 +509,9 @@ internal sealed class LayoutManager
     /// Places an element for a job from a preset (the job setup). <paramref name="forCommon"/> draws the common place (a column without job
     /// gauges), <paramref name="forJob"/> the place for this job. The common position is set only while it is still where the element
     /// starts (or missing, in PvP). If it is the one of the preset, a job whose place is different (it has gauges) gets its own position.
-    /// A common position the user placed is left alone.
+    /// A common position the user placed is left alone, unless <paramref name="force"/> is set.
     /// </summary>
-    public void PlaceForJob(LayoutElement element, uint jobId, bool pvp, Action<ElementLayout> forCommon, Action<ElementLayout> forJob)
+    public void PlaceForJob(LayoutElement element, uint jobId, bool pvp, Action<ElementLayout> forCommon, Action<ElementLayout> forJob, bool force = false)
     {
         var common = EnsureCommon(element);
         var separate = pvp && element.SeparatePvp;
@@ -463,9 +526,9 @@ internal sealed class LayoutManager
             commonLayout = presetCommon.Clone();
             common[commonKey] = commonLayout;
         }
-        else if (!separate && SamePlace(commonLayout, element.Defaults))
+        else if (force || (!separate && SamePlace(commonLayout, element.Defaults)))
         {
-            // Never moved: the preset's column becomes the common one (with the size the preset gives it).
+            // Never moved (or force: the default settings of a new install): the preset's column becomes the common one (with the size the preset gives it).
             commonLayout.CopyPositionFrom(presetCommon);
         }
 

@@ -249,9 +249,18 @@ internal static class Widgets
             ImGui.SetTooltip(text);
     }
 
+    /// <summary>While true, the first title of a card (its header, with the arrow that folds it) is not drawn: for a page whose title is already in a selector above it.</summary>
+    public static bool HideCardTitle;
+
     /// <summary>Small muted title in capitals that opens a group of settings.</summary>
     public static void SectionLabel(string text)
     {
+        if (HideCardTitle && currentCard is not null && !currentTitleDrawn)
+        {
+            currentTitleDrawn = true;
+            return;
+        }
+
         // The first title of a card is its header: clicking it folds or opens the card.
         if (currentCard is null || currentTitleDrawn)
         {

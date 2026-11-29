@@ -8,7 +8,7 @@ using NahjaUI.Modules.HudBars;
 
 namespace NahjaUI.Modules.ProgressBars;
 
-/// <summary>The "Progress bars" page of the main window: one card for the player's bar and one for the target's.</summary>
+/// <summary>The cards of the progress bars (cast bars) of the player, the target and the focus. They are drawn inside the tabs of the Frames page, next to the frame they belong to.</summary>
 internal sealed class ProgressBarEditor
 {
     private readonly Plugin plugin;
@@ -18,129 +18,23 @@ internal sealed class ProgressBarEditor
         this.plugin = plugin;
     }
 
-    public void Draw()
+    public void DrawPlayer()
     {
-        // While this page is open, the bars show a sample cast so they can be adjusted without casting anything.
+        // While the tab is open, the bar shows a sample cast so it can be adjusted without casting anything.
         plugin.ProgressBarSystem.PreviewRequested = true;
-
-        var settings = plugin.Configuration.ProgressBars;
-
-        if (!ImGui.BeginTabBar("##pb_tabs"))
-            return;
-
-        if (ImGui.BeginTabItem("Player Progress Bar"))
-        {
-            using (Widgets.TabBody("##pb_body_player"))
-                DrawBar("Player progress bar", "##card_progressbar_player", settings.Player, plugin.ProgressBarSystem.PlayerElement, false);
-
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("Target Progress Bar"))
-        {
-            using (Widgets.TabBody("##pb_body_target"))
-                DrawBar("Target progress bar", "##card_progressbar_target", settings.Target, plugin.ProgressBarSystem.TargetElement, true);
-
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("Focus Progress Bar"))
-        {
-            using (Widgets.TabBody("##pb_body_focus"))
-                DrawBar("Focus progress bar", "##card_progressbar_focus", settings.Focus, plugin.ProgressBarSystem.FocusElement, true, true);
-
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("Global Cooldown Bar"))
-        {
-            using (Widgets.TabBody("##pb_body_gcd"))
-                DrawGcd(settings.Gcd, plugin.ProgressBarSystem.GcdElement);
-
-            ImGui.EndTabItem();
-        }
-
-        ImGui.EndTabBar();
+        DrawBar("Player progress bar", "##card_progressbar_player", plugin.Configuration.ProgressBars.Player, plugin.ProgressBarSystem.PlayerElement, false);
     }
 
-    private void DrawGcd(GcdBarSettings settings, LayoutElement element)
+    public void DrawTarget()
     {
-        Widgets.Card("##card_progressbar_gcd", 24, () =>
-        {
-            Widgets.SectionLabel("Global cooldown bar");
-
-            bool Check(string label, bool value, Action<bool> set)
-            {
-                if (!ImGui.Checkbox(label, ref value))
-                    return false;
-                set(value);
-                plugin.RequestSave();
-                return true;
-            }
-
-            Check("Enabled", settings.Enabled, v => settings.Enabled = v);
-            Widgets.EnabledHintOnly("The game has no global cooldown bar, so there is nothing to hide: this one is only added.");
-            ImGui.TextColored(Theme.TextMuted, "A thin bar right above your progress bar. It fills while the global cooldown runs.");
-            Check("Always visible (empty when the global cooldown is not running)", settings.AlwaysVisible, v => settings.AlwaysVisible = v);
-
-            ImGui.Spacing();
-
-            var layout = element.Layout;
-            var width = layout.Width;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Width (px)##gcd", ref width, 1, 10))
-            {
-                layout.Width = Math.Clamp(width, 1, 4000);
-                plugin.RequestSave();
-            }
-
-            var height = layout.Height;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)##gcd", ref height, 1, 10))
-            {
-                layout.Height = Math.Clamp(height, 1, 100);
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-
-            Check("Show the queue window", settings.ShowQueueWindow, v => settings.ShowQueueWindow = v);
-            var queue = settings.QueueMs;
-            if (ImGui.SliderInt("Queue window (ms)", ref queue, 100, 1000))
-            {
-                settings.QueueMs = queue;
-                plugin.RequestSave();
-            }
-
-            ImGui.TextColored(Theme.TextMuted, "The last part of the cooldown: an action pressed here waits and is used the moment it ends.");
-
-            Check("Show the weave limit", settings.ShowWeaveWindow, v => settings.ShowWeaveWindow = v);
-            var weave = settings.WeaveMs;
-            if (ImGui.SliderInt("Weave limit (ms before the end)", ref weave, 100, 1200))
-            {
-                settings.WeaveMs = weave;
-                plugin.RequestSave();
-            }
-
-            ImGui.TextColored(Theme.TextMuted, "An ability used after this line delays your next global action. About 700 ms: tell me if it fits.");
-
-            ImGui.Spacing();
-
-            ColorRow("Bar color##gcd", settings.BarColor, c => settings.BarColor = c, true, Widgets.Default(settings).BarColor);
-            ColorRow("Queue window color", settings.QueueColor, c => settings.QueueColor = c, true, Widgets.Default(settings).QueueColor);
-            ColorRow("Weave limit color", settings.WeaveColor, c => settings.WeaveColor = c, true, Widgets.Default(settings).WeaveColor);
-            if (HudBarEditor.BackgroundAndBorder("bgbd12", "Background color", "Border color",
-                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
-                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
-                plugin.RequestSave();
-        });
+        plugin.ProgressBarSystem.PreviewRequested = true;
+        DrawBar("Target progress bar", "##card_progressbar_target", plugin.Configuration.ProgressBars.Target, plugin.ProgressBarSystem.TargetElement, true);
     }
 
-    private void ColorRow(string label, Vector4 value, Action<Vector4> set, bool noAlpha, Vector4 original)
+    public void DrawFocus()
     {
-        if (Widgets.ColorSetting(label, ref value, original, !noAlpha))
-        {
-            set(value);
-            plugin.RequestSave();
-        }
+        plugin.ProgressBarSystem.PreviewRequested = true;
+        DrawBar("Focus progress bar", "##card_progressbar_focus", plugin.Configuration.ProgressBars.Focus, plugin.ProgressBarSystem.FocusElement, true, true);
     }
 
     private void DrawBar(string title, string cardId, ProgressBarSettings settings, LayoutElement element, bool isTarget, bool isFocus = false)

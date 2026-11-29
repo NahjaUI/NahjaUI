@@ -35,12 +35,6 @@ internal sealed class GameDataProvider : IDisposable
     private Dictionary<(uint Unit, uint Status, uint Source), (float Reported, long Stamp)> statusClock = new();
     private Dictionary<(uint Unit, uint Status, uint Source), (float Reported, long Stamp)> nextStatusClock = new();
 
-    // A status the game has just listed can have its time still empty (0) for a frame or two. Those statuses wait here (when they were first seen)
-    // and are not reported until their time arrives, so no tracker or aura is drawn first without a time and then fixed. See ToStatuses.
-    private Dictionary<(uint Unit, uint Status, uint Source), long> statusPending = new();
-    private Dictionary<(uint Unit, uint Status, uint Source), long> nextStatusPending = new();
-    private const double StatusTimeWaitSeconds = 0.4;
-
     // Your chocobo companion: found by scanning the object table now and then (not every frame), then looked up by id.
     private uint chocoboId;
     private long nextChocoboSearchFrame;
@@ -118,12 +112,10 @@ internal sealed class GameDataProvider : IDisposable
         if (localPlayer is null || !Plugin.PlayerState.IsLoaded)
         {
             statusClock.Clear();
-            statusPending.Clear();
             return GameSnapshot.Empty with { Frame = frame };
         }
 
         nextStatusClock.Clear();
-        nextStatusPending.Clear();
 
         var target = Plugin.TargetManager.Target;
 
@@ -182,7 +174,6 @@ internal sealed class GameDataProvider : IDisposable
 
         // The statuses seen this frame are the ones to remember for the next one.
         (statusClock, nextStatusClock) = (nextStatusClock, statusClock);
-        (statusPending, nextStatusPending) = (nextStatusPending, statusPending);
         return snapshot;
     }
 
@@ -778,17 +769,87 @@ internal sealed class GameDataProvider : IDisposable
 
         var parts = new List<GaugePartSnapshot>
         {
-            Bar("song", time, 45000f, time > 0f ? Secs(time) : null, variant) with { Marks = variant == 3 ? Array.Empty<float>() : new[] { leaveMark }, Flash = BalladProcFlash(variant == 1, gauge.Repertoire) }
+            BardSongs(player, gauge, variant, time, leaveMark) with { Flash = BalladProcFlash(variant == 1, gauge.Repertoire) }
         };
 
-        // The Repertoire is only kept in the Minuet (Pitch Perfect, up to 3) and the Paeon (up to 4). In the Ballad the proc has no stacks: it gives back
-        // a Bloodletter charge at once, so the row is not shown.
-        if (variant is 0 or 2)
-            parts.Add(Pips("repertoire", gauge.Repertoire, stacks, 0f, null, variant));
+        // The Repertoire is only kept in the Minuet (Pitch Perfect, up to 3). The Paeon's (a passive speed bonus) and the Ballad's (it gives back a
+        // Bloodletter charge at once) tell nothing about the rotation, so the row is not shown there.
+        if (variant == 0)
+            parts.Add(Pips("repertoire", gauge.Repertoire, stacks, 0f, null, 0));
 
-        parts.Add(Bar("soulvoice", gauge.SoulVoice, 100f, gauge.SoulVoice.ToString()));
+        // The colour of the Soul Voice says what Apex Arrow can do: under 20 it cannot be used (0, red), from 20 it can (1), and from 80, once Blast Arrow is
+        // learned (level 86), it also grants Blast Arrow Ready (2).
+        var soulVoice = gauge.SoulVoice;
+        var soulColour = soulVoice < 20 ? 0 : soulVoice >= 80 && player.Level >= 86 ? 2 : 1;
+        parts.Add(Bar("soulvoice", soulVoice, 100f, soulVoice.ToString(), soulColour));
         parts.Add(BardDots(player, target, enemy, engaged));
         return parts.ToArray();
+    }
+
+    // The three songs as cells (see the row "song" of the Bard): the ones learned, from left to right Minuet, Paeon and Ballad (the order of the keys F, D, S: the first one learned is on the right). A song that is playing empties in the 45
+    // seconds it lasts; one on recast fills from 0 to full while its recast runs (it is full the moment the song is ready); one ready is full. A Coda
+    // (Radiant Finale) is a white border. The action ids are the ones of the songs.
+    private static readonly (string Name, string Key, uint Action, int Variant)[] BardSongList =
+    {
+        ("Wanderer's Minuet", "Minuet", 3559, 0),
+        ("Army's Paeon", "Paeon", 116, 2),
+        ("Mage's Ballad", "Ballad", 114, 1)
+    };
+
+    // The seconds left of the recast of each song when its fill started (0: not filling).
+    private static readonly float[] songRecastStart = new float[3];
+
+    private static unsafe GaugePartSnapshot BardSongs(UnitSnapshot player, BRDGauge gauge, int activeVariant, float activeTime, float leaveMark)
+    {
+        var manager = ActionManager.Instance();
+        var codas = gauge.Coda.Select(coda => coda.ToString()).ToArray();
+        var cells = new List<GaugeCell>();
+
+        // The songs are looked up by action id: the game names the Minuet "the Wanderer's Minuet", and a name that is not found counts as learned.
+        static bool SongLearned(UnitSnapshot who, uint action) => GameNames.ActionLevel(action) <= who.Level && GameNames.ActionUsableBy(who.JobId, action);
+
+        // The mark of where to leave a song only makes sense with the three songs: two of 45 seconds do not reach the 120 of the recast, so no song is ever cut short.
+        var allSongs = BardSongList.All(song => SongLearned(player, song.Action));
+
+        for (var i = 0; i < BardSongList.Length; i++)
+        {
+            var (name, key, action, variant) = BardSongList[i];
+            if (!SongLearned(player, action))
+                continue;
+
+            var coda = codas.Any(value => value.Contains(key, StringComparison.OrdinalIgnoreCase));
+
+            var remaining = 0f;
+            if (manager != null)
+            {
+                var group = manager->GetRecastGroup((int)ActionType.Action, manager->GetAdjustedActionId(action));
+                var detail = group >= 0 ? manager->GetRecastGroupDetail(group) : null;
+                if (detail != null && detail->IsActive)
+                    remaining = Math.Max(0f, manager->GetRecastTimeForGroup(group) - detail->Elapsed);
+            }
+
+            if (variant == activeVariant && activeTime > 0f)
+            {
+                // Playing: it empties in 45 seconds, and the recast starts to be counted when it ends.
+                songRecastStart[i] = 0f;
+                cells.Add(new GaugeCell(variant, Math.Clamp(activeTime / 45000f, 0f, 1f), true, coda, allSongs ? leaveMark : -1f));
+            }
+            else if (remaining > 0.05f)
+            {
+                // On recast: from 0 to full between the moment the song ended (or the first time it is seen) and the moment it is ready.
+                if (songRecastStart[i] <= 0f || remaining > songRecastStart[i] + 0.5f)
+                    songRecastStart[i] = remaining;
+
+                cells.Add(new GaugeCell(variant, Math.Clamp(1f - remaining / songRecastStart[i], 0f, 1f), false, coda));
+            }
+            else
+            {
+                songRecastStart[i] = 0f;
+                cells.Add(new GaugeCell(variant, 1f, true, coda));
+            }
+        }
+
+        return new GaugePartSnapshot("song", GaugePartKind.Cells, 0f, cells.Count, Cells: cells.ToArray());
     }
 
     // The proc of the Repertoire in the Mage's Ballad (takes 7.5 seconds off the recast of Bloodletter / Heartbreak Shot) has no status. It is noticed when the
@@ -848,9 +909,7 @@ internal sealed class GameDataProvider : IDisposable
     // The DoTs of the Bard as one row of two progress bars side by side: Windbite / Stormbite on the left (blue) and Venomous Bite / Caustic Bite on the right
     // (pink). Iron Jaws refreshes both, so they go together. The right bar only exists once Windbite is learned (level 30 and its class quest); until then
     // there is only the left one, over the whole row. Each bar holds the time left of its DoT (45 seconds). Colours (see the row's definition): 0 pink,
-    // 1 blue, 2 orange (6 seconds or less: time to refresh). A bar pulses in red when its DoT is missing on an enemy and we are in combat.
-    private const float DotWarningSeconds = 6f;
-
+    // 1 blue, 2 orange (time to refresh: the gauge module changes the colour of a bar when its seconds left are at or under the number the user chose, 6 by default). A bar pulses in red when its DoT is missing on an enemy and we are in combat.
     private static GaugePartSnapshot BardDots(UnitSnapshot player, UnitSnapshot? target, bool enemy, bool engaged)
     {
         var venom = BardDotRemaining(player, target, enemy, venomousBiteId, causticBiteId);
@@ -858,17 +917,16 @@ internal sealed class GameDataProvider : IDisposable
         var hasWind = GaugeLearned(player, 23, "Windbite");
 
         static string? Seconds(float remaining) => remaining > 0f ? ((int)MathF.Ceiling(remaining)).ToString() : null;
-        static int Colour(float remaining, int normal) => remaining > 0f && remaining <= DotWarningSeconds ? 2 : normal;
 
         var alarm = enemy && engaged;
 
         // Until Windbite is learned there is only the pink bar (Venomous), over the whole row. Then Windbite goes on the left and Venomous on the right.
         if (!hasWind)
-            return new GaugePartSnapshot("dots", GaugePartKind.Bar, venom, 45f, 0f, Seconds(venom), Colour(venom, 0), null, 0, alarm && venom <= 0f);
+            return new GaugePartSnapshot("dots", GaugePartKind.Bar, venom, 45f, 0f, Seconds(venom), 0, null, 0, alarm && venom <= 0f);
 
         return new GaugePartSnapshot(
-            "dots", GaugePartKind.Bar, wind, 45f, 0f, Seconds(wind), Colour(wind, 1), null, 0, alarm && wind <= 0f, 0,
-            venom, Colour(venom, 0), alarm && venom <= 0f, Seconds(venom));
+            "dots", GaugePartKind.Bar, wind, 45f, 0f, Seconds(wind), 1, null, 0, alarm && wind <= 0f, 0,
+            venom, 0, alarm && venom <= 0f, Seconds(venom));
     }
 
     private GaugePartSnapshot[] BuildMachinist()
@@ -1328,20 +1386,8 @@ internal sealed class GameDataProvider : IDisposable
                     remaining = 0f;
             }
 
-            // New status whose time reads exactly 0: wait for the time (at most StatusTimeWaitSeconds) before reporting it. A status that never gets one
-            // (a real one without duration) shows up after that wait.
-            if (status.RemainingTime == 0f && !GameNames.StatusIsPermanent(status.StatusId))
-            {
-                var pendingKey = (unitId, status.StatusId, status.SourceId);
-                if (!statusClock.ContainsKey(pendingKey))
-                {
-                    var first = statusPending.TryGetValue(pendingKey, out var seen) ? seen : Stopwatch.GetTimestamp();
-                    nextStatusPending[pendingKey] = first;
-                    if (Stopwatch.GetElapsedTime(first).TotalSeconds < StatusTimeWaitSeconds)
-                        continue;
-                }
-            }
-
+            // A new status can have its time still empty (0) for a frame or two: it is reported at once, so a proc is drawn the moment the game lists it,
+            // and its time comes when the game fills it in.
             result.Add(new StatusSnapshot(status.StatusId, status.SourceId, SmoothRemaining(unitId, status.StatusId, status.SourceId, remaining), status.Param));
         }
 
