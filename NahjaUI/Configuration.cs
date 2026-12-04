@@ -56,9 +56,6 @@ public class Configuration : IPluginConfiguration
     /// <summary>The colors shared by the whole interface (background, border, text, shield, MP). Places with a "Custom color" turned on keep their own.</summary>
     public GlobalColors Colors { get; set; } = new();
 
-    // Ids of the cards of the menu that the user has folded (only the title shows).
-    public List<string> CollapsedCards { get; set; } = new();
-
     // Size of the text in the NahjaUI windows, in logical pixels (see OverlayFonts.MenuTextSizes).
     public int MenuTextSize { get; set; } = 15;
 

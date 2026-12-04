@@ -51,7 +51,14 @@ internal static class SetupPackages
         hud.Alliance.Enabled = everything;
         config.EnmityList.Enabled = everything;
         config.StatusEffects.Enabled = everything;
-        config.Tooltip.Enabled = everything;
+        // The tooltip has no switch of its own: it is on or off row by row (the nameplate rows are never turned on by the setup).
+        var tooltip = config.Tooltip;
+        tooltip.PlayerEnhancements = tooltip.PlayerEnfeeblements = everything;
+        tooltip.TargetEnhancements = tooltip.TargetEnfeeblements = everything;
+        tooltip.FocusEnhancements = tooltip.FocusEnfeeblements = everything;
+        tooltip.PartyEnhancements = tooltip.PartyEnfeeblements = everything;
+        if (!everything)
+            tooltip.NameplateEnhancements = tooltip.NameplateEnfeeblements = false;
 
         var plates = config.NamePlates;
         plates.Self.Active = everything;

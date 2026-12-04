@@ -62,7 +62,7 @@ internal sealed partial class JobGaugeModule
 
             // Unlock mode only offers the rows of the job you are playing (all of them while the job is unknown) that are not switched off.
             // The Thaumaturge (7) has the gauge of the Black Mage (25).
-            var isJob = player is null || player.JobId == def.JobId || (def.JobId == 25 && player.JobId == 7) || (def.JobId == 23 && player.JobId == 5);
+            var isJob = player is null || player.JobId == def.JobId || (def.JobId == 25 && player.JobId == 7) || (def.JobId == 23 && player.JobId == 5) || (def.JobId == 24 && player.JobId == 6);
             for (var i = 0; i < elements.Length; i++)
                 elements[i].IsHidden = !isJob || !def.Parts[i].Listed || !settings.Part(def.Parts[i].Id).Show;
 

@@ -5,6 +5,7 @@ using NahjaUI.Core.Layout;
 using NahjaUI.Modules.Trackers;
 using NahjaUI.Core.Ui;
 using NahjaUI.Modules.HudBars;
+using NahjaUI.Modules.ProgressBars;
 
 namespace NahjaUI.Modules.PartyListBar;
 
@@ -119,13 +120,14 @@ public class StatusRowSettings
     /// <summary>What the row is attached to: the bar, or the other row of the same frame (if both choose each other, the enhancements row stays on the bar).</summary>
     public StatusRowAttach AttachTo { get; set; } = StatusRowAttach.Frame;
 
-    /// <summary>The point of the party bar the row is attached to.</summary>
+    /// <summary>
+    /// Where the row goes: one position, the same point of the bar (or of the other row) and of the first icon, then the offsets move it
+    /// (the saved Y counts downwards).
+    /// </summary>
     public AnchorPoint BarAnchor { get; set; } = AnchorPoint.Left;
 
-    /// <summary>The point of the first icon that sits on that point of the bar.</summary>
-    public AnchorPoint IconAnchor { get; set; } = AnchorPoint.Right;
-
-    public int OffsetX { get; set; } = -8;
+    // Left of the bar, growing to the left: the first icon sits 8 px away from the bar (a 32 px icon, so the offset is -40).
+    public int OffsetX { get; set; } = -40;
 
     public int OffsetY { get; set; }
 
@@ -191,16 +193,15 @@ public class StatusRowSettings
 
     public int StacksOffsetX { get; set; } = -2;
 
-    public int StacksOffsetY { get; set; } = -1;
+    public int StacksOffsetY { get; set; } = -3;
 
     /// <summary>The enhancements row of the player, target and focus frames: above the bar, growing to the right. Off until it is switched on.</summary>
     public static StatusRowSettings CreateFrameEnhancements() => new()
     {
         Enabled = false,
         BarAnchor = AnchorPoint.TopLeft,
-        IconAnchor = AnchorPoint.BottomLeft,
         OffsetX = 0,
-        OffsetY = -14,
+        OffsetY = -38,
         Growth = StatusRowGrowth.Right,
         MaxIcons = 12
     };
@@ -210,9 +211,8 @@ public class StatusRowSettings
     {
         Enabled = false,
         BarAnchor = AnchorPoint.BottomLeft,
-        IconAnchor = AnchorPoint.TopLeft,
         OffsetX = 0,
-        OffsetY = 6,
+        OffsetY = 30,
         Growth = StatusRowGrowth.Right,
         MaxIcons = 12
     };
@@ -224,8 +224,7 @@ public class StatusRowSettings
     public static StatusRowSettings CreateEnfeeblements() => new()
     {
         BarAnchor = AnchorPoint.Right,
-        IconAnchor = AnchorPoint.Left,
-        OffsetX = 8,
+        OffsetX = 40,
         Growth = StatusRowGrowth.Right
     };
 }
@@ -246,39 +245,50 @@ public class PartyListSettings
 
     public PartyMpMode MpMode { get; set; } = PartyMpMode.HealersAndRaisers;
 
-    // The MP bar is a bar of its own, placed relative to the bar of the member. Where: a point of the MP bar (MpSelfAnchor) goes on a
-    // point of the member's bar (MpBarAnchor), then the offsets move it (the saved Y counts downwards).
+    // The MP bar is a bar of its own, placed on the bar of the member: one position (MpBarAnchor), the same point of the MP bar and of the
+    // member's bar, then the offsets move it (the saved Y counts downwards). By default it hangs under the bar (its height 6 px, plus 3 px).
     public AnchorPoint MpBarAnchor { get; set; } = AnchorPoint.Bottom;
-
-    public AnchorPoint MpSelfAnchor { get; set; } = AnchorPoint.Top;
 
     public int MpOffsetX { get; set; }
 
-    public int MpOffsetY { get; set; } = 3;
+    public int MpOffsetY { get; set; } = 9;
 
     /// <summary>Width of the MP bar in pixels. 0 = as wide as the member's bar.</summary>
     public int MpWidthPx { get; set; }
 
+    /// <summary>
+    /// The progress bar (cast bar) of each member, for those who use it: off until the user turns it on. A bar of its own, placed on the bar of the
+    /// member like the MP bar: one position, the same point of both bars, then the offsets (the saved Y counts downwards).
+    /// </summary>
+    public ProgressBarSettings ProgressBar { get; set; } = new()
+    {
+        Enabled = false,
+        BarColor = NahjaUI.Core.Ui.Theme.ProgressBarViolet,
+        Name = new FrameTextSettings { Anchor = AnchorPoint.Left, OffsetX = 6, TextSize = 9 },
+        Time = new FrameTextSettings { Anchor = AnchorPoint.Right, OffsetX = -6, TextSize = 9 }
+    };
+
+    /// <summary>Width of the progress bar in pixels. 0 = as wide as the member's bar.</summary>
+    public int ProgressBarWidthPx { get; set; }
+
+    public int ProgressBarHeightPx { get; set; } = 12;
+
+    public AnchorPoint ProgressBarAnchor { get; set; } = AnchorPoint.Bottom;
+
+    public int ProgressBarOffsetX { get; set; }
+
+    public int ProgressBarOffsetY { get; set; } = 15;
+
+    /// <summary>The letter of your own party in the alliance (A, B, C), written next to the rows of the list. Its position is relative to the rows that are drawn.</summary>
+    public bool ShowAllianceLetter { get; set; }
+
+    public FrameTextSettings AllianceLetter { get; set; } = new() { Anchor = AnchorPoint.TopLeft, OffsetX = -16, OffsetY = 0, TextSize = 14 };
+
+    /// <summary>The letter used to be set in the Alliance List page: what was saved there is moved here once.</summary>
+    public bool AllianceLetterMoved { get; set; }
+
     /// <summary>The rows start at the bottom of the box (which is always 9 rows tall: 8 members and the chocobo). Same idea as the game's "Align List to Bottom", but ours.</summary>
     public bool StartFromBottom { get; set; }
-
-    /// <summary>The job icon of each member, inside the bar at its left. It works for every job, crafters and gatherers too.</summary>
-    public bool ShowJobIcon { get; set; }
-
-    public PartyJobIconStyle JobIconStyle { get; set; } = PartyJobIconStyle.Plain;
-
-    /// <summary>Size of the icon in pixels; it never goes over the height of the bar.</summary>
-    public int JobIconSizePx { get; set; } = 16;
-
-    // Where the icon goes: a point of the icon (JobIconSelfAnchor) goes on a point of the member's bar (JobIconBarAnchor), then the offsets
-    // move it (the saved Y counts downwards). By default: inside the bar, at the left, centered vertically.
-    public AnchorPoint JobIconBarAnchor { get; set; } = AnchorPoint.Left;
-
-    public AnchorPoint JobIconSelfAnchor { get; set; } = AnchorPoint.Left;
-
-    public int JobIconOffsetX { get; set; } = 3;
-
-    public int JobIconOffsetY { get; set; }
 
     /// <summary>
     /// The game's own icon of the online status "Viewing Cutscene" next to the member who is watching one (the same status the game's party list shows).
@@ -287,15 +297,13 @@ public class PartyListSettings
     public bool ShowCutsceneIcon { get; set; } = true;
 
     /// <summary>Size of the cutscene icon in pixels.</summary>
-    public int CutsceneIconSizePx { get; set; } = 16;
+    public int CutsceneIconSizePx { get; set; } = 18;
 
-    // Where the cutscene icon goes, like the job icon: a point of the icon goes on a point of the member's bar, then the offsets move it
-    // (the saved Y counts downwards). By default: outside the bar, at its right, centered vertically.
+    // Where the cutscene icon goes: one position, the same point of the icon and of the member's bar, then the offsets move it
+    // (the saved Y counts downwards). By default: outside the bar, at its right, centered vertically (3 px away, the icon is 18 px).
     public AnchorPoint CutsceneIconBarAnchor { get; set; } = AnchorPoint.Right;
 
-    public AnchorPoint CutsceneIconSelfAnchor { get; set; } = AnchorPoint.Left;
-
-    public int CutsceneIconOffsetX { get; set; } = 3;
+    public int CutsceneIconOffsetX { get; set; } = 21;
 
     public int CutsceneIconOffsetY { get; set; }
 
@@ -305,17 +313,14 @@ public class PartyListSettings
     public bool ShowLeaderIcon { get; set; } = true;
 
     /// <summary>Size of the leader icon in pixels.</summary>
-    public int LeaderIconSizePx { get; set; } = 16;
+    public int LeaderIconSizePx { get; set; } = 18;
 
-    // Where the leader icon goes, like the cutscene icon: a point of the icon goes on a point of the member's bar, then the offsets move it
-    // (the saved Y counts downwards). By default: on the top left corner of the bar.
+    // Where the leader icon goes, like the cutscene icon. By default: its center on the top left corner of the bar (the icon is 18 px).
     public AnchorPoint LeaderIconBarAnchor { get; set; } = AnchorPoint.TopLeft;
 
-    public AnchorPoint LeaderIconSelfAnchor { get; set; } = AnchorPoint.Center;
+    public int LeaderIconOffsetX { get; set; } = -9;
 
-    public int LeaderIconOffsetX { get; set; }
-
-    public int LeaderIconOffsetY { get; set; }
+    public int LeaderIconOffsetY { get; set; } = -9;
 
     /// <summary>
     /// While someone of the party is casting a raise on a dead member, his text changes from "Dead" to "Raising" and the game's icon of that action
@@ -324,13 +329,10 @@ public class PartyListSettings
     public bool ShowRaiseIcon { get; set; } = true;
 
     /// <summary>Size of the raise icon in pixels.</summary>
-    public int RaiseIconSizePx { get; set; } = 20;
+    public int RaiseIconSizePx { get; set; } = 18;
 
-    // Where the raise icon goes, like the cutscene icon: a point of the icon goes on a point of the member's bar, then the offsets move it
-    // (the saved Y counts downwards). It sits behind the text.
+    // Where the raise icon goes, like the cutscene icon. It sits behind the text.
     public AnchorPoint RaiseIconBarAnchor { get; set; } = AnchorPoint.Center;
-
-    public AnchorPoint RaiseIconSelfAnchor { get; set; } = AnchorPoint.Center;
 
     public int RaiseIconOffsetX { get; set; }
 

@@ -35,6 +35,8 @@ internal sealed partial class JobGaugeModule : IDisposable
 
     private const uint PaladinJobId = 19;
 
+    private const uint ReaperJobId = 39;
+
     // The game's own Red Mage gauge.
     private const string NativeRedMageGauge = "JobHudRDM0";
 
@@ -173,7 +175,12 @@ internal sealed partial class JobGaugeModule : IDisposable
         RegisterThunderheadElement();
         RegisterSacredSightElement();
         RegisterFreeCureElement();
+        RegisterDivineGraceElement();
         RegisterHawksEyeElement();
+        RegisterGoringBladeElement();
+        RegisterDivineMightElement();
+        RegisterAtonementElement();
+        RegisterConfiteorElement();
         RegisterBlastArrowElement();
         RegisterRadiantEncoreElement();
         RegisterPitchPerfectElement();
@@ -189,6 +196,9 @@ internal sealed partial class JobGaugeModule : IDisposable
             Width = 156,
             Height = 14
         });
+
+        RegisterPaladinComboElement();
+        RegisterReaperComboElement();
 
         DarkBloodElement = plugin.Layout.Register("gauge.drk.blood", "Dark Knight Blood", new ElementLayout
         {
@@ -575,6 +585,7 @@ internal sealed partial class JobGaugeModule : IDisposable
             ParadoxElement.IsHidden = true;
             SacredSightElement.IsHidden = true;
             FreeCureElement.IsHidden = true;
+            DivineGraceElement.IsHidden = true;
             HawksEyeElement.IsHidden = true;
             BlastArrowElement.IsHidden = true;
             RadiantEncoreElement.IsHidden = true;
@@ -582,7 +593,15 @@ internal sealed partial class JobGaugeModule : IDisposable
             RedProcAurasElement.IsHidden = true;
             ThreefoldElement.IsHidden = true;
             FourfoldElement.IsHidden = true;
+            LastDanceElement.IsHidden = true;
             PaladinElement.IsHidden = true;
+            PaladinComboElement.IsHidden = true;
+            ReaperComboElement.IsHidden = true;
+            EnhancedHarpeElement.IsHidden = true;
+            GoringBladeElement.IsHidden = true;
+            DivineMightElement.IsHidden = true;
+            AtonementElement.IsHidden = true;
+            ConfiteorElement.IsHidden = true;
             DarkBloodElement.IsHidden = true;
             DarksideElement.IsHidden = true;
             GunbreakerElement.IsHidden = true;
@@ -623,6 +642,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         ParadoxElement.IsHidden = !isBlackMage || !blackMageAura.ShowParadoxAura;
         SacredSightElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowSacredSightAura;
         FreeCureElement.IsHidden = !IsWhiteMageOrConjurer(player) || !plugin.Configuration.JobGauges.WhiteMageAura.ShowFreeCureAura;
+        DivineGraceElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowDivineGraceAura;
         RadiantEncoreElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowRadiantEncoreAura;
         PitchPerfectElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowPitchPerfectAura;
         BlastArrowElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowBlastArrowAura;
@@ -630,6 +650,15 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         var isPaladin = player is null || player.JobId == PaladinJobId;
         PaladinElement.IsHidden = !isPaladin;
+        PaladinComboElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowCombo;
+        GoringBladeElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowGoringBladeAura;
+        DivineMightElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowDivineMightAura;
+        AtonementElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowAtonementAura;
+        ConfiteorElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowConfiteorAura;
+
+        var isReaper = player is null || player.JobId == ReaperJobId;
+        ReaperComboElement.IsHidden = !isReaper || !plugin.Configuration.JobGauges.Reaper.ShowCombo;
+        EnhancedHarpeElement.IsHidden = !isReaper || !(plugin.Configuration.JobGauges.Reaper.ShowEnhancedHarpeAura || plugin.Configuration.JobGauges.Reaper.ShowPlentifulHarvestAura || plugin.Configuration.JobGauges.Reaper.ShowIdealHostAura || plugin.Configuration.JobGauges.Reaper.ShowPerfectioParataAura);
 
         var isDarkKnight = player is null || player.JobId == DarkKnightJobId;
         DarkBloodElement.IsHidden = !isDarkKnight;
@@ -659,6 +688,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         var isDancerJob = player is null || player.JobId == DancerJobId;
         ThreefoldElement.IsHidden = !isDancerJob || !plugin.Configuration.JobGauges.Dancer.ShowThreefoldAura;
         FourfoldElement.IsHidden = !isDancerJob || !plugin.Configuration.JobGauges.Dancer.ShowFourfoldAura;
+        LastDanceElement.IsHidden = !isDancerJob || !plugin.Configuration.JobGauges.Dancer.ShowLastDanceAura;
 
         var unlock = plugin.Layout.UnlockMode;
 
@@ -694,6 +724,9 @@ internal sealed partial class JobGaugeModule : IDisposable
         // The aura of Freecure (the next Cure II costs no MP) of the White Mage.
         DrawFreeCureAura(plugin.Configuration.JobGauges.WhiteMageAura, player, previewJob, unlock);
 
+        // The aura of Divine Grace (30 seconds after Temperance: Divine Caress can follow) of the White Mage.
+        DrawDivineGraceAura(plugin.Configuration.JobGauges.WhiteMageAura, player, previewJob, unlock);
+
         // The aura of Hawk's Eye (Straight Shot ready) of the Bard.
         DrawHawksEyeAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
         DrawBlastArrowAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
@@ -706,13 +739,36 @@ internal sealed partial class JobGaugeModule : IDisposable
         // The auras of Threefold Fan Dance and Fourfold Fan Dance of the Dancer.
         DrawDancerAuras(plugin.Configuration.JobGauges.Dancer, player, previewJob, unlock, isDancerJob);
 
+        // The aura of Goring Blade Ready (30 seconds after Fight or Flight) of the Paladin.
+        DrawGoringBladeAura(plugin.Configuration.JobGauges.Paladin, player, previewJob, unlock);
+
+        // The aura of Divine Might (the next Holy Spirit or Holy Circle is instant and stronger) and the three of the Atonement combo.
+        DrawDivineMightAura(plugin.Configuration.JobGauges.Paladin, player, previewJob, unlock);
+        DrawAtonementAura(plugin.Configuration.JobGauges.Paladin, player, previewJob, unlock);
+
+        // The auras of the Confiteor combo (Confiteor, Blade of Faith, Truth and Valor) and of Blade of Honor.
+        DrawConfiteorAura(plugin.Configuration.JobGauges.Paladin, player, snapshot, previewJob, unlock);
+
         var paladin = plugin.Configuration.JobGauges.Paladin;
         if (paladin.Enabled)
         {
             var gauge = snapshot.Paladin ?? (previewJob == PaladinJobId || (unlock && isPaladin) ? PaladinSample : null);
             if (gauge is not null)
-                Cover(snapshot.Paladin is null, () => DrawBar(paladin, PaladinElement, gauge.OathGauge), PaladinElement);
+            {
+                // The combo: the real one, or a sample while the page is open or the elements are unlocked (two of three steps).
+                var paladinSample = snapshot.Paladin is null || unlock;
+                var (comboLength, comboDone) = paladinSample ? (3, 2) : ReadPaladinCombo(snapshot.Combo);
+                var covered = paladin.ShowCombo ? new[] { PaladinElement, PaladinComboElement } : new[] { PaladinElement };
+                Cover(snapshot.Paladin is null, () =>
+                {
+                    DrawBar(paladin, PaladinElement, gauge.OathGauge);
+                    DrawPaladinCombo(paladin, comboLength, comboDone);
+                }, covered);
+            }
         }
+
+        DrawEnhancedHarpeAura(plugin.Configuration.JobGauges.Reaper, player, previewJob, unlock, isReaper);
+        DrawReaperComboPips(snapshot, player, previewJob, unlock, isReaper);
 
         var darkKnight = plugin.Configuration.JobGauges.DarkKnight;
         if (darkKnight.Enabled)
@@ -849,7 +905,7 @@ internal sealed partial class JobGaugeModule : IDisposable
             BorderStyle.BarRect(drawList, a, b, ImGui.GetColorU32(fill >= 1f ? settings.ReadyFrameColor : settings.BorderColor), rounding, ImDrawFlags.None, thickness, fill >= 1f);
         }
 
-        if (settings.ShowLevel && fullBars >= 1)
+        if (settings.ShowLevel && maxBars > 1 && fullBars >= 1)
         {
             DrawCenteredText(drawList, settings.Text, pos, size, $"LB{fullBars}");
         }
@@ -1134,7 +1190,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         var lilyShown = gauge.LiliesUnlocked && LayoutManager.IsShownNow(LilyElement);
         var lilyGap = settings.LilyGapPx ?? settings.GapPx;
         if (lilyShown)
-            DrawPips(drawList, lilyGap, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, settings.GlowColor, lilyPos, lilySize, lilies, progress, settings.LilyColor, false);
+            DrawPips(drawList, lilyGap, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, NahjaUI.Core.Ui.Theme.Gold, lilyPos, lilySize, lilies, progress, settings.LilyColor, false);
 
         if (lilyShown && settings.ShowTimer && lilies < 3 && progress > 0f)
         {
@@ -1147,7 +1203,7 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         var blood = Math.Min((int)gauge.BloodLily, 3);
         var (bloodPos, bloodSize) = LayoutManager.GetRect(BloodLilyElement.Layout);
-        DrawPips(drawList, settings.BloodLilyGapPx ?? settings.GapPx, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, settings.GlowColor, bloodPos, bloodSize, blood, 0f, settings.BloodLilyColor, settings.GlowWhenFull && blood >= 3);
+        DrawPips(drawList, settings.BloodLilyGapPx ?? settings.GapPx, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, NahjaUI.Core.Ui.Theme.Gold, bloodPos, bloodSize, blood, 0f, settings.BloodLilyColor, false);
     }
 
     // Three rounded pips side by side, inside the box of the layout element. The first <filled> are full and the next one

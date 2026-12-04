@@ -218,6 +218,8 @@ internal sealed class PartyListModule : IDisposable
         if (!settings.Look.Enabled)
             return;
 
+        MoveAllianceLetter(settings);
+
         if (!plugin.Layout.IsShown(PartyElement, preview))
         {
             PartyElement.DisplayRect = null;
@@ -327,6 +329,13 @@ internal sealed class PartyListModule : IDisposable
                     : member.Statuses;
 
                 plugin.StatusRows.DrawRows(drawList, settings.Enhancements, settings.Enfeeblements, enhancements, enfeeblements, isSample, playerId, rowPos, size, "party");
+
+                // The cast of the member, for those who use it (the menu shows a sample on every bar).
+                if (settings.ProgressBar.Enabled)
+                {
+                    var (castPos, castSize) = ProgressBarRect(settings, rowPos, size, scale);
+                    plugin.ProgressBarSystem.DrawMemberBar(settings.ProgressBar, member.Cast, castPos, castSize, isSample || menuPreview);
+                }
             });
 
             // Clicks only for real members, and not while the boxes are being moved.
@@ -340,12 +349,44 @@ internal sealed class PartyListModule : IDisposable
             }
         }
 
+        // The letter of your own party, placed over the rows that are drawn (not over the whole box, which is empty at the top or bottom when the party is small).
+        if (settings.ShowAllianceLetter)
+        {
+            var letter = snapshot.OwnAllianceLetter;
+            if (letter == '\0' && (isSample || menuPreview))
+                letter = 'A';
+
+            if (letter != '\0')
+            {
+                settings.AllianceLetter.Enabled = true;
+                plugin.HudBarSystem.DrawText(drawList, letter.ToString(), settings.AllianceLetter, firstRow, new Vector2(size.X, total));
+            }
+        }
+
         // Made-up data is always marked, so it is never taken for real.
         if (menuPreview && !plugin.Layout.UnlockMode)
             PreviewBadge.Draw(drawList, firstRow);
 
         // In unlock mode the box is the whole stack of bars.
         PartyElement.DisplayRect = (pos, new Vector2(size.X, boxHeight));
+    }
+
+    // Once: the letter of your own party used to be set in the Alliance List page. What was saved there moves here.
+    private void MoveAllianceLetter(PartyListSettings settings)
+    {
+        if (settings.AllianceLetterMoved)
+            return;
+
+        settings.AllianceLetterMoved = true;
+        var old = plugin.Configuration.HudBars.Alliance;
+        if (old.ShowOwnLetter)
+        {
+            settings.ShowAllianceLetter = true;
+            settings.AllianceLetter = old.OwnLetter;
+            old.ShowOwnLetter = false;
+        }
+
+        plugin.RequestSave();
     }
 
     // The page of the menu shows the crown on the first member when nobody leads (alone, or a party the game does not say the leader of), so the icon can
@@ -476,24 +517,6 @@ internal sealed class PartyListModule : IDisposable
         if (member.ShieldPercent > 0)
             HudBarModule.DrawShield(drawList, look, pos, size, fraction, rounding, member.ShieldPercent);
 
-        // The job icon of the member (the game's own icon, so every job has one). The name does not care about it: its place is only
-        // the anchor and the offsets chosen for it, as on the enmity list with its dot.
-        var hasJobIcon = settings.ShowJobIcon && !member.IsCompanion && member.JobId != 0;
-
-        if (hasJobIcon)
-        {
-            // The icon is the size chosen, even if it is taller than the bar.
-            var iconSide = MathF.Max(MathF.Round(settings.JobIconSizePx * scale), 4f);
-            var iconAttach = pos + size * settings.JobIconBarAnchor.Fraction() + new Vector2(settings.JobIconOffsetX, settings.JobIconOffsetY) * scale;
-            var iconMin = iconAttach - new Vector2(iconSide, iconSide) * settings.JobIconSelfAnchor.Fraction();
-            iconMin = new Vector2(MathF.Round(iconMin.X), MathF.Round(iconMin.Y));
-            var iconId = JobIconId(member.JobId, settings.JobIconStyle);
-            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
-
-            drawList.AddImage(texture.Handle, iconMin, iconMin + new Vector2(iconSide, iconSide), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
-
-        }
-
         // The ring of the member you have targeted is the border itself painted in the ring color (Appearance > Target ring color).
         BorderStyle.BarRect(drawList, pos, max, ImGui.GetColorU32(selected ? plugin.Configuration.TargetRingColor : look.BorderColor), rounding, ImDrawFlags.None, thickness, selected);
 
@@ -522,7 +545,7 @@ internal sealed class PartyListModule : IDisposable
             {
                 var side = MathF.Max(MathF.Round(settings.RaiseIconSizePx * scale), 4f);
                 var attach = pos + size * settings.RaiseIconBarAnchor.Fraction() + new Vector2(settings.RaiseIconOffsetX, settings.RaiseIconOffsetY) * scale;
-                var raiseMin = attach - new Vector2(side, side) * settings.RaiseIconSelfAnchor.Fraction();
+                var raiseMin = attach - new Vector2(side, side) * settings.RaiseIconBarAnchor.Fraction();
                 raiseMin = new Vector2(MathF.Round(raiseMin.X), MathF.Round(raiseMin.Y));
                 var raiseTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(raiseIconId)).GetWrapOrEmpty();
 
@@ -540,9 +563,12 @@ internal sealed class PartyListModule : IDisposable
         // The name is shortened with "..." when it would go out of the bar or run into the HP text.
         var hpText = UnitTextFormatter.FormatValue(look, member.Hp, member.MaxHp);
         var hpArea = plugin.HudBarSystem.MeasureText(hpText, look.Hp, pos, size);
-        plugin.HudBarSystem.DrawText(drawList, name, look.Name, pos, size, fitInBox: true, avoid: hpArea);
+        var nameRect = plugin.HudBarSystem.DrawText(drawList, name, look.Name, pos, size, fitInBox: true, avoid: hpArea);
 
         plugin.HudBarSystem.DrawText(drawList, hpText, look.Hp, pos, size);
+
+        // The job icon and the level: the same ones as every other frame (next to the name or free over the bar).
+        plugin.HudBarSystem.DrawNameParts(drawList, look, member, !member.IsCompanion, pos, size, nameRect);
 
         if (away is not null || dimmed)
             DrawListFade.FadeSince(drawList, fadeMark, Fade.Alpha);
@@ -552,7 +578,7 @@ internal sealed class PartyListModule : IDisposable
         {
             var side = MathF.Max(MathF.Round(settings.CutsceneIconSizePx * scale), 4f);
             var attach = pos + size * settings.CutsceneIconBarAnchor.Fraction() + new Vector2(settings.CutsceneIconOffsetX, settings.CutsceneIconOffsetY) * scale;
-            var iconMin = attach - new Vector2(side, side) * settings.CutsceneIconSelfAnchor.Fraction();
+            var iconMin = attach - new Vector2(side, side) * settings.CutsceneIconBarAnchor.Fraction();
             iconMin = new Vector2(MathF.Round(iconMin.X), MathF.Round(iconMin.Y));
             var cutsceneTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(GameDataProvider.CutsceneIconId)).GetWrapOrEmpty();
 
@@ -564,7 +590,7 @@ internal sealed class PartyListModule : IDisposable
         {
             var side = MathF.Max(MathF.Round(settings.LeaderIconSizePx * scale), 4f);
             var attach = pos + size * settings.LeaderIconBarAnchor.Fraction() + new Vector2(settings.LeaderIconOffsetX, settings.LeaderIconOffsetY) * scale;
-            var iconMin = attach - new Vector2(side, side) * settings.LeaderIconSelfAnchor.Fraction();
+            var iconMin = attach - new Vector2(side, side) * settings.LeaderIconBarAnchor.Fraction();
             iconMin = new Vector2(MathF.Round(iconMin.X), MathF.Round(iconMin.Y));
             var leaderTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(GameDataProvider.PartyLeaderIconId)).GetWrapOrEmpty();
 
@@ -609,8 +635,20 @@ internal sealed class PartyListModule : IDisposable
         var mpSize = new Vector2(width, height);
 
         var attach = pos + size * settings.MpBarAnchor.Fraction() + new Vector2(settings.MpOffsetX, settings.MpOffsetY) * scale;
-        var mpPos = attach - mpSize * settings.MpSelfAnchor.Fraction();
+        var mpPos = attach - mpSize * settings.MpBarAnchor.Fraction();
         return (new Vector2(MathF.Round(mpPos.X), MathF.Round(mpPos.Y)), mpSize);
+    }
+
+    // Where the progress bar goes: a point of the bar on the same point of the member's bar, moved by the offsets (plus Y is up in the page, saved downwards).
+    private static (Vector2 Pos, Vector2 Size) ProgressBarRect(PartyListSettings settings, Vector2 pos, Vector2 size, float scale)
+    {
+        var width = settings.ProgressBarWidthPx > 0 ? MathF.Round(settings.ProgressBarWidthPx * scale) : size.X;
+        var height = MathF.Max(2f, MathF.Round(settings.ProgressBarHeightPx * scale));
+        var barSize = new Vector2(width, height);
+
+        var attach = pos + size * settings.ProgressBarAnchor.Fraction() + new Vector2(settings.ProgressBarOffsetX, settings.ProgressBarOffsetY) * scale;
+        var barPos = attach - barSize * settings.ProgressBarAnchor.Fraction();
+        return (new Vector2(MathF.Round(barPos.X), MathF.Round(barPos.Y)), barSize);
     }
 
     private static void DrawMpBar(ImDrawListPtr drawList, PartyListSettings settings, UnitSnapshot member, Vector2 pos, Vector2 size)

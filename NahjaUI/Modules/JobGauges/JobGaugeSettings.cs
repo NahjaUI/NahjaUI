@@ -16,6 +16,9 @@ public class JobGaugesSettings
 
     public PaladinGaugeSettings Paladin { get; set; } = new();
 
+    /// <summary>The combo pips of the Reaper (the rest of its gauge is the generic one, see Extra).</summary>
+    public ReaperGaugeSettings Reaper { get; set; } = new();
+
     public DarkKnightGaugeSettings DarkKnight { get; set; } = new();
 
     public GunbreakerGaugeSettings Gunbreaker { get; set; } = new();
@@ -63,10 +66,7 @@ public class WhiteMageGaugeSettings
     public bool ShowBloodLilies { get; set; } = true;
 
     /// <summary>The seconds until the next lily, written on the lily that is filling up.</summary>
-    public bool ShowTimer { get; set; } = true;
-
-    /// <summary>Light up the blood lilies when all three are full (Afflatus Misery is ready).</summary>
-    public bool GlowWhenFull { get; set; } = true;
+    public bool ShowTimer { get; set; }
 
     /// <summary>Space between pips for the rows that have no value of their own (configs saved before each row had its own). Not shown in the editor.</summary>
     public int GapPx { get; set; } = 3;
@@ -103,8 +103,6 @@ public class WhiteMageGaugeSettings
         get => CustomBorder ? borderColorValue : NahjaUI.Core.Ui.GlobalColors.Current.Border;
         set => borderColorValue = value;
     }
-
-    public Vector4 GlowColor { get; set; } = NahjaUI.Core.Ui.Theme.Gold;
 }
 
 /// <summary>
@@ -202,7 +200,7 @@ public class WarriorGaugeSettings : BarGaugeSettings
 
     public float WrathAuraOpacity { get; set; } = 1f;
 
-    /// <summary>The steps of the combo you are in: three pips after Heavy Swing, two after Overpower. The last pip pulses: it is the next hit.</summary>
+    /// <summary>The steps of the combo you are in: three pips after Heavy Swing, two after Overpower. The steps used are lit; the last pip turns to the refresh color when Surging Tempest is low.</summary>
     public bool ShowCombo { get; set; } = true;
 
     /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
@@ -230,6 +228,11 @@ public class WhiteMageAuraSettings
     public bool ShowFreeCureAura { get; set; } = true;
 
     public float FreeCureAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The arch above the character while Divine Grace is on (Temperance grants it for 30 seconds: Divine Caress can follow). It works as a timer.</summary>
+    public bool ShowDivineGraceAura { get; set; } = true;
+
+    public float DivineGraceAuraOpacity { get; set; } = 1f;
 }
 
 /// <summary>The auras of the Dancer procs. Threefold Fan Dance (Fan Dance III) is two green feather arcs at both sides of the character; Fourfold Fan Dance (Fan Dance IV) is one blue arch of wings above it. No timer.</summary>
@@ -243,6 +246,11 @@ public class DancerAuraSettings
     public bool ShowFourfoldAura { get; set; } = true;
 
     public float FourfoldAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The arch of Last Dance Ready (30 seconds, from Standard Finish or Finishing Move): the part in color is the time left.</summary>
+    public bool ShowLastDanceAura { get; set; } = true;
+
+    public float LastDanceAuraOpacity { get; set; } = 1f;
 }
 
 /// <summary>The auras of the Bard: an arch of feathers above the character while Hawk's Eye is on (30 seconds) and an arch of arrows in the same place while Barrage is on (10 seconds). The part in color is the time left.</summary>
@@ -297,6 +305,53 @@ public class BlackMageAuraSettings
     public Vector4 MpEmptyColor { get; set; } = new(0.92f, 0.22f, 0.22f, 1f);
 }
 
+/// <summary>The combo pips of the Reaper, like the Paladin's: three pips after Slice, two after Spinning Scythe. The steps used are lit, the rest stay as background.</summary>
+[Serializable]
+public class ReaperGaugeSettings
+{
+    public bool ShowCombo { get; set; } = true;
+
+    /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
+    public bool ShowComboOutline { get; set; } = true;
+
+    public int ComboGapPx { get; set; } = 3;
+
+    /// <summary>The color of the three pips of the single target combo (gold: the Reaper's icons are all teal, green and pink, so this one stays apart).</summary>
+    public Vector4 ComboColor { get; set; } = new(1f, 0.78f, 0.25f, 1f);
+
+    /// <summary>The color of the two pips of the area combo (green, like the icons of Spinning Scythe and Nightmare Scythe).</summary>
+    public Vector4 AoeColor { get; set; } = new(0.25f, 0.85f, 0.35f, 1f);
+
+    /// <summary>The color of the two pips while Soul Reaver or Executioner is on (the next button is Gibbet, Gallows or Guillotine, not the combo). Teal, like the icons of Gibbet and Gallows.</summary>
+    public Vector4 ReaverColor { get; set; } = new(0.18f, 0.75f, 0.72f, 1f);
+
+    /// <summary>The color of the two pips while Enshrouded (the next button is Void Reaping or Cross Reaping). Pink magenta, like their icons and the Void Shroud.</summary>
+    public Vector4 EnshroudColor { get; set; } = new(0.95f, 0.25f, 0.65f, 1f);
+
+    /// <summary>The arch above the character while Enhanced Harpe is on (Hell's Ingress and Hell's Egress give it; 10 seconds): the next Harpe is instant. The part in color is the time left.</summary>
+    public bool ShowEnhancedHarpeAura { get; set; } = true;
+
+    public float EnhancedHarpeAuraOpacity { get; set; } = 1f;
+
+    /// <summary>
+    /// The arch above the character while Plentiful Harvest can be used: Immortal Sacrifice is on and Bloodsown Circle is not (30 seconds). It shares the box of
+    /// Enhanced Harpe and takes its place while it lasts. The opacity is the one of Enhanced Harpe.
+    /// </summary>
+    public bool ShowPlentifulHarvestAura { get; set; } = true;
+
+    /// <summary>
+    /// The arch above the character while Ideal Host is on (Plentiful Harvest gives it; 30 seconds): the next Enshroud costs no Shroud. It shares the box
+    /// of Enhanced Harpe, goes after Plentiful Harvest and before Enhanced Harpe. The opacity is the one of Enhanced Harpe.
+    /// </summary>
+    public bool ShowIdealHostAura { get; set; } = true;
+
+    /// <summary>
+    /// The arch above the character while Perfectio Parata is on (30 seconds): after Communio, Perfectio can be used. Perfectio Occulta (hidden, from Plentiful Harvest) is not tracked: its only effect is this buff. It shares the box of Enhanced Harpe and
+    /// goes first of all. The opacity is the one of Enhanced Harpe.
+    /// </summary>
+    public bool ShowPerfectioParataAura { get; set; } = true;
+}
+
 /// <summary>The Paladin gauge: the Oath Gauge. Holy Sheltron and Intervention cost 50.</summary>
 [Serializable]
 public class PaladinGaugeSettings : BarGaugeSettings
@@ -306,6 +361,36 @@ public class PaladinGaugeSettings : BarGaugeSettings
         BarColor = new Vector4(0.30f, 0.52f, 0.95f, 1f);
         ReadyColor = new Vector4(0.72f, 0.86f, 1f, 1f);
     }
+
+    /// <summary>The steps of the combo you are in: three pips after Fast Blade, two after Total Eclipse. The last pip pulses: it is the finisher.</summary>
+    public bool ShowCombo { get; set; } = true;
+
+    /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
+    public bool ShowComboOutline { get; set; } = true;
+
+    public int ComboGapPx { get; set; } = 3;
+
+    public Vector4 ComboColor { get; set; } = new(0.95f, 0.84f, 0.45f, 1f);
+
+    /// <summary>The arch above the character while Goring Blade Ready is on (30 seconds after Fight or Flight). The part in color is the time left.</summary>
+    public bool ShowGoringBladeAura { get; set; } = true;
+
+    public float GoringBladeAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The arch above the character while Divine Might is on (the next Holy Spirit or Holy Circle is instant and stronger). 30 seconds.</summary>
+    public bool ShowDivineMightAura { get; set; } = true;
+
+    public float DivineMightAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The two arcs at the sides of the character while Atonement Ready, Supplication Ready or Sepulchre Ready is on (30 seconds each, one color each).</summary>
+    public bool ShowAtonementAura { get; set; } = true;
+
+    public float AtonementAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The two arcs at the sides of the character along the Confiteor combo: Confiteor Ready, Blade of Faith, Blade of Truth, Blade of Valor and Blade of Honor Ready (30 seconds each, one color each).</summary>
+    public bool ShowConfiteorAura { get; set; } = true;
+
+    public float ConfiteorAuraOpacity { get; set; } = 1f;
 }
 
 /// <summary>

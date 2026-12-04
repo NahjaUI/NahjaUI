@@ -31,7 +31,12 @@ internal sealed class JobGaugeEditor
         switch (jobId)
         {
             case 19:
-                DrawBarGauge("Paladin", "pld", plugin.Configuration.JobGauges.Paladin, plugin.JobGaugeSystem.PaladinElement, "Oath Gauge");
+                DrawPaladinOathPage();
+                DrawPaladinComboPage();
+                break;
+            case 24:
+                DrawWhiteMageLiliesPage();
+                DrawWhiteMageBloodLiliesPage();
                 break;
             case 37:
                 DrawGunbreaker(plugin.Configuration.JobGauges.Gunbreaker);
@@ -57,9 +62,6 @@ internal sealed class JobGaugeEditor
                 break;
             default:
                 // The rows of a generic gauge are listed one by one on the Jobs page (DrawGaugePart).
-                if (!ExtraGauges.ByJob.ContainsKey(jobId))
-                    DrawWhiteMage(plugin.Configuration.JobGauges.WhiteMage);
-
                 break;
         }
     }
@@ -94,38 +96,21 @@ internal sealed class JobGaugeEditor
         (25, "Black Mage"), (27, "Summoner"), (35, "Red Mage"), (42, "Pictomancer")
     };
 
-    private void DrawWhiteMage(WhiteMageGaugeSettings settings)
+    // The two rows of the lily gauge of the White Mage on the Jobs page, one tab each (the Dia bar is a row of the generic gauge, see DrawGaugePart).
+    // Their switches are in the tabs: "Active" of the lilies (off: the game's own gauge is shown) and the one of the blood lilies.
+    internal void DrawWhiteMageLiliesPage()
     {
-        Widgets.Card("##card_gauge_whm", 25, () =>
+        plugin.JobGaugeSystem.PreviewJobId = 24;
+        var settings = plugin.Configuration.JobGauges.WhiteMage;
+
+        Widgets.Card("##card_gauge_whm", 16, () =>
         {
             Widgets.SectionLabel("Lilies");
-
-            var enabled = settings.Enabled;
-            if (ImGui.Checkbox("Enabled", ref enabled))
-            {
-                settings.Enabled = enabled;
-                plugin.RequestSave();
-            }
-            Widgets.EnabledHint();
-
-            var showBlood = settings.ShowBloodLilies;
-            if (ImGui.Checkbox("Show the blood lilies", ref showBlood))
-            {
-                settings.ShowBloodLilies = showBlood;
-                plugin.RequestSave();
-            }
 
             var showTimer = settings.ShowTimer;
             if (ImGui.Checkbox("Show the seconds until the next lily", ref showTimer))
             {
                 settings.ShowTimer = showTimer;
-                plugin.RequestSave();
-            }
-
-            var glow = settings.GlowWhenFull;
-            if (ImGui.Checkbox("Frame the blood lilies when all three are full", ref glow))
-            {
-                settings.GlowWhenFull = glow;
                 plugin.RequestSave();
             }
 
@@ -137,15 +122,6 @@ internal sealed class JobGaugeEditor
             if (ImGui.SliderInt("Space between lilies (px)", ref lilyGap, -1, 30))
             {
                 settings.LilyGapPx = lilyGap;
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-            SizeControls("Blood lilies", plugin.JobGaugeSystem.BloodLilyElement.Layout);
-            var bloodGap = settings.BloodLilyGapPx ?? settings.GapPx;
-            if (ImGui.SliderInt("Space between blood lilies (px)", ref bloodGap, -1, 30))
-            {
-                settings.BloodLilyGapPx = bloodGap;
                 plugin.RequestSave();
             }
 
@@ -165,24 +141,39 @@ internal sealed class JobGaugeEditor
                 plugin.RequestSave();
             }
 
+            // The background and the border are the same for the lilies and the blood lilies.
+            if (HudBarEditor.BackgroundAndBorder("bgbd1", "Background color (lilies and blood lilies)", "Border color (lilies and blood lilies)",
+                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
+                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
+                plugin.RequestSave();
+        });
+    }
+
+    internal void DrawWhiteMageBloodLiliesPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 24;
+        var settings = plugin.Configuration.JobGauges.WhiteMage;
+
+        Widgets.Card("##card_gauge_whm_blood", 9, () =>
+        {
+            Widgets.SectionLabel("Blood lilies");
+
+            SizeControls("Blood lilies", plugin.JobGaugeSystem.BloodLilyElement.Layout);
+            var bloodGap = settings.BloodLilyGapPx ?? settings.GapPx;
+            if (ImGui.SliderInt("Space between blood lilies (px)", ref bloodGap, -1, 30))
+            {
+                settings.BloodLilyGapPx = bloodGap;
+                plugin.RequestSave();
+            }
+
+            ImGui.Spacing();
+
             var blood = settings.BloodLilyColor;
             if (Widgets.ColorSetting("Blood lily color", ref blood, Widgets.Default(settings).BloodLilyColor))
             {
                 settings.BloodLilyColor = blood;
                 plugin.RequestSave();
             }
-
-            var glowColor = settings.GlowColor;
-            if (Widgets.ColorSetting("Full frame color", ref glowColor, Widgets.Default(settings).GlowColor))
-            {
-                settings.GlowColor = glowColor;
-                plugin.RequestSave();
-            }
-
-            if (HudBarEditor.BackgroundAndBorder("bgbd1", "Background color", "Border color",
-                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
-                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
-                plugin.RequestSave();
         });
     }
 
@@ -190,8 +181,6 @@ internal sealed class JobGaugeEditor
     {
         Widgets.Card($"##card_gauge_{id}", 21, () =>
         {
-            Widgets.SectionLabel(title);
-
             var enabled = settings.Enabled;
             if (ImGui.Checkbox($"Enabled##{id}", ref enabled))
             {
@@ -200,11 +189,17 @@ internal sealed class JobGaugeEditor
             }
             Widgets.EnabledHint();
 
-            var showLevel = settings.ShowLevel;
-            if (ImGui.Checkbox($"Write the level (LB1, LB2, LB3) when a bar is full##{id}", ref showLevel))
+            // The Limit Break of PvP is one single bar: it has no levels to write, no space between bars and no text.
+            var single = id == "lbpvp";
+
+            if (!single)
             {
-                settings.ShowLevel = showLevel;
-                plugin.RequestSave();
+                var showLevel = settings.ShowLevel;
+                if (ImGui.Checkbox($"Write the level (LB1, LB2, LB3) when a bar is full##{id}", ref showLevel))
+                {
+                    settings.ShowLevel = showLevel;
+                    plugin.RequestSave();
+                }
             }
 
             ImGui.Spacing();
@@ -213,38 +208,41 @@ internal sealed class JobGaugeEditor
 
             ImGui.Spacing();
 
-            var gap = settings.GapPx;
-            if (ImGui.SliderInt($"Space between bars (px)##{id}", ref gap, -1, 30))
+            if (!single)
             {
-                settings.GapPx = gap;
-                plugin.RequestSave();
+                var gap = settings.GapPx;
+                if (ImGui.SliderInt($"Space between bars (px)##{id}", ref gap, -1, 30))
+                {
+                    settings.GapPx = gap;
+                    plugin.RequestSave();
+                }
+
+                ImGui.Spacing();
+
+                ImGui.PushID("gaugeText");
+                if (HudBarEditor.TextControls(settings.Text))
+                    plugin.RequestSave();
+                ImGui.PopID();
+
+                ImGui.Spacing();
             }
 
-            ImGui.Spacing();
-
-            ImGui.PushID("gaugeText");
-            if (HudBarEditor.TextControls(settings.Text))
-                plugin.RequestSave();
-            ImGui.PopID();
-
-            ImGui.Spacing();
-
             var fill = settings.FillColor;
-            if (Widgets.ColorSetting($"Filling bar color##{id}", ref fill, Widgets.Default(settings).FillColor))
+            if (Widgets.ColorSetting($"{(single ? "Filling color" : "Filling bar color")}##{id}", ref fill, Widgets.Default(settings).FillColor))
             {
                 settings.FillColor = fill;
                 plugin.RequestSave();
             }
 
             var full = settings.FullColor;
-            if (Widgets.ColorSetting($"Full bar color##{id}", ref full, Widgets.Default(settings).FullColor))
+            if (Widgets.ColorSetting($"{(single ? "Full color" : "Full bar color")}##{id}", ref full, Widgets.Default(settings).FullColor))
             {
                 settings.FullColor = full;
                 plugin.RequestSave();
             }
 
             var readyFrame = settings.ReadyFrameColor;
-            if (Widgets.ColorSetting($"Border of a full bar##{id}", ref readyFrame, Widgets.Default(settings).ReadyFrameColor))
+            if (Widgets.ColorSetting($"{(single ? "Border when full" : "Border of a full bar")}##{id}", ref readyFrame, Widgets.Default(settings).ReadyFrameColor))
             {
                 settings.ReadyFrameColor = readyFrame;
                 plugin.RequestSave();
@@ -254,6 +252,97 @@ internal sealed class JobGaugeEditor
                 settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
                 settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
                 plugin.RequestSave();
+        });
+    }
+
+    // The two pages of the Paladin on the Jobs page (one tab each).
+    internal void DrawPaladinOathPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 19;
+        DrawBarGauge("Paladin", "pld", plugin.Configuration.JobGauges.Paladin, plugin.JobGaugeSystem.PaladinElement, "Oath Gauge");
+    }
+
+    internal void DrawPaladinComboPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 19;
+        DrawPaladinCombo(plugin.Configuration.JobGauges.Paladin);
+    }
+
+    internal void DrawReaperComboPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 39;
+        DrawReaperCombo(plugin.Configuration.JobGauges.Reaper);
+    }
+
+    // The combo pips of the Reaper (like the Paladin's).
+    private void DrawReaperCombo(ReaperGaugeSettings settings)
+    {
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_rpr_combo", 11, () =>
+        {
+            Widgets.SectionLabel("Combo");
+            Check("Show the combo pips (3 after Slice, 2 after Spinning Scythe, 2 with Soul Reaver or in Enshroud)", settings.ShowCombo, v => settings.ShowCombo = v);
+            Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            ImGui.Spacing();
+            SizeControls("Combo pips", plugin.JobGaugeSystem.ReaperComboElement.Layout);
+            Slider("Space between the combo pips (px)", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
+            ImGui.Spacing();
+
+            var color = settings.ComboColor;
+            if (Widgets.ColorSetting("Pip color##rpr_combo", ref color, original.ComboColor))
+            {
+                settings.ComboColor = color;
+                plugin.RequestSave();
+            }
+
+            // The area combo (Spinning Scythe, Nightmare Scythe): two pips in another color.
+            var aoeColor = settings.AoeColor;
+            if (Widgets.ColorSetting("AoE pip color##rpr_aoe", ref aoeColor, original.AoeColor))
+            {
+                settings.AoeColor = aoeColor;
+                plugin.RequestSave();
+            }
+
+            // Soul Reaver or Executioner: two pips, left Gallows and right Gibbet, the enhanced one lit (both when neither is).
+            var reaverColor = settings.ReaverColor;
+            if (Widgets.ColorSetting("Soul Reaver pip color##rpr_reaver", ref reaverColor, original.ReaverColor))
+            {
+                settings.ReaverColor = reaverColor;
+                plugin.RequestSave();
+            }
+
+            // Enshrouded: the same two pips, left Cross Reaping and right Void Reaping, in another color.
+            var enshroudColor = settings.EnshroudColor;
+            if (Widgets.ColorSetting("Enshroud pip color##rpr_enshroud", ref enshroudColor, original.EnshroudColor))
+            {
+                settings.EnshroudColor = enshroudColor;
+                plugin.RequestSave();
+            }
+        });
+    }
+
+    // The combo pips of the Paladin (like the Warrior's).
+    private void DrawPaladinCombo(PaladinGaugeSettings settings)
+    {
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_pld_combo", 11, () =>
+        {
+            Widgets.SectionLabel("Combo");
+            Check("Show the combo pips (3 after Fast Blade, 2 after Total Eclipse)", settings.ShowCombo, v => settings.ShowCombo = v);
+            Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            ImGui.Spacing();
+            SizeControls("Combo pips", plugin.JobGaugeSystem.PaladinComboElement.Layout);
+            Slider("Space between the combo pips (px)", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
+            ImGui.Spacing();
+
+            var color = settings.ComboColor;
+            if (Widgets.ColorSetting("Pip color##pld_combo", ref color, original.ComboColor))
+            {
+                settings.ComboColor = color;
+                plugin.RequestSave();
+            }
         });
     }
 
@@ -665,9 +754,23 @@ internal sealed class JobGaugeEditor
         });
     }
 
+    // The pages of the Warrior on the Jobs page, one tab each (see JobsEditor.BuildItems).
+    internal void DrawWarriorBeastPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 21;
+        DrawBarGauge("Warrior", "war", plugin.Configuration.JobGauges.Warrior, plugin.JobGaugeSystem.WarriorElement, "Beast Gauge", extra: () => DrawWarriorBeastExtras(plugin.Configuration.JobGauges.Warrior));
+    }
+
+    /// <param name="part">"release", "tempest" or "combo".</param>
+    internal void DrawWarriorPage(string part)
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 21;
+        DrawWarriorExtras(plugin.Configuration.JobGauges.Warrior, part);
+    }
+
     // The Warrior is drawn as one card per piece, each with its own settings: the Beast Gauge (its flash is inside that card, see
-    // DrawWarriorBeastExtras), the Inner Release pips, the Surging Tempest bar and the combo pips.
-    private void DrawWarriorExtras(WarriorGaugeSettings settings)
+    // DrawWarriorBeastExtras), the Inner Release pips, the Surging Tempest bar and the combo pips. With <only> just that card is drawn.
+    private void DrawWarriorExtras(WarriorGaugeSettings settings, string? only = null)
     {
         const string id = "warx";
         var original = Widgets.Default(settings);
@@ -699,6 +802,7 @@ internal sealed class JobGaugeEditor
             }
         }
 
+        if (only is null or "release")
         Widgets.Card("##card_gauge_war_release", 8, () =>
         {
             Widgets.SectionLabel("Inner Release");
@@ -710,6 +814,7 @@ internal sealed class JobGaugeEditor
             Pick("Pip color", settings.InnerReleaseColor, v => settings.InnerReleaseColor = v, original.InnerReleaseColor);
         });
 
+        if (only is null or "tempest")
         Widgets.Card("##card_gauge_war_tempest", 14, () =>
         {
             Widgets.SectionLabel("Surging Tempest");
@@ -732,6 +837,7 @@ internal sealed class JobGaugeEditor
             Pick("Bar color", settings.SurgingTempestColor, v => settings.SurgingTempestColor = v, original.SurgingTempestColor);
         });
 
+        if (only is null or "combo")
         Widgets.Card("##card_gauge_war_combo", 13, () =>
         {
             Widgets.SectionLabel("Combo");

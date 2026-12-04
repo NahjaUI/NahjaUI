@@ -530,13 +530,13 @@ public class MainWindow : Window, IDisposable
             Widgets.SectionLabel("Mouseover actions");
 
             var mouseover = plugin.Configuration.MouseoverActions;
-            if (ImGui.Checkbox("Mouseover actions", ref mouseover))
+            if (ImGui.Checkbox("Enabled##mouseover", ref mouseover))
             {
                 plugin.Configuration.MouseoverActions = mouseover;
                 plugin.RequestSave();
             }
 
-            ImGui.TextWrapped("With the mouse over one of the frames of NahjaUI (yours, the party, the alliance, the enemies), an action you use goes to that frame's unit, if the action can be used on it. Otherwise it goes where it would go anyway. Actions placed on the ground are dropped where that unit is.");
+            Widgets.Tip("With the mouse over one of the frames of NahjaUI (yours, the party, the alliance, the enemies), an action you use goes to that frame's unit, if the action can be used on it. Otherwise it goes where it would go anyway. Actions placed on the ground are dropped where that unit is.");
         });
 
         // The mouse cursor ring and the global cooldown ring.
@@ -599,8 +599,6 @@ public class MainWindow : Window, IDisposable
 
         Widgets.Card("##card_theme", 10, () =>
         {
-            Widgets.SectionLabel("Window");
-
             if (ImGui.BeginCombo("Menu text size (px)", $"{config.MenuTextSize} px"))
             {
                 foreach (var size in OverlayFonts.MenuTextSizes)
@@ -675,7 +673,7 @@ public class MainWindow : Window, IDisposable
             }
         }
 
-        Widgets.Card("##card_shared_colors", 14, () =>
+        Widgets.Card("##card_shared_colors", 15, () =>
         {
             Widgets.SectionLabel("Shared style of the interface");
             Hint("Used everywhere. A bar, a text or a gauge can have its own with \"Custom color\". Click a color to change it: its window has a Reset button.");
@@ -686,15 +684,17 @@ public class MainWindow : Window, IDisposable
             Pick("Text color", colors.Text, GlobalColors.DefaultText, false, c => colors.Text = c);
             Pick("Timer text color", colors.TimerText, GlobalColors.DefaultText, false, c => colors.TimerText = c);
             Pick("Stacks text color", colors.StacksText, GlobalColors.DefaultText, false, c => colors.StacksText = c);
+            Pick("Level text color", colors.LevelText, GlobalColors.DefaultLevelText, false, c => colors.LevelText = c);
             Pick("Shield color", colors.Shield, GlobalColors.DefaultShield, false, c => colors.Shield = c);
             Pick("MP color", colors.Mp, GlobalColors.DefaultMp, false, c => colors.Mp = c);
             Pick("Target ring color", config.TargetRingColor, new Vector4(1f, 1f, 1f, 1f), false, c => config.TargetRingColor = c);
         });
 
-        Widgets.Card("##card_unit_colors", 7, () =>
+        Widgets.Card("##card_unit_colors", 8, () =>
         {
             Widgets.SectionLabel("HP color by kind of unit");
 
+            Pick("Frame HP color (role color off)", colors.FrameHp, GlobalColors.DefaultFrameHp, false, c => colors.FrameHp = c);
             Pick("Enemy HP color", colors.EnemyHp, GlobalColors.DefaultEnemyHp, false, c => colors.EnemyHp = c);
             Pick("Friendly NPC HP color", colors.FriendlyNpc, GlobalColors.DefaultFriendlyNpc, false, c => colors.FriendlyNpc = c);
             Pick("Pet / minion HP color", colors.PetMinion, GlobalColors.DefaultPetMinion, false, c => colors.PetMinion = c);
@@ -770,7 +770,6 @@ public class MainWindow : Window, IDisposable
     {
         Widgets.Card("##card_behavior", 8, () =>
         {
-            Widgets.SectionLabel("Behavior");
             plugin.HudBarEditorPage.DrawReachOption();
         });
     }

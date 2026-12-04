@@ -68,13 +68,24 @@ public class NamePlateStyle
     public bool ShowClassIconAlone { get; set; } = true;
     public int CutsceneIconSizePx { get; set; } = 24;
     public AnchorPoint CutsceneIconBarAnchor { get; set; } = AnchorPoint.Right;
-    public AnchorPoint CutsceneIconSelfAnchor { get; set; } = AnchorPoint.Left;
-    public int CutsceneIconOffsetX { get; set; } = 3;
+    public int CutsceneIconOffsetX { get; set; } = 27; // one position: 3 px away from the bar, the icon is 24 px
     public int CutsceneIconOffsetY { get; set; } = 0;
+
 
     // The color of the name and the title (the game's color option only colors the bar, so this one is ours).
     public Vector4 NameColor { get; set; } = new(1f, 1f, 1f, 1f);
-    public Vector4 LevelColor { get; set; } = NahjaUI.Core.Ui.Theme.Gold;
+
+    // The level colour of Appearance (gold, the same one the frames use), unless "Custom level color" is on.
+    private Vector4 levelColor = NahjaUI.Core.Ui.GlobalColors.DefaultLevelText;
+
+    public bool CustomLevelColor { get; set; }
+
+    public Vector4 LevelColor
+    {
+        get => CustomLevelColor ? levelColor : NahjaUI.Core.Ui.GlobalColors.Current.LevelText;
+        set => levelColor = value;
+    }
+
     public NamePlateLevelMode LevelMode { get; set; } = NamePlateLevelMode.NumberOnly;
 
     // Do not write the level of the enemies that have the same level as you.
@@ -88,10 +99,9 @@ public class NamePlateStyle
     // (0 = the bar's) and a fine move. By default it hangs under the bar, 3 px below it.
     // Saved like the other offsets: Y counts downwards, the page shows plus as up.
     public AnchorPoint ProgressBarBarAnchor { get; set; } = AnchorPoint.BottomLeft;
-    public AnchorPoint ProgressBarSelfAnchor { get; set; } = AnchorPoint.TopLeft;
     public int ProgressBarWidthPx { get; set; } = 0;
     public int ProgressBarOffsetX { get; set; } = 0;
-    public int ProgressBarOffsetY { get; set; } = 3;
+    public int ProgressBarOffsetY { get; set; } = 18; // 3 px under the bar, the progress bar is 15 px tall
 
     // Colors of the progress bar (they start like the target progress bar of the Progress bars page, but are our own): the fill says
     // if the cast can be interrupted.
@@ -127,15 +137,14 @@ public class NamePlateStyle
 
     // The rows of status icons of a plate: enhancements above the bar, enfeeblements under it, placed like the ones of the HUD bars.
     // They are the same rows as next to the HUD bars (filters, order, icons, texts); both start off.
-    public StatusRowSettings Enhancements { get; set; } = CreateRow(AnchorPoint.TopLeft, AnchorPoint.BottomLeft, 0, -14, StatusRowGrowth.Right);
+    public StatusRowSettings Enhancements { get; set; } = CreateRow(AnchorPoint.TopLeft, 0, -32, StatusRowGrowth.Right);
 
     public StatusRowSettings Enfeeblements { get; set; } = CreateEnfeeblements();
 
-    private static StatusRowSettings CreateRow(AnchorPoint barAnchor, AnchorPoint iconAnchor, int offsetX, int offsetY, StatusRowGrowth growth) => new()
+    private static StatusRowSettings CreateRow(AnchorPoint barAnchor, int offsetX, int offsetY, StatusRowGrowth growth) => new()
     {
         Enabled = false,
         BarAnchor = barAnchor,
-        IconAnchor = iconAnchor,
         OffsetX = offsetX,
         OffsetY = offsetY,
         Growth = growth,
@@ -148,7 +157,7 @@ public class NamePlateStyle
 
     private static StatusRowSettings CreateEnfeeblements()
     {
-        var row = CreateRow(AnchorPoint.BottomLeft, AnchorPoint.TopLeft, 0, 6, StatusRowGrowth.Right);
+        var row = CreateRow(AnchorPoint.BottomLeft, 0, 24, StatusRowGrowth.Right);
         row.OnlyMine = true;
         return row;
     }

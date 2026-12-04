@@ -21,11 +21,11 @@ internal sealed class EnmityListEditor
     {
         plugin.EnmityListSystem.PreviewRequested = true;
 
-        // The same three tabs as the nameplates and the frames of the HUD bars page: the list itself, its progress bar and its status icons.
+        // The same tabs as the nameplates and the frames of the HUD bars page: the list itself, its progress bar and its two rows of status icons.
         if (!ImGui.BeginTabBar("##el_tabs"))
             return;
 
-        if (ImGui.BeginTabItem("Frame"))
+        if (ImGui.BeginTabItem("HP Bar"))
         {
             using (Widgets.TabBody("##el_body_frame"))
                 DrawFrame();
@@ -33,7 +33,7 @@ internal sealed class EnmityListEditor
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Progress bar"))
+        if (ImGui.BeginTabItem("Progress Bar"))
         {
             using (Widgets.TabBody("##el_body_progress"))
                 DrawProgressBar();
@@ -41,10 +41,18 @@ internal sealed class EnmityListEditor
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Status icons"))
+        if (ImGui.BeginTabItem("Enhancements"))
         {
-            using (Widgets.TabBody("##el_body_status"))
-                DrawStatusIcons();
+            using (Widgets.TabBody("##el_body_enhancements"))
+                plugin.HudBarEditorPage.DrawStatusRowCard("##card_el_enhancements", "Enhancements", plugin.Configuration.EnmityList.Enhancements, true, barName: "The HP bar", flat: true, canOnlyMine: false);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Enfeeblements"))
+        {
+            using (Widgets.TabBody("##el_body_enfeeblements"))
+                plugin.HudBarEditorPage.DrawStatusRowCard("##card_el_enfeeblements", "Enfeeblements", plugin.Configuration.EnmityList.Enfeeblements, false, barName: "The HP bar", flat: true);
 
             ImGui.EndTabItem();
         }
@@ -56,12 +64,14 @@ internal sealed class EnmityListEditor
     {
         var settings = plugin.Configuration.EnmityList;
 
-        Widgets.Card("##card_el_general", 5, () =>
+        Widgets.Card("##card_el_general", 3, () =>
         {
-            Widgets.SectionLabel("Enmity list");
-
             Check("Enabled", settings.Enabled, v => settings.Enabled = v);
             Widgets.EnabledHint();
+
+            ImGui.SameLine();
+            Check("Start from the bottom", settings.StartFromBottom, v => settings.StartFromBottom = v);
+            Widgets.Tip("The bars sit at the bottom of the box of the list (the empty places are on top) instead of the top. The same option is in Unlock Mode.");
         });
 
         Widgets.Card("##card_el_bar", 8, () =>
@@ -99,16 +109,9 @@ internal sealed class EnmityListEditor
             Check("Show the dot", settings.ShowEnmityDot, v => settings.ShowEnmityDot = v);
             Slider("Dot size (px)", settings.EnmityDotSizePx, 4, 30, v => settings.EnmityDotSizePx = v);
             var dotAnchor = settings.EnmityDotAnchor;
-            if (HudBarEditor.EnumCombo("Dot anchor on the bar", ref dotAnchor, point => point.Label()))
+            if (HudBarEditor.EnumCombo("Dot position", ref dotAnchor, point => point.Label()))
             {
                 settings.EnmityDotAnchor = dotAnchor;
-                plugin.RequestSave();
-            }
-
-            var dotSelfAnchor = settings.EnmityDotSelfAnchor;
-            if (HudBarEditor.EnumCombo("Dot anchor of the dot", ref dotSelfAnchor, point => point.Label()))
-            {
-                settings.EnmityDotSelfAnchor = dotSelfAnchor;
                 plugin.RequestSave();
             }
 
@@ -123,7 +126,6 @@ internal sealed class EnmityListEditor
             Widgets.SectionLabel("Name");
 
             Check("Show the name", settings.Name.Enabled, v => settings.Name.Enabled = v);
-            ImGui.TextColored(Theme.TextMuted, "Enemy names are written as the game gives them (the game has no option for it).");
 
             if (HudBarEditor.TextControls(settings.Name))
                 plugin.RequestSave();
@@ -146,33 +148,24 @@ internal sealed class EnmityListEditor
 
         Widgets.Card("##card_el_progress_bar", 14, () =>
         {
-            Widgets.SectionLabel("Progress bar");
-
-            ImGui.TextColored(Theme.TextMuted, "Whether the progress bars and the list itself show follow the game's own enmity list options.");
+            Check("Enabled", settings.ShowProgressBar, v => settings.ShowProgressBar = v);
             ImGui.Spacing();
 
             var barAnchor = settings.ProgressBarBarAnchor;
-            if (HudBarEditor.EnumCombo("Progress bar anchor on the bar", ref barAnchor, point => point.Label()))
+            if (HudBarEditor.EnumCombo("Progress Bar position", ref barAnchor, point => point.Label()))
             {
                 settings.ProgressBarBarAnchor = barAnchor;
                 plugin.RequestSave();
             }
 
-            var selfAnchor = settings.ProgressBarSelfAnchor;
-            if (HudBarEditor.EnumCombo("Progress bar anchor of the progress bar", ref selfAnchor, point => point.Label()))
-            {
-                settings.ProgressBarSelfAnchor = selfAnchor;
-                plugin.RequestSave();
-            }
-
-            Size("Progress bar width (px, 0 = same as the HP bar)", settings.ProgressBarWidthPx, 0, 4000, v => settings.ProgressBarWidthPx = v);
-            Size("Progress bar height (px)", settings.ProgressBarHeightPx, 1, 1000, v => settings.ProgressBarHeightPx = v);
-            Offset("Progress bar offset X (px)", settings.ProgressBarOffsetX, v => settings.ProgressBarOffsetX = v);
+            Size("Progress Bar width (px, 0 = same as the HP bar)", settings.ProgressBarWidthPx, 0, 4000, v => settings.ProgressBarWidthPx = v);
+            Size("Progress Bar height (px)", settings.ProgressBarHeightPx, 1, 1000, v => settings.ProgressBarHeightPx = v);
+            Offset("Progress Bar offset X (px)", settings.ProgressBarOffsetX, v => settings.ProgressBarOffsetX = v);
             // Up is plus: the saved value counts downwards, so the sign is turned here.
-            Offset("Progress bar offset Y (px)", -settings.ProgressBarOffsetY, v => settings.ProgressBarOffsetY = -v);
+            Offset("Progress Bar offset Y (px)", -settings.ProgressBarOffsetY, v => settings.ProgressBarOffsetY = -v);
             Color("Color when it can be interrupted", settings.ProgressBarColor, v => settings.ProgressBarColor = new Vector4(v.X, v.Y, v.Z, 1f), Widgets.Default(settings).ProgressBarColor);
             Color("Color when it cannot be interrupted", settings.ProgressBarUninterruptibleColor, v => settings.ProgressBarUninterruptibleColor = new Vector4(v.X, v.Y, v.Z, 1f), Widgets.Default(settings).ProgressBarUninterruptibleColor);
-            if (HudBarEditor.BackgroundAndBorder("bgbd14", "Progress bar background color", "Progress bar border color",
+            if (HudBarEditor.BackgroundAndBorder("bgbd14", "Progress Bar background color", "Progress Bar border color",
                 settings.CustomProgressBarBackground, settings.ProgressBarBackgroundColor, onBg => settings.CustomProgressBarBackground = onBg, colBg => settings.ProgressBarBackgroundColor = colBg,
                 settings.CustomProgressBarBorder, settings.ProgressBarBorderColor, onBd => settings.CustomProgressBarBorder = onBd, colBd => settings.ProgressBarBorderColor = colBd))
                 plugin.RequestSave();
@@ -180,7 +173,7 @@ internal sealed class EnmityListEditor
 
         Widgets.Card("##card_el_progress_bar_name", 12, () =>
         {
-            Widgets.SectionLabel("Progress bar: action name");
+            Widgets.SectionLabel("Action name");
 
             Check("Show the action name", settings.ProgressBarName.Enabled, v => settings.ProgressBarName.Enabled = v);
 
@@ -190,7 +183,7 @@ internal sealed class EnmityListEditor
 
         Widgets.Card("##card_el_progress_bar_time", 12, () =>
         {
-            Widgets.SectionLabel("Progress bar: time left");
+            Widgets.SectionLabel("Time left");
 
             Check("Show the time left", settings.ProgressBarTime.Enabled, v => settings.ProgressBarTime.Enabled = v);
 
@@ -205,15 +198,6 @@ internal sealed class EnmityListEditor
                 plugin.RequestSave();
         });
     }
-
-    private void DrawStatusIcons()
-    {
-        var settings = plugin.Configuration.EnmityList;
-
-        plugin.HudBarEditorPage.DrawStatusRowCard("##card_el_enhancements", "Enhancements", settings.Enhancements, true);
-        plugin.HudBarEditorPage.DrawStatusRowCard("##card_el_enfeeblements", "Enfeeblements", settings.Enfeeblements, false);
-    }
-
 
     private void Check(string label, bool current, Action<bool> apply)
     {

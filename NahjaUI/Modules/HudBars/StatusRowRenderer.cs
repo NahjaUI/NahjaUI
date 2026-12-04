@@ -59,9 +59,11 @@ internal sealed class StatusRowRenderer
                 accepted.Add(status);
         }
 
+        // The sample of the preview is one line of the row (the icons per line you chose), so with both rows the preview is two lines.
+        var limit = isSample ? Math.Min(row.MaxIcons, Math.Clamp(row.IconsPerLine, 1, 30)) : row.MaxIcons;
         foreach (var status in SortedForRow(row, accepted, playerId))
         {
-            if (result.Count >= row.MaxIcons)
+            if (result.Count >= limit)
                 break;
 
             result.Add(status);
@@ -100,7 +102,7 @@ internal sealed class StatusRowRenderer
         var spacing = MathF.Round(row.SpacingPx * scale);
 
         var attach = targetPos + targetSize * row.BarAnchor.Fraction() + new Vector2(row.OffsetX, row.OffsetY) * scale;
-        var first = attach - iconSize * row.IconAnchor.Fraction();
+        var first = attach - iconSize * row.BarAnchor.Fraction();
 
         var stepX = iconSize.X + spacing;
         var stepY = iconSize.Y + spacing;
@@ -290,7 +292,7 @@ internal sealed class StatusRowRenderer
     {
         var look = plugin.Configuration.Tooltip;
         var snapshot = plugin.GameData.Current;
-        if (!look.Enabled || !snapshot.IsLoggedIn || snapshot.Context.InCombat)
+        if (!snapshot.IsLoggedIn || snapshot.Context.InCombat)
             return;
 
         var scale = UiScale.Overlay;

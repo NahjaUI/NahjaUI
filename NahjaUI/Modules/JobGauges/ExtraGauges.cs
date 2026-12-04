@@ -76,8 +76,11 @@ internal static class ExtraGauges
 
         new(39, "RPR", "Reaper", new GaugePartDef[]
         {
-            new("soul", "Soul", 6, new[] { C(0.90f, 0.35f, 0.60f) }, new[] { "Soul" }, Half),
-            new("shroud", "Shroud", 6, new[] { C(0.45f, 0.55f, 0.95f), C(0.70f, 0.45f, 0.95f) }, new[] { "Shroud", "Lemure Shroud (enshrouded)" }, Half)
+            // Death's Design is not a bar of the gauge: it is a tracker (icon with its time) in the Rotation row.
+            // The colours of the game's simple mode: the Soul gauge is a red-pink bar and the Shroud gauge a cyan one. In Enshroud the row turns into five diamonds with the seconds left:
+            // the Lemure Shroud (cyan) that Void Reaping, Cross Reaping and Grim Reaping spend turns into Void Shroud (magenta), which Lemure's Slice and Lemure's Scythe spend.
+            new("soul", "Soul", 6, new[] { C(1f, 0.22f, 0.48f) }, new[] { "Soul" }, Half, Level: 50),
+            new("shroud", "Shroud", 6, new[] { C(0.10f, 0.88f, 1f), C(0.25f, 0.88f, 1f), C(0.90f, 0.20f, 0.95f) }, new[] { "Shroud", "Lemure Shroud (enshrouded)", "Void Shroud (enshrouded)" }, Half, Level: 80)
         }, new[] { "JobHudRRP0", "JobHudRRP1" }, new GaugePartSnapshot[]
         {
             new("soul", GaugePartKind.Bar, 50, 100, Text: "50"),
@@ -128,17 +131,28 @@ internal static class ExtraGauges
         new(38, "DNC", "Dancer", new GaugePartDef[]
         {
             // The buff to keep up: it pulses in red while Standard Finish is missing.
-            new("standard", "Standard Finish", 6, new[] { C(0.95f, 0.75f, 0.30f) }, new[] { "Standard Finish" }),
+            new("standard", "Standard Finish", 6, new[] { C(0.95f, 0.75f, 0.30f) }, new[] { "Standard Finish" }, Level: 15),
             // The four colours of the steps of the dance (lit: the step to do in the dance, the procs and the combo button that can be pressed outside it; dim: the next step of the dance).
-            new("steps", "Steps and procs", 6, new[] { C(1f, 0.85f, 0.35f), C(0.45f, 0.85f, 0.50f), C(0.40f, 0.60f, 1f), C(0.90f, 0.35f, 0.30f) }, new[] { "Pirouette / Silken Flow", "Jete / Silken Symmetry", "Entrechat / Fountain combo", "Emboite" }),
-            new("feathers", "Feathers", 6, new[] { C(0.55f, 0.85f, 0.55f) }, new[] { "Feathers" }),
-            new("esprit", "Esprit", 6, new[] { C(1f, 0.55f, 0.75f) }, new[] { "Esprit" }, Half)
+            new("steps", "Steps and procs", 6, new[] { C(1f, 0.85f, 0.35f), C(0.45f, 0.85f, 0.50f), C(0.40f, 0.60f, 1f), C(0.90f, 0.35f, 0.30f) }, new[] { "Pirouette / Silken Flow", "Jete / Silken Symmetry", "Entrechat / Fountain combo", "Emboite / Cascade combo" }),
+            new("feathers", "Feathers", 6, new[] { C(0.72f, 0.40f, 1f) }, new[] { "Feathers" }, Level: 30),
+            new("esprit", "Esprit", 6, new[] { C(1f, 0.55f, 0.75f) }, new[] { "Esprit" }, Half, Level: 76)
         }, new[] { "JobHudDNC0", "JobHudDNC1" }, new GaugePartSnapshot[]
         {
             new("standard", GaugePartKind.Bar, 38, 60, Text: "38"),
             new("steps", GaugePartKind.Slots, 0, 4, SlotColors: new[] { 0, 1, 2, 3 }, Highlights: 1 << 2, Dim: 1 << 1),
             new("feathers", GaugePartKind.Pips, 3, 4),
             new("esprit", GaugePartKind.Bar, 60, 100, Text: "60")
+        }),
+
+        new(24, "WHM", "White Mage", new GaugePartDef[]
+        {
+            // The damage over time on the target as one progress bar: Aero (level 4), Aero II (46) and Dia (72) are the same row, whichever the player has now.
+            // It empties as the time runs out (30 seconds); the mark is where to refresh it (6 seconds left) and below it the bar turns orange. The bar pulses
+            // in red when the DoT is missing on an enemy, in combat. The lilies and blood lilies have their own rows (see the White Mage gauge).
+            new("dia", "Dia", 6, new[] { C(0.55f, 0.88f, 0.62f), C(1f, 0.55f, 0.25f) }, new[] { "Aero / Aero II / Dia", "Time to refresh" }, null, 6f, 1, 4)
+        }, new string[0], new GaugePartSnapshot[]
+        {
+            new("dia", GaugePartKind.Bar, 22, 30, Text: "22")
         }),
 
         new(25, "BLM", "Black Mage", new GaugePartDef[]

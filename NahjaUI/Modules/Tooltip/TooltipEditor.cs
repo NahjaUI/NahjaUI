@@ -22,71 +22,59 @@ internal sealed class TooltipEditor
         // While this page is open, an example of the tooltip is shown at the top of the screen.
         plugin.StatusRows.ShowTooltipPreview();
 
-        ImGui.TextColored(Theme.TextMuted, "An example is shown at the top of the screen while this page is open. You can also hover an icon on one of your frames.");
-        ImGui.Spacing();
+        if (!ImGui.BeginTabBar("##tt_tabs"))
+            return;
 
-        Widgets.Card("##card_tt_general", 3, () =>
+        if (ImGui.BeginTabItem("Look"))
         {
-            Widgets.SectionLabel("Tooltip");
-            Check("Enabled", s.Enabled, v => s.Enabled = v);
-            Widgets.EnabledHintOnly("This tooltip is only NahjaUI's, for its own icons: there is no game window to hide.");
-        });
+            using (Widgets.TabBody("##tt_body_look"))
+                DrawLook(s);
 
-        Widgets.Card("##card_tt_where", 12, () =>
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Show on"))
         {
-            Widgets.SectionLabel("Where it appears");
+            using (Widgets.TabBody("##tt_body_where"))
+                DrawWhere(s);
 
-            ImGui.TextColored(Theme.TextMuted, "Enhancements and enfeeblements of each frame and nameplate. The target of target has none.");
-            Check("Player: enhancements", s.PlayerEnhancements, v => s.PlayerEnhancements = v);
-            Check("Player: enfeeblements", s.PlayerEnfeeblements, v => s.PlayerEnfeeblements = v);
-            Check("Target: enhancements", s.TargetEnhancements, v => s.TargetEnhancements = v);
-            Check("Target: enfeeblements", s.TargetEnfeeblements, v => s.TargetEnfeeblements = v);
-            Check("Focus: enhancements", s.FocusEnhancements, v => s.FocusEnhancements = v);
-            Check("Focus: enfeeblements", s.FocusEnfeeblements, v => s.FocusEnfeeblements = v);
-            Check("Party: enhancements", s.PartyEnhancements, v => s.PartyEnhancements = v);
-            Check("Party: enfeeblements", s.PartyEnfeeblements, v => s.PartyEnfeeblements = v);
-            Check("Nameplates: enhancements", s.NameplateEnhancements, v => s.NameplateEnhancements = v);
-            Check("Nameplates: enfeeblements", s.NameplateEnfeeblements, v => s.NameplateEnfeeblements = v);
-        });
+            ImGui.EndTabItem();
+        }
 
-        Widgets.Card("##card_tt_content", 5, () =>
-        {
-            Widgets.SectionLabel("What it says");
+        ImGui.EndTabBar();
+    }
 
-            ImGui.TextColored(Theme.TextMuted, "The name and the description are always shown.");
-            Check("Status ID", s.ShowId, v => s.ShowId = v);
-            Check("Who applied it", s.ShowSource, v => s.ShowSource = v);
-        });
+    // What it says (the name and the description are always shown) and how it looks.
+    private void DrawLook(TooltipSettings s)
+    {
+        Check("Status ID", s.ShowId, v => s.ShowId = v);
+        Check("Who applied it", s.ShowSource, v => s.ShowSource = v);
 
-        Widgets.Card("##card_tt_look", 13, () =>
-        {
-            Widgets.SectionLabel("Look");
+        TextSizeCombo(s);
+        Slider("Maximum width (px)", s.MaxWidthPx, 160, 600, v => s.MaxWidthPx = v);
+        Check("The name uses the accent color", s.NameUsesAccent, v => s.NameUsesAccent = v);
+        if (!s.NameUsesAccent)
+            Color("Name color", s.NameColor, false, v => s.NameColor = v, Widgets.Default(s).NameColor);
 
-            TextSizeCombo(s);
-            Slider("Maximum width (px)", s.MaxWidthPx, 160, 600, v => s.MaxWidthPx = v);
-            Check("The name uses the accent color", s.NameUsesAccent, v => s.NameUsesAccent = v);
-            if (!s.NameUsesAccent)
-                Color("Name color", s.NameColor, false, v => s.NameColor = v, Widgets.Default(s).NameColor);
+        Color("Description color", s.DescriptionColor, false, v => s.DescriptionColor = v, Widgets.Default(s).DescriptionColor);
+        Color("Details color (ID, who applied it)", s.DetailColor, false, v => s.DetailColor = v, Widgets.Default(s).DetailColor);
+        Color("Background color", s.BackgroundColor, true, v => s.BackgroundColor = v, Widgets.Default(s).BackgroundColor);
+        Color("Border color", s.BorderColor, false, v => s.BorderColor = v, Widgets.Default(s).BorderColor);
+    }
 
-            Color("Description color", s.DescriptionColor, false, v => s.DescriptionColor = v, Widgets.Default(s).DescriptionColor);
-            Color("Details color (ID, who applied it)", s.DetailColor, false, v => s.DetailColor = v, Widgets.Default(s).DetailColor);
-            Color("Background color", s.BackgroundColor, true, v => s.BackgroundColor = v, Widgets.Default(s).BackgroundColor);
-            Color("Border color", s.BorderColor, false, v => s.BorderColor = v, Widgets.Default(s).BorderColor);
-
-            if (ImGui.Button("Reset appearance"))
-            {
-                var fresh = new TooltipSettings();
-                s.TextSize = fresh.TextSize;
-                s.MaxWidthPx = fresh.MaxWidthPx;
-                s.NameUsesAccent = fresh.NameUsesAccent;
-                s.NameColor = fresh.NameColor;
-                s.DescriptionColor = fresh.DescriptionColor;
-                s.DetailColor = fresh.DetailColor;
-                s.BackgroundColor = fresh.BackgroundColor;
-                s.BorderColor = fresh.BorderColor;
-                plugin.RequestSave();
-            }
-        });
+    // The rows whose icons show the tooltip.
+    private void DrawWhere(TooltipSettings s)
+    {
+        Check("Player: enhancements", s.PlayerEnhancements, v => s.PlayerEnhancements = v);
+        Check("Player: enfeeblements", s.PlayerEnfeeblements, v => s.PlayerEnfeeblements = v);
+        Check("Target: enhancements", s.TargetEnhancements, v => s.TargetEnhancements = v);
+        Check("Target: enfeeblements", s.TargetEnfeeblements, v => s.TargetEnfeeblements = v);
+        Check("Focus: enhancements", s.FocusEnhancements, v => s.FocusEnhancements = v);
+        Check("Focus: enfeeblements", s.FocusEnfeeblements, v => s.FocusEnfeeblements = v);
+        Check("Party: enhancements", s.PartyEnhancements, v => s.PartyEnhancements = v);
+        Check("Party: enfeeblements", s.PartyEnfeeblements, v => s.PartyEnfeeblements = v);
+        Check("Nameplates: enhancements", s.NameplateEnhancements, v => s.NameplateEnhancements = v);
+        Check("Nameplates: enfeeblements", s.NameplateEnfeeblements, v => s.NameplateEnfeeblements = v);
     }
 
     // Font sizes are fixed steps (each one is a real font, so the text is always sharp), like the text of every other element.

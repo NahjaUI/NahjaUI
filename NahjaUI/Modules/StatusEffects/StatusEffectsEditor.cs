@@ -45,13 +45,33 @@ internal sealed class StatusEffectsEditor
         {
             var group = settings.For(kind);
             DrawMain(settings, kind);
+            Separator();
             DrawGroupCard(group, kind);
+            Separator();
             DrawIconsCard(group.Look, kind);
+            Separator();
             DrawTimeCard(group.Look, kind);
+            Separator();
             DrawStacksCard(group.Look, kind);
         }
 
         ImGui.EndTabItem();
+    }
+
+    // The page is one continuous scroll, no cards: each section is only a line apart from the next, and has its own id scope so the same
+    // labels can repeat between sections.
+    private static void Section(string id, Action body)
+    {
+        ImGui.PushID(id);
+        body();
+        ImGui.PopID();
+    }
+
+    private static void Separator()
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
     }
 
     // ---------------------------------------------------------------- main switch
@@ -59,10 +79,8 @@ internal sealed class StatusEffectsEditor
     // The same switch is in both tabs (it turns the whole page on or off, not only this group).
     private void DrawMain(StatusEffectsSettings settings, StatusGroupKind kind)
     {
-        Widgets.Card($"##card_status_main_{kind}", 3, () =>
+        Section($"##card_status_main_{kind}", () =>
         {
-            Widgets.SectionLabel("Status effects");
-
             var enabled = settings.Enabled;
             if (ImGui.Checkbox("Enabled", ref enabled))
             {
@@ -70,8 +88,6 @@ internal sealed class StatusEffectsEditor
                 plugin.RequestSave();
             }
             Widgets.EnabledHint();
-
-            ImGui.TextColored(Theme.TextMuted, "Right click on one of your own statuses cancels it, as in the game.");
         });
     }
 
@@ -79,7 +95,7 @@ internal sealed class StatusEffectsEditor
 
     private void DrawGroupCard(StatusGroupSettings group, StatusGroupKind kind)
     {
-        Widgets.Card($"##card_status_{kind}_group", 9, () =>
+        Section($"##card_status_{kind}_group", () =>
         {
             Widgets.SectionLabel("Rows");
 
@@ -128,7 +144,7 @@ internal sealed class StatusEffectsEditor
 
     private void DrawIconsCard(NahjaUI.Modules.PartyListBar.StatusRowSettings look, StatusGroupKind kind)
     {
-        Widgets.Card($"##card_status_{kind}_icons", 8, () =>
+        Section($"##card_status_{kind}_icons", () =>
         {
             Widgets.SectionLabel("Icons");
 
@@ -159,7 +175,7 @@ internal sealed class StatusEffectsEditor
 
     private void DrawTimeCard(NahjaUI.Modules.PartyListBar.StatusRowSettings look, StatusGroupKind kind)
     {
-        Widgets.Card($"##card_status_{kind}_time", 9, () =>
+        Section($"##card_status_{kind}_time", () =>
         {
             Widgets.SectionLabel("Time left");
 
@@ -179,7 +195,7 @@ internal sealed class StatusEffectsEditor
 
     private void DrawStacksCard(NahjaUI.Modules.PartyListBar.StatusRowSettings look, StatusGroupKind kind)
     {
-        Widgets.Card($"##card_status_{kind}_stacks", 7, () =>
+        Section($"##card_status_{kind}_stacks", () =>
         {
             Widgets.SectionLabel("Stack count");
 

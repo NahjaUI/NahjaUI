@@ -121,14 +121,6 @@ public sealed class Plugin : IDalamudPlugin
         NahjaUI.Core.Profiles.ConfigMigrations.Run(Configuration);
         RequestSave();
 
-        // The cards the user folded last time stay folded.
-        Widgets.Collapsed = new System.Collections.Generic.HashSet<string>(Configuration.CollapsedCards ?? new System.Collections.Generic.List<string>());
-        Widgets.CollapsedChanged = () =>
-        {
-            Configuration.CollapsedCards = new System.Collections.Generic.List<string>(Widgets.Collapsed);
-            RequestSave();
-        };
-
         GameData = new GameDataProvider();
 
         // The shared colors of the Appearance page are read from the configuration (also after a profile is applied).

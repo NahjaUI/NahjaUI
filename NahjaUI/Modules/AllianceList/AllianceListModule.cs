@@ -171,6 +171,10 @@ internal sealed class AllianceListModule : IDisposable
             isSample = true;
         }
 
+        var letters = isSample ? "BC" : snapshot.AllianceLetters;
+        if (!isSample && letters is { Length: > 1 })
+            (members, letters) = SortByLetter(members, letters);
+
         var scale = UiScale.Overlay;
         var (_, size) = LayoutManager.GetRect(AllianceElement.Layout);
         var gap = MathF.Round(settings.SpacingPx * scale);
@@ -205,10 +209,60 @@ internal sealed class AllianceListModule : IDisposable
             }
         }
 
+        if (settings.ShowLetters)
+            DrawLetters(drawList, settings, members, letters, columns, pos, size, gap);
+
         if (isSample && !plugin.Layout.UnlockMode)
             PreviewBadge.Draw(drawList, pos);
 
         AllianceElement.DisplayRect = (pos, box);
+    }
+
+    // The game gives the parties starting after yours and wrapping round (from B you get C, then A). They are put in letter order (A, C):
+    // the same blocks of cells, only moved.
+    private static (IReadOnlyList<UnitSnapshot?>, string) SortByLetter(IReadOnlyList<UnitSnapshot?> members, string letters)
+    {
+        var block = members.Count == 20 ? 4 : 8;
+        var count = Math.Min(letters.Length, members.Count / block);
+        var order = Enumerable.Range(0, count).OrderBy(i => letters[i]).ToArray();
+        var result = new UnitSnapshot?[members.Count];
+        var sorted = new char[count];
+
+        for (var b = 0; b < count; b++)
+        {
+            sorted[b] = letters[order[b]];
+            for (var i = 0; i < block; i++)
+                result[b * block + i] = members[order[b] * block + i];
+        }
+
+        for (var i = count * block; i < members.Count; i++)
+            result[i] = members[i];
+
+        return (result, new string(sorted));
+    }
+
+    // The letter of each party over the first cell of its block (8 cells, or 4 in the small group alliances). A party with nobody gets none.
+    private void DrawLetters(ImDrawListPtr drawList, AllianceListSettings settings, IReadOnlyList<UnitSnapshot?> members, string? letters, int columns, Vector2 pos, Vector2 size, float gap)
+    {
+        if (letters is null)
+            return;
+
+        var block = members.Count == 20 ? 4 : 8;
+        settings.Letter.Enabled = true;
+
+        for (var b = 0; b * block < members.Count && b < letters.Length; b++)
+        {
+            var any = false;
+            for (var i = b * block; i < Math.Min((b + 1) * block, members.Count); i++)
+                any |= members[i] is not null;
+
+            if (!any)
+                continue;
+
+            var first = b * block;
+            var cellPos = pos + new Vector2(first % columns * (size.X + gap), first / columns * (size.Y + gap));
+            plugin.HudBarSystem.DrawText(drawList, letters[b].ToString(), settings.Letter, cellPos, size);
+        }
     }
 
     // Inside each party of the alliance: tanks first, then healers, then damage dealers (whoever there is of each), and the empty cells
@@ -298,7 +352,7 @@ internal sealed class AllianceListModule : IDisposable
             // The icon is the size chosen, even if it is taller than the cell.
             var side = MathF.Max(MathF.Round(settings.JobIconSizePx * scale), 4f);
             var iconAttach = pos + size * settings.JobIconBarAnchor.Fraction() + new Vector2(settings.JobIconOffsetX, settings.JobIconOffsetY) * scale;
-            var iconMin = iconAttach - new Vector2(side, side) * settings.JobIconSelfAnchor.Fraction();
+            var iconMin = iconAttach - new Vector2(side, side) * settings.JobIconBarAnchor.Fraction();
             iconMin = new Vector2(MathF.Round(iconMin.X), MathF.Round(iconMin.Y));
             var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(JobIconId(member.JobId, settings.JobIconStyle))).GetWrapOrEmpty();
             drawList.AddImage(texture.Handle, iconMin, iconMin + new Vector2(side, side), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
@@ -320,17 +374,17 @@ internal sealed class AllianceListModule : IDisposable
         // The Raise that is waiting for him: only the game's icon, in the top right corner.
         if (raiseReady)
         {
-            var iconSize = new Vector2(MathF.Max(MathF.Round(settings.RaiseIconWidthPx * scale), 4f), MathF.Max(MathF.Round(settings.RaiseIconHeightPx * scale), 4f));
+            var side = MathF.Max(MathF.Round(settings.RaiseIconSizePx * scale), 4f);
+            var iconSize = new Vector2(side, side);
             var iconAttach = pos + size * settings.RaiseIconBarAnchor.Fraction() + new Vector2(settings.RaiseIconOffsetX, settings.RaiseIconOffsetY) * scale;
-            var iconMin = iconAttach - iconSize * settings.RaiseIconSelfAnchor.Fraction();
+            var iconMin = iconAttach - iconSize * settings.RaiseIconBarAnchor.Fraction();
             iconMin = new Vector2(MathF.Round(iconMin.X), MathF.Round(iconMin.Y));
 
-            // The same trim as the trackers: the empty margins of the game's icon are measured and cut, and the icon is cut (never stretched)
-            // to the shape of the box.
+            // The same trim as the party list: the empty margins of the game's icon are measured and cut so the art fills the square.
             var iconId = RaiseIcon(member);
             var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
             var margins = IconMargins.Get(iconId);
-            var (uv0, uv1) = TrackerEngine.IconUv(iconSize, TrackerEngine.StatusIconAspect, margins.Item1, margins.Item2, margins.Item3, margins.Item4);
+            var (uv0, uv1) = TrackerEngine.IconUv(iconSize, 1f, margins.Item1, margins.Item2, margins.Item3, margins.Item4);
             var iconRounding = MathF.Min(MathF.Round(GlobalColors.Current.Rounding * scale), MathF.Min(iconSize.X, iconSize.Y) / 2f);
             drawList.AddImageRounded(texture.Handle, iconMin, iconMin + iconSize, uv0, uv1, ImGui.GetColorU32(Vector4.One), iconRounding, ImDrawFlags.RoundCornersAll);
         }

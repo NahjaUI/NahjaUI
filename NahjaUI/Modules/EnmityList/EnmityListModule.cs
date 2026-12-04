@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Addon.Lifecycle;
@@ -83,6 +84,8 @@ internal sealed class EnmityListModule : IDisposable
     private static EnemyEntrySnapshot Sample(string name, uint hp, uint maxHp, bool onMe, CastSnapshot? cast) =>
         new(new UnitSnapshot(0, name, 0, 100, hp, maxHp, 0, 0, false, cast, Array.Empty<StatusSnapshot>(), IsHostile: true), onMe);
 
+    private long lastOptionCheck;
+
     // Runs right before the game draws its own list: marking it invisible makes the game skip it.
     private unsafe void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
@@ -97,28 +100,24 @@ internal sealed class EnmityListModule : IDisposable
         hider.Hide(args);
     }
 
-    // The game's own options of its enmity list (checked in game: 1 = on, 0 = off). Ours follow them.
-    //  - UiConfig EnemyListCastbarEnable: show the progress bars.
-    //  - UiControl EnemyListDisp: show the enmity list at all.
-    // (UiConfig "EnmityList" always read 0: not used.) When an option cannot be read it counts as on.
-    private bool showProgressBarNow = true;
-    private bool listShownNow = true;
-
-    private void ReadGameOptions()
-    {
-        showProgressBarNow = !(Plugin.GameConfig.UiConfig.TryGet("EnemyListCastbarEnable", out uint cast) && cast == 0);
-        listShownNow = !(Plugin.GameConfig.UiControl.TryGet("EnemyListDisp", out uint disp) && disp == 0);
-    }
-
     public void Draw()
     {
         var settings = plugin.Configuration.EnmityList;
         var inPvp = plugin.GameData.Current.Context.InPvP;
         hider.ShowAgain(_ => settings.Enabled && !inPvp);
-        ReadGameOptions();
 
         // Tell the provider whether to read the list at all (it costs nothing while this is off, or in PvP).
-        plugin.GameData.WantEnmityList = settings.Enabled && listShownNow && !inPvp;
+        plugin.GameData.WantEnmityList = settings.Enabled && !inPvp;
+
+        // The data comes from the game's own list, so its options are turned on if they are off (checked about once a second).
+        // They are not given back: whoever wants the list in the plugin wants it in the game too.
+        if (settings.Enabled && !inPvp && Stopwatch.GetElapsedTime(lastOptionCheck).TotalSeconds >= 1)
+        {
+            lastOptionCheck = Stopwatch.GetTimestamp();
+            GameOptions.TurnOn("EnemyListDisp");
+            if (settings.ShowProgressBar)
+                GameOptions.TurnOn("EnemyListCastbarEnable");
+        }
 
         // No enmity list in PvP, so unlock mode does not offer it there.
         Element.IsHidden = inPvp;
@@ -130,10 +129,6 @@ internal sealed class EnmityListModule : IDisposable
         PreviewRequested = false;
 
         if (!settings.Enabled || !plugin.Layout.IsShown(Element, preview))
-            return;
-
-        // The game's option can hide the list (the samples of the unlock mode still show, to place it).
-        if (!listShownNow && !preview)
             return;
 
         var snapshot = plugin.GameData.Current;
@@ -158,7 +153,7 @@ internal sealed class EnmityListModule : IDisposable
 
         // The part of a cast that hangs below its bar takes room in the column (the next bar starts under it); at the sides it takes none.
         var progressBarBlock = 0f;
-        if (showProgressBarNow)
+        if (settings.ShowProgressBar)
         {
             var (progressBarPos, _) = ProgressBarRect(settings, scale, Vector2.Zero, size);
             progressBarBlock = MathF.Max(0f, progressBarPos.Y + MathF.Round(settings.ProgressBarHeightPx * scale) - size.Y);
@@ -247,7 +242,7 @@ internal sealed class EnmityListModule : IDisposable
             // A point of the dot goes on a point of the bar, then the offsets move it (like every other image or bar of the interface).
             var diameter = MathF.Max(4f, MathF.Round(settings.EnmityDotSizePx * scale));
             var radius = diameter / 2f;
-            var dotMin = pos + size * settings.EnmityDotAnchor.Fraction() - new Vector2(diameter, diameter) * settings.EnmityDotSelfAnchor.Fraction()
+            var dotMin = pos + size * settings.EnmityDotAnchor.Fraction() - new Vector2(diameter, diameter) * settings.EnmityDotAnchor.Fraction()
                          + new Vector2(settings.EnmityDotOffsetX, settings.EnmityDotOffsetY) * scale;
             var center = new Vector2(MathF.Round(dotMin.X + radius), MathF.Round(dotMin.Y + radius));
             drawList.AddCircleFilled(center, radius, ImGui.GetColorU32(enemy.TargetsMe ? settings.OnMeColor : settings.OnOthersColor));
@@ -269,7 +264,7 @@ internal sealed class EnmityListModule : IDisposable
         if (percentText is not null)
             plugin.HudBarSystem.DrawText(drawList, percentText, settings.Hp, pos, size);
 
-        if (showProgressBarNow && unit.Cast is not null && unit.Cast.TotalTime > 0f)
+        if (settings.ShowProgressBar && unit.Cast is not null && unit.Cast.TotalTime > 0f)
         {
             var (progressBarPos, progressBarWidth) = ProgressBarRect(settings, scale, pos, size);
             DrawProgressBar(drawList, scale, settings, unit.Cast, progressBarPos.X, progressBarPos.Y, progressBarWidth);
@@ -294,19 +289,19 @@ internal sealed class EnmityListModule : IDisposable
         var width = settings.ProgressBarWidthPx > 0 ? MathF.Round(settings.ProgressBarWidthPx * scale) : barSize.X;
         var height = MathF.Round(settings.ProgressBarHeightPx * scale);
 
-        var pos = barPos + barSize * settings.ProgressBarBarAnchor.Fraction() - new Vector2(width, height) * settings.ProgressBarSelfAnchor.Fraction();
+        var pos = barPos + barSize * settings.ProgressBarBarAnchor.Fraction() - new Vector2(width, height) * settings.ProgressBarBarAnchor.Fraction();
         pos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
         pos += new Vector2(MathF.Round(settings.ProgressBarOffsetX * scale), MathF.Round(settings.ProgressBarOffsetY * scale));
         return (pos, width);
     }
 
-    // The box of a row: the bar and the place of its cast (when the game's option shows the casts).
+    // The box of a row: the bar and the place of its cast (when the progress bar is on).
     private (Vector2 Min, Vector2 Max) RowBounds(EnmityListSettings settings, float scale, Vector2 barPos, Vector2 barSize)
     {
         var min = barPos;
         var max = barPos + barSize;
 
-        if (showProgressBarNow)
+        if (settings.ShowProgressBar)
         {
             var (progressBarPos, progressBarWidth) = ProgressBarRect(settings, scale, barPos, barSize);
             var progressBarEnd = progressBarPos + new Vector2(progressBarWidth, MathF.Round(settings.ProgressBarHeightPx * scale));

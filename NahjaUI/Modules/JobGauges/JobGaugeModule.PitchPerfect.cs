@@ -15,6 +15,7 @@ namespace NahjaUI.Modules.JobGauges;
 internal sealed partial class JobGaugeModule
 {
     private const int PitchPerfectOrbs = 3;
+    private const float PitchPerfectUrgentSeconds = 3f;
 
     public LayoutElement PitchPerfectElement { get; private set; } = null!;
 
@@ -43,6 +44,7 @@ internal sealed partial class JobGaugeModule
 
         var sample = previewJob == BardJobId || unlock || player is null;
         var stacks = 2;
+        var secondsLeft = -1f;
         if (!sample)
         {
             // The Repertoire row only exists while the Minuet plays: out of it the orbs are not shown.
@@ -51,12 +53,15 @@ internal sealed partial class JobGaugeModule
                 return;
 
             stacks = Math.Clamp((int)MathF.Round(part.Value), 0, PitchPerfectOrbs);
+            secondsLeft = part.Value2;
         }
 
-        Cover(sample, () => DrawPitchPerfect(stacks), PitchPerfectElement);
+        // In the last 3 seconds of the Minuet no new stack can come: with stacks to spend, the orbs flash red to say "use them now".
+        var urgent = stacks > 0 && secondsLeft >= 0f && secondsLeft <= PitchPerfectUrgentSeconds;
+        Cover(sample, () => DrawPitchPerfect(stacks, urgent), PitchPerfectElement);
     }
 
-    private void DrawPitchPerfect(int stacks)
+    private void DrawPitchPerfect(int stacks, bool urgent)
     {
         if (!LayoutManager.IsShownNow(PitchPerfectElement)
             || !auraTextures.TryGetValue("pitch_perfect", out var color)
@@ -80,6 +85,13 @@ internal sealed partial class JobGaugeModule
         var alpha = stacks >= PitchPerfectOrbs ? 0.7f + 0.3f * (0.5f + 0.5f * MathF.Sin((float)ImGui.GetTime() * 5f)) : 1f;
         var white = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 1f));
         var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, alpha));
+
+        // Urgent: the lit orbs flash fast between red and their own color.
+        if (urgent)
+        {
+            var red = MathF.Sin((float)ImGui.GetTime() * 18f) >= 0f;
+            tint = red ? ImGui.GetColorU32(new Vector4(1f, 0.25f, 0.25f, 1f)) : white;
+        }
 
         for (var i = 0; i < PitchPerfectOrbs; i++)
         {

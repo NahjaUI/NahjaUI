@@ -53,8 +53,6 @@ internal sealed class NamePlateEditor
 
         Widgets.Card("##card_np_kind", 4, () =>
         {
-            Widgets.SectionLabel(title);
-
             if (Check("Enabled", style.Active, out var active))
             {
                 style.Active = active;
@@ -110,13 +108,22 @@ internal sealed class NamePlateEditor
         ImGui.EndCombo();
     }
 
+    // "Only the ones I applied" only where you can apply them: enhancements go on yourself, your party and friendly NPCs (not on enemies),
+    // enfeeblements go on enemies (never on your own party, other players or friendly NPCs, and not on yourself).
+    private static bool CanOnlyMine(NamePlateRelation kind, bool enhancements) => kind switch
+    {
+        NamePlateRelation.Self or NamePlateRelation.Party or NamePlateRelation.OtherPlayer or NamePlateRelation.Friendly => enhancements,
+        NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer => !enhancements,
+        _ => true
+    };
+
     // The cards of the Plate tab: HP bar, name and level.
     private void DrawPlateCards(NamePlateStyle settings, NamePlateRelation kind, NamePlateStyle original)
     {
         if (kind != NamePlateRelation.Other)
         Widgets.Card("##card_np_hp", 9, () =>
         {
-            Widgets.SectionLabel("HP bar");
+            Widgets.SectionLabel("HP Bar");
 
             settings.WidthPx = Number("Width (px)", settings.WidthPx, 1, 4000, 1, 10);
             settings.HeightPx = Number("Height (px)", settings.HeightPx, 1, 1000, 1, 10);
@@ -179,7 +186,7 @@ internal sealed class NamePlateEditor
             // Players of the party: the game's icon of someone who is watching a cutscene.
             if (kind == NamePlateRelation.Party)
             {
-                if (Check("Always show the class icon of a member when the name does not show", settings.ShowClassIconAlone, out var showClassAlone))
+                if (Check("Always show the class icon of a member over his head when the name does not show", settings.ShowClassIconAlone, out var showClassAlone))
                     settings.ShowClassIconAlone = showClassAlone;
 
                 if (Check("Show an icon when a party member is watching a cutscene", settings.ShowCutsceneIcon, out var showCutscene))
@@ -190,16 +197,9 @@ internal sealed class NamePlateEditor
                     settings.CutsceneIconSizePx = Slide("Cutscene icon size (px)", settings.CutsceneIconSizePx, 8, 64);
 
                     var cutsceneBarAnchor = settings.CutsceneIconBarAnchor;
-                    if (EnumCombo("Cutscene icon: anchor on the bar", ref cutsceneBarAnchor, point => point.Label()))
+                    if (EnumCombo("Cutscene icon: position", ref cutsceneBarAnchor, point => point.Label()))
                     {
                         settings.CutsceneIconBarAnchor = cutsceneBarAnchor;
-                        plugin.RequestSave();
-                    }
-
-                    var cutsceneSelfAnchor = settings.CutsceneIconSelfAnchor;
-                    if (EnumCombo("Cutscene icon: anchor of the icon", ref cutsceneSelfAnchor, point => point.Label()))
-                    {
-                        settings.CutsceneIconSelfAnchor = cutsceneSelfAnchor;
                         plugin.RequestSave();
                     }
 
@@ -213,7 +213,7 @@ internal sealed class NamePlateEditor
         });
 
         if (kind != NamePlateRelation.Other)
-        Widgets.Card("##card_np_level", 6, () =>
+        Widgets.Card("##card_np_level", 7, () =>
         {
             Widgets.SectionLabel("Level");
 
@@ -224,12 +224,9 @@ internal sealed class NamePlateEditor
                 plugin.RequestSave();
             }
 
-            var levelColor = settings.LevelColor;
-            if (Widgets.ColorSetting("Level color", ref levelColor, original.LevelColor))
-            {
-                settings.LevelColor = levelColor;
+            if (HudBarEditor.SharedColor($"np_level_{kind}", "Level color", settings.CustomLevelColor, settings.LevelColor, false,
+                    on => settings.CustomLevelColor = on, c => settings.LevelColor = c, GlobalColors.DefaultLevelText))
                 plugin.RequestSave();
-            }
 
             if (Check("Hide the level when it is the same as mine", settings.HideSameLevel, out var hideSame))
                 settings.HideSameLevel = hideSame;
@@ -263,37 +260,28 @@ internal sealed class NamePlateEditor
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Progress bar"))
+        if (ImGui.BeginTabItem("Progress Bar"))
         {
         var progressBody = Widgets.TabBody("##np_body_progress");
 
         Widgets.Card("##card_np_progress_bar", 15, () =>
         {
-            Widgets.SectionLabel("Progress bar");
-
             if (Check("Show the progress bar", settings.ShowProgressBar, out var showProgressBar))
                 settings.ShowProgressBar = showProgressBar;
 
             var barAnchor = settings.ProgressBarBarAnchor;
-            if (EnumCombo("Progress bar anchor on the bar", ref barAnchor, point => point.Label()))
+            if (EnumCombo("Progress Bar position", ref barAnchor, point => point.Label()))
             {
                 settings.ProgressBarBarAnchor = barAnchor;
                 plugin.RequestSave();
             }
 
-            var selfAnchor = settings.ProgressBarSelfAnchor;
-            if (EnumCombo("Progress bar anchor of the progress bar", ref selfAnchor, point => point.Label()))
-            {
-                settings.ProgressBarSelfAnchor = selfAnchor;
-                plugin.RequestSave();
-            }
+            settings.ProgressBarWidthPx = Number("Progress Bar width (px, 0 = same as the HP bar)", settings.ProgressBarWidthPx, 0, 4000, 1, 10);
+            settings.ProgressBarHeightPx = Number("Progress Bar height (px)", settings.ProgressBarHeightPx, 1, 1000, 1, 10);
 
-            settings.ProgressBarWidthPx = Number("Progress bar width (px, 0 = same as the HP bar)", settings.ProgressBarWidthPx, 0, 4000, 1, 10);
-            settings.ProgressBarHeightPx = Number("Progress bar height (px)", settings.ProgressBarHeightPx, 1, 1000, 1, 10);
-
-            settings.ProgressBarOffsetX = Number("Progress bar offset X (px)", settings.ProgressBarOffsetX, -500, 500, 1, 5);
+            settings.ProgressBarOffsetX = Number("Progress Bar offset X (px)", settings.ProgressBarOffsetX, -500, 500, 1, 5);
             // Up is plus: the saved value counts downwards, so the sign is turned here.
-            settings.ProgressBarOffsetY = -Number("Progress bar offset Y (px)", -settings.ProgressBarOffsetY, -500, 500, 1, 5);
+            settings.ProgressBarOffsetY = -Number("Progress Bar offset Y (px)", -settings.ProgressBarOffsetY, -500, 500, 1, 5);
 
             ColorRow("Color when it can be interrupted", settings.ProgressBarColor, true, v => settings.ProgressBarColor = v, original.ProgressBarColor);
             ColorRow("Color when it cannot be interrupted", settings.ProgressBarUninterruptibleColor, true, v => settings.ProgressBarUninterruptibleColor = v, original.ProgressBarUninterruptibleColor);
@@ -305,7 +293,7 @@ internal sealed class NamePlateEditor
 
         Widgets.Card("##card_np_progress_bar_name", 12, () =>
         {
-            Widgets.SectionLabel("Progress bar: action name");
+            Widgets.SectionLabel("Progress Bar: action name");
 
             if (Check("Show the action name", settings.ProgressBarName.Enabled, out var showName))
                 settings.ProgressBarName.Enabled = showName;
@@ -316,7 +304,7 @@ internal sealed class NamePlateEditor
 
         Widgets.Card("##card_np_progress_bar_time", 12, () =>
         {
-            Widgets.SectionLabel("Progress bar: time left");
+            Widgets.SectionLabel("Progress Bar: time left");
 
             if (Check("Show the time left", settings.ProgressBarTime.Enabled, out var showTime))
                 settings.ProgressBarTime.Enabled = showTime;
@@ -336,14 +324,19 @@ internal sealed class NamePlateEditor
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Status icons"))
+        if (ImGui.BeginTabItem("Enhancements"))
         {
-        var statusBody = Widgets.TabBody("##np_body_status");
+            using (Widgets.TabBody("##np_body_enhancements"))
+                plugin.HudBarEditorPage.DrawStatusRowCard("##card_np_enhancements", "Enhancements", settings.Enhancements, true, flat: true, canOnlyMine: CanOnlyMine(kind, true));
 
-        plugin.HudBarEditorPage.DrawStatusRowCard("##card_np_enhancements", "Enhancements", settings.Enhancements, true);
-        plugin.HudBarEditorPage.DrawStatusRowCard("##card_np_enfeeblements", "Enfeeblements", settings.Enfeeblements, false);
+            ImGui.EndTabItem();
+        }
 
-            statusBody.Dispose();
+        if (ImGui.BeginTabItem("Enfeeblements"))
+        {
+            using (Widgets.TabBody("##np_body_enfeeblements"))
+                plugin.HudBarEditorPage.DrawStatusRowCard("##card_np_enfeeblements", "Enfeeblements", settings.Enfeeblements, false, flat: true, canOnlyMine: CanOnlyMine(kind, false));
+
             ImGui.EndTabItem();
         }
 

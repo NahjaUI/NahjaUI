@@ -71,10 +71,19 @@ internal sealed partial class JobGaugeModule
         "sacred_sight_3_stacks_left", "sacred_sight_3_stacks_right",
         "sacred_sight_1_stacks_left_gray", "sacred_sight_1_stacks_right_gray", "sacred_sight_2_stacks_left_gray", "sacred_sight_2_stacks_right_gray",
         "sacred_sight_3_stacks_left_gray", "sacred_sight_3_stacks_right_gray",
-        "free_cure", "free_cure_gray", "hawks_eye", "hawks_eye_gray", "barrage", "barrage_gray", "resonant_arrow", "resonant_arrow_gray", "blast_arrow_left", "blast_arrow_right", "blast_arrow_left_gray", "blast_arrow_right_gray", "radiant_encore_left", "radiant_encore_right", "radiant_encore_left_gray", "radiant_encore_right_gray",
+        "free_cure", "free_cure_gray", "divine_grace", "divine_grace_gray", "hawks_eye", "hawks_eye_gray", "barrage", "barrage_gray", "resonant_arrow", "resonant_arrow_gray", "blast_arrow_left", "blast_arrow_right", "blast_arrow_left_gray", "blast_arrow_right_gray", "radiant_encore_left", "radiant_encore_right", "radiant_encore_left_gray", "radiant_encore_right_gray",
         "verfire_left", "verfire_right", "verstone_left", "verstone_right",
         "verfire_left_gray", "verfire_right_gray", "verstone_left_gray", "verstone_right_gray",
-        "fan_dance_3_left", "fan_dance_3_right", "fan_dance_4"
+        "fan_dance_3_left", "fan_dance_3_right", "fan_dance_4", "last_dance", "last_dance_gray", "enhanced_harpe", "enhanced_harpe_gray", "plentiful_harvest", "plentiful_harvest_gray", "ideal_host", "ideal_host_gray", "perfectio_parata", "perfectio_parata_gray",
+        "goring_blade", "goring_blade_gray", "divine_might", "divine_might_gray",
+        "atonement_left", "atonement_right", "atonement_left_gray", "atonement_right_gray",
+        "supplication_left", "supplication_right", "supplication_left_gray", "supplication_right_gray",
+        "sepulchre_left", "sepulchre_right", "sepulchre_left_gray", "sepulchre_right_gray",
+        "confiteor_left", "confiteor_right", "confiteor_left_gray", "confiteor_right_gray",
+        "blade_of_faith_left", "blade_of_faith_right", "blade_of_faith_left_gray", "blade_of_faith_right_gray",
+        "blade_of_truth_left", "blade_of_truth_right", "blade_of_truth_left_gray", "blade_of_truth_right_gray",
+        "blade_of_valor_left", "blade_of_valor_right", "blade_of_valor_left_gray", "blade_of_valor_right_gray",
+        "blade_of_honor_left", "blade_of_honor_right", "blade_of_honor_left_gray", "blade_of_honor_right_gray"
     };
 
     // The width of the Primal Wrath arch over its height (the image is 960 x 360).
@@ -143,7 +152,7 @@ internal sealed partial class JobGaugeModule
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
             OffsetY = 120,
-            Width = 300,
+            Width = 390,
             Height = 180
         });
     }
@@ -347,7 +356,7 @@ internal sealed partial class JobGaugeModule
         DrawWrathAura(drawList, settings, state);
     }
 
-    // The pips of the combo: the steps used are full and the next one pulses. While Surging Tempest is low, the last pip takes the refresh color (the finisher renews it).
+    // The pips of the combo: the steps used are full and the rest stay as background (no pulse). While Surging Tempest is low, the last pip is filled with the refresh color (the finisher renews it).
     private void DrawCombo(ImDrawListPtr drawList, WarriorGaugeSettings settings, WarriorState state)
     {
         if (!settings.ShowCombo || !LayoutManager.IsShownNow(WarriorComboElement))
@@ -364,9 +373,8 @@ internal sealed partial class JobGaugeModule
         if (length > 0 && state.ComboDone == length - 1)
         {
             var low = settings.ComboRefreshSeconds > 0 && state.TempestSeconds < settings.ComboRefreshSeconds;
-            var color = low ? settings.ComboRefreshColor : settings.ComboColor;
-            var pulse = 0.35f + 0.65f * (0.5f + 0.5f * MathF.Sin((float)ImGui.GetTime() * 5f));
-            slots[length - 1] = new Vector4(color.X, color.Y, color.Z, color.W * pulse);
+            if (low)
+                slots[length - 1] = settings.ComboRefreshColor;
         }
 
         // Each pip is as wide as the bar allows: with two of them (the area combo) they are wider than with three.

@@ -210,6 +210,10 @@ internal static class TrackerPresets
 
             // Closed Position needs a dance partner: with nobody in the party there is nothing to warn about.
             tracker.Load.OnlyInParty = statusName == "Closed Position";
+
+            // Soulsow (Reaper) is thrown before the pull to have Harvest Moon ready: it takes five seconds, so in combat there is nothing to warn about.
+            if (statusName == "Soulsow")
+                tracker.Load.Combat = TrackerCombatMode.OutOfCombatOnly;
         }
 
         // An enhancement of yours to keep up (Surging Tempest): always shown, with its time; red and dimmed while it is missing.

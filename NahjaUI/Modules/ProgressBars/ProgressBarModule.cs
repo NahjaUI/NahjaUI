@@ -172,13 +172,52 @@ internal sealed class ProgressBarModule : IDisposable
             return;
         }
 
-        var scale = UiScale.Overlay;
         var (pos, size) = LayoutManager.GetRect(element.Layout);
+
+        // The target's and the focus's bars: the color of a cast that cannot be interrupted, no icon, no slidecast marker.
+        DrawView(settings, view, pos, size, isTarget, !isTarget, !isTarget);
+    }
+
+    /// <summary>
+    /// A bar of somebody else's cast over a rectangle given by the caller (the party list draws one for each member). With no cast it draws nothing,
+    /// unless a sample is asked for (the menu preview).
+    /// </summary>
+    internal void DrawMemberBar(ProgressBarSettings settings, CastSnapshot? cast, Vector2 pos, Vector2 size, bool sample)
+    {
+        if (!settings.Enabled)
+            return;
+
+        ProgressBarView view;
+
+        if (cast is not null && cast.TotalTime > 0f)
+        {
+            view = new ProgressBarView(
+                GameNames.CastName(cast.ActionType, cast.ActionId),
+                GameNames.CastIconId(cast.ActionType, cast.ActionId),
+                cast.CurrentTime,
+                cast.TotalTime,
+                cast.Interruptible);
+        }
+        else if (sample)
+        {
+            view = new ProgressBarView("Action name", GameNames.ActionIconId(3), 1.2f, 2.0f, true);
+        }
+        else
+        {
+            return;
+        }
+
+        DrawView(settings, view, pos, size, false, true, false);
+    }
+
+    private void DrawView(ProgressBarSettings settings, ProgressBarView view, Vector2 pos, Vector2 size, bool uninterruptibleColor, bool allowIcon, bool allowSlide)
+    {
+        var scale = UiScale.Overlay;
         var max = pos + size;
         var drawList = ImGui.GetBackgroundDrawList();
 
         var fraction = Math.Clamp(view.Current / view.Total, 0f, 1f);
-        var barColor = isTarget && !view.Interruptible ? settings.UninterruptibleColor : settings.BarColor;
+        var barColor = uninterruptibleColor && !view.Interruptible ? settings.UninterruptibleColor : settings.BarColor;
 
         // The corners are rounded like the rest of the interface (never more than half the height).
         var rounding = MathF.Min(MathF.Round(GlobalColors.Current.Rounding * scale), size.Y / 2f);
@@ -188,7 +227,7 @@ internal sealed class ProgressBarModule : IDisposable
 
         // The icon sits inside the bar, at its left, as a square as tall as the bar.
         var barLeft = pos.X;
-        var hasIcon = !isTarget && settings.ShowIcon && view.IconId != 0;
+        var hasIcon = allowIcon && settings.ShowIcon && view.IconId != 0;
 
         if (hasIcon)
         {
@@ -214,7 +253,7 @@ internal sealed class ProgressBarModule : IDisposable
 
         // Slidecast: the last part of the cast is tinted and a line shows where it starts.
         // From that point on you can move and the cast still goes through.
-        if (!isTarget && settings.ShowSlideCast)
+        if (allowSlide && settings.ShowSlideCast)
             DrawSlideCast(drawList, settings, view, barLeft, pos, max, thickness, rounding, shapeFlags);
 
         // Border, and a line between the icon and the bar.

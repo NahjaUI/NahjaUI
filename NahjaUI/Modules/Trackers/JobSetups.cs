@@ -49,7 +49,8 @@ internal static class JobSetups
         Move[]? Moves = null,
         string? Stance = null,
         bool Spellbook = false,
-        bool Hand = false);
+        bool Hand = false,
+        int BarGapPx = 0);
 
     // The Beastmaster came in patch 7.56: its id is read from the game's data (43 if it is not there).
     private static readonly uint BeastmasterId = GameNames.JobIdByAbbreviation("BST", 43);
@@ -64,11 +65,11 @@ internal static class JobSetups
     //   SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
     private static readonly Dictionary<string, Job> Jobs = new()
     {
-        ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
+        ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinElement, p.JobGaugeSystem.PaladinComboElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
         ["Warrior"] = new Job(21, "WAR", p => new[] { p.JobGaugeSystem.WarriorReleaseElement, p.JobGaugeSystem.WarriorTempestElement, p.JobGaugeSystem.WarriorElement, p.JobGaugeSystem.WarriorComboElement }, WarriorRotation, WarriorCooldowns, WarriorDefensives, Stance: "Defiance"),
         ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarksideElement, p.JobGaugeSystem.DarkBloodElement }, DarkKnightRotation, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
         ["Gunbreaker"] = new Job(37, "GNB", p => new[] { p.JobGaugeSystem.GunbreakerElement }, GunbreakerRotation, GunbreakerCooldowns, GunbreakerDefensives, Moves: new[] { new Move("Trajectory", true) }, Stance: "Royal Guard"),
-        ["White Mage"] = new Job(24, "WHM", p => new[] { p.JobGaugeSystem.BloodLilyElement, p.JobGaugeSystem.LilyElement }, WhiteMageRotation, WhiteMageCooldowns, WhiteMageDefensives, Moves: new[] { new Move("Aetherial Shift") }),
+        ["White Mage"] = new Job(24, "WHM", p => new[] { p.JobGaugeSystem.BloodLilyElement, p.JobGaugeSystem.LilyElement }.Concat(p.JobGaugeSystem.ElementsOf("WHM")).ToArray(), WhiteMageRotation, WhiteMageCooldowns, WhiteMageDefensives, Moves: new[] { new Move("Aetherial Shift") }),
         ["Scholar"] = new Job(28, "SCH", p => new[] { p.JobGaugeSystem.AetherflowElement, p.JobGaugeSystem.FaerieElement }, ScholarRotation, ScholarCooldowns, ScholarDefensives),
         ["Astrologian"] = new Job(33, "AST", p => new[] { p.JobGaugeSystem.CrownElement, p.JobGaugeSystem.CardsElement }, AstrologianRotation, AstrologianCooldowns, AstrologianDefensives),
         ["Sage"] = new Job(40, "SGE", p => new[] { p.JobGaugeSystem.AddersgallElement, p.JobGaugeSystem.AdderstingElement }, SageRotation, SageCooldowns, SageDefensives, Moves: new[] { new Move("Icarus") }),
@@ -76,7 +77,7 @@ internal static class JobSetups
         ["Dragoon"] = new Job(22, "DRG", p => BottomUp(p.JobGaugeSystem.ElementsOf("DRG")), DragoonRotation, DragoonCooldowns, NoAbilities, Moves: new[] { new Move("Winged Glide", true), new Move("Elusive Jump") }),
         ["Ninja"] = new Job(30, "NIN", p => BottomUp(p.JobGaugeSystem.ElementsOf("NIN")), NinjaRotation, NinjaCooldowns, NinjaDefensives, Moves: new[] { new Move("Shukuchi", true) }),
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
-        ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress"), new Move("Hell's Egress") }),
+        ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")).Append(p.JobGaugeSystem.ReaperComboElement).ToArray(), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress", Effect: "Threshold") }, Stance: "Soulsow", BarGapPx: 6),
         ["Viper"] = new Job(41, "VPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("VPR")), ViperRotation, ViperCooldowns, NoAbilities, Moves: new[] { new Move("Slither", true) }),
         ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 2, 0, 3), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Repelling Shot") }),
         ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
@@ -294,6 +295,11 @@ internal static class JobSetups
                 if (info.Id == GameNames.SprintId || NeverTracked.Contains(info.Name) || builder.TrackedActions.Contains(info.Id) || (group >= 0 && trackedGroups.Contains(group)))
                     continue;
 
+                // The preset may have made a tracker under this name for another button of the same ability (Inner Release is the button Berserk turns into, with its
+                // own recast group): one tracker is enough.
+                if (engine.MembersOf(cooldowns).Any(a => a.Definition.Name == info.Name && a.Definition.Load.JobIds.Any(jid => GameNames.JobMatches(job.Id, jid))))
+                    continue;
+
                 builder.Cd(cooldowns, info.Name, new[] { info.Name }, charges: Math.Max(info.MaxCharges, (int)ActionManager.GetMaxCharges(info.Id, 100)) > 1);
                 added.Add(info.Name);
 
@@ -337,6 +343,9 @@ internal static class JobSetups
 
             PlaceInOrder(engine, Find("General"));
         }
+
+        // Whatever happened to the groups (one deleted and made again goes to the end of the list), they end up in the standard order.
+        NormalizeSharedOrder(engine);
 
         // The trackers made again that were already there (same name, same row, same job) are dropped; the rest came back. Returns how many came back.
         int DropRestoredDuplicates()
@@ -484,8 +493,9 @@ internal static class JobSetups
     }
 
     // The standard column of every job, from the top, each piece hung from the one above (the user can still move any of them):
-    //   Rotation (fixed: the middle of the screen, 180 px up) / the parts of the job gauge (3 px under the Rotation row, 0 px between them) /
-    //   the MP bar, if the job shows it (0 px) / the progress bar (0 px) / CDs (3 px) / Defensive CDs (3 px) / Role Actions (3 px).
+    //   Rotation (fixed: the middle of the screen, 180 px up) / the parts of the job gauge (3 px under the Rotation row, 0 px between them, or the
+    //   job's own BarGapPx: the Reaper leaves 6) / the MP bar, if the job shows it (the same gap) / the progress bar (the same gap) / CDs (3 px) /
+    //   Defensive CDs (3 px) / Role Actions (3 px).
     // A job without gauge parts or MP bar hangs the next piece from the Rotation row (3 px). A job without defensives hangs the role row from the CDs.
     // The rows are shared by every job (one common place); what is different in a job (the progress bar and the MP bar hang from other bars) is saved for that job.
     // The pieces that depend on the gauge of the job (the gauge parts, the MP bar, the progress bar) are saved for the job ("Use a different position
@@ -539,7 +549,7 @@ internal static class JobSetups
         foreach (var part in job.Gauge(plugin))
         {
             var partAbove = above;
-            var partGap = aboveIsBar ? 0 : 3;
+            var partGap = aboveIsBar ? job.BarGapPx : 3;
             layouts.PlaceOnlyForJob(part, job.Id, layout =>
             {
                 Under(layout, partAbove, partGap);
@@ -554,7 +564,7 @@ internal static class JobSetups
         if (showsMp)
         {
             var mpAbove = above;
-            var mpGap = aboveIsBar ? 0 : 3;
+            var mpGap = aboveIsBar ? job.BarGapPx : 3;
             layouts.PlaceOnlyForJob(plugin.HudBarSystem.MpElement, job.Id, layout =>
             {
                 Under(layout, mpAbove, mpGap);
@@ -567,7 +577,7 @@ internal static class JobSetups
         }
 
         var castAbove = above;
-        var castGap = aboveIsBar ? 0 : 3;
+        var castGap = aboveIsBar ? job.BarGapPx : 3;
         var cast = plugin.ProgressBarSystem.PlayerElement;
         layouts.PlaceOnlyForJob(cast, job.Id, layout =>
         {
@@ -633,6 +643,53 @@ internal static class JobSetups
             return;
 
         engine.MoveTrackerIntoGroup(added, group, neighbour, true);
+    }
+
+    // The five groups every job shares in their standard order: Rotation, CDs, Defensive CDs, Role Actions and General last. They take the places in the list that
+    // those groups already had (what is between them, the user's own groups and loose trackers, does not move).
+    private static void NormalizeSharedOrder(TrackerEngine engine)
+    {
+        var order = engine.Plugin.Configuration.RootOrder;
+        var standard = new[] { TrackerEngine.SharedRotationId, TrackerEngine.SharedCdsId, TrackerEngine.SharedDefensiveId, TrackerEngine.SharedRoleId };
+
+        int Rank(TrackerGroupRuntime group)
+        {
+            var shared = Array.IndexOf(standard, group.Definition.Id);
+            if (shared >= 0)
+                return shared;
+
+            return group.Definition.Name == "General" ? standard.Length : -1;
+        }
+
+        var slots = new List<int>();
+        var groups = new List<(int Rank, string Key)>();
+        for (var i = 0; i < order.Count; i++)
+        {
+            if (!order[i].StartsWith("group:", StringComparison.Ordinal))
+                continue;
+
+            var group = engine.FindGroup(order[i]["group:".Length..]);
+            var rank = group is null ? -1 : Rank(group);
+            if (rank < 0)
+                continue;
+
+            slots.Add(i);
+            groups.Add((rank, order[i]));
+        }
+
+        var sorted = groups.OrderBy(entry => entry.Rank).Select(entry => entry.Key).ToList();
+        var changed = false;
+        for (var i = 0; i < slots.Count; i++)
+        {
+            if (order[slots[i]] != sorted[i])
+            {
+                order[slots[i]] = sorted[i];
+                changed = true;
+            }
+        }
+
+        if (changed)
+            engine.Plugin.RequestSave();
     }
 
     // Where a group goes in the list of trackers: a number that follows the order of the game's job list. -1 for groups that are not
@@ -762,13 +819,13 @@ internal static class JobSetups
 
     private static void MeleeRole(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // True North (the odd one, for the positionals), then the defensive ones, then the crowd control, each from the longest cooldown to the shortest.
-        b.Cd(row, "True North", new[] { "True North" }, new[] { "True North" }, charges: true);
-        b.Cd(row, "Arm's Length", new[] { "Arm's Length" }, new[] { "Arm's Length" });
-        b.Cd(row, "Second Wind", new[] { "Second Wind" });
-        b.Cd(row, "Feint", new[] { "Feint" });
-        b.Cd(row, "Bloodbath", new[] { "Bloodbath" }, new[] { "Bloodbath" });
-        b.Cd(row, "Leg Sweep", new[] { "Leg Sweep" });
+        // The order of the owner's setup (read from the right: Leg Sweep and Bloodbath are the ones used most). Only the cooldown, dimmed while it recharges: no glow and no effect.
+        b.Cd(row, "Arm's Length", new[] { "Arm's Length" }, glow: false);
+        b.Cd(row, "Feint", new[] { "Feint" }, glow: false);
+        b.Cd(row, "True North", new[] { "True North" }, charges: true, glow: false);
+        b.Cd(row, "Second Wind", new[] { "Second Wind" }, glow: false);
+        b.Cd(row, "Bloodbath", new[] { "Bloodbath" }, glow: false);
+        b.Cd(row, "Leg Sweep", new[] { "Leg Sweep" }, glow: false);
     }
 
     private static void PhysicalRangedRole(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -796,23 +853,23 @@ internal static class JobSetups
 
     private static void PaladinRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The order is the priority of The Balance guide: what must be pressed first goes on top.
-        // Blade of Honor right after Blade of Valor, the Confiteor chain and Goring Blade first in the burst (they do not break the combo),
-        // then the Atonement chain (Sepulchre, Supplication), Divine Might (Holy Spirit) and the Royal Authority combo.
+        // They are all made switched off: the Paladin auras and the combo pips of the gauge already show everything here. The order is the one of the
+        // switches of the Auras tab: Goring Blade, Divine Might, the Atonement combo, the Confiteor combo (Confiteor, then Blade of Honor) and, last, the
+        // Royal Authority combo that the pips show (Royal Authority, Riot Blade, Prominence).
         // Atonement (then Supplication, Sepulchre) and Confiteor (then Blade of Faith, Truth, Valor) are ONE button each that changes
         // into the next step: one tracker each, named after the button.
-        b.Step(row, "Blade of Honor");
-        b.Step(row, "Confiteor");
-        b.Step(row, "Goring Blade", withTime: true);
-        b.Step(row, "Atonement");
-        b.Enhancement(row, "Divine Might");
+        b.Step(row, "Goring Blade", withTime: true, enabled: false);
+        b.Enhancement(row, "Divine Might", enabled: false);
+        b.Step(row, "Atonement", enabled: false);
+        b.Step(row, "Confiteor", enabled: false);
+        b.Step(row, "Blade of Honor", enabled: false);
 
         // Rage of Halone is upgraded into Royal Authority by the game: one tracker, named after the newest.
-        b.Step(row, "Rage of Halone", "Royal Authority");
-        b.Step(row, "Riot Blade");
+        b.Step(row, "Rage of Halone", "Royal Authority", enabled: false);
+        b.Step(row, "Riot Blade", enabled: false);
 
         // The AoE combo (Total Eclipse, then Prominence): only the second step, after the single-target ones.
-        b.Step(row, "Prominence");
+        b.Step(row, "Prominence", enabled: false);
     }
 
     private static void PaladinCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -852,11 +909,11 @@ internal static class JobSetups
 
     private static void WarriorRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The priority of The Balance guide, highest first: Primal Wrath (do not drop it), Primal Rend and then Primal Ruination (20 s),
-        // the combo and, last, Surging Tempest (the upkeep: always shown, red while it is missing).
+        // In the order the Warrior learns them, like the tabs of the menu: Primal Rend (90), Primal Wrath (96) and Primal Ruination (100), then the combo
+        // (the last step first) and Surging Tempest (the upkeep: always shown, red while it is missing).
         // They are all made switched off: the Warrior gauge already shows everything here (the auras, the combo and Surging Tempest).
-        b.Enhancement(row, "Wrathful", enabled: false);
         b.Enhancement(row, "Primal Rend Ready", enabled: false);
+        b.Enhancement(row, "Wrathful", enabled: false);
         b.Enhancement(row, "Primal Ruination Ready", enabled: false);
 
         // The steps of a combo go in reverse: the last one first.
@@ -988,13 +1045,13 @@ internal static class JobSetups
 
     private static void WhiteMageRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Dia always up, then Sacred Sight (Glare IV, with its stacks), then what the other cooldowns give and runs out
-        // (Divine Grace lets Divine Caress follow Temperance). Sacred Sight and Freecure have an aura of their own (see the White Mage gauge),
-        // so their trackers are made switched off.
-        b.Enfeeblement(row, "Dia", "Aero II", "Aero");
-        b.Enhancement(row, "Sacred Sight", stacks: true, iconAbility: "Glare IV", enabled: false);
-        b.Enhancement(row, "Divine Grace");
+        // Everything here is covered by the gauge or by an aura, so the trackers are made switched off, in the order the job learns them (the order of the tabs of
+        // the Jobs page): Dia (Aero, level 4: the Dia bar of the gauge), Freecure (32), Divine Grace (80: the Temperance aura; Divine Caress follows it) and
+        // Sacred Sight (92: Glare IV, with its stacks).
+        b.Enfeeblement(row, false, "Dia", "Aero II", "Aero");
         b.Enhancement(row, "Freecure", enabled: false);
+        b.Enhancement(row, "Divine Grace", enabled: false);
+        b.Enhancement(row, "Sacred Sight", stacks: true, iconAbility: "Glare IV", enabled: false);
     }
 
     private static void WhiteMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -1250,36 +1307,39 @@ internal static class JobSetups
         b.Cd(row, "Tengentsu", new[] { "Third Eye", "Tengentsu" }, new[] { "Third Eye", "Tengentsu" });
     }
 
-    // ---- Reaper (Hell's Ingress and Hell's Egress are in "General")
+    // ---- Reaper (Hell's Ingress is in "General", with the Threshold window; its twin Hell's Egress shares the recast and is not tracked; Soulsow too: the warning is only out of combat)
 
     private static void ReaperRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Death's Design always up, then the Soul Reaver buttons, the positional enhancements, Perfectio, the Plentiful Harvest and the combo.
-        // Enshrouded is shown in the Enshroud tracker (CDs row).
+        // Death's Design is the only one that is on (the gauge has no bar for it): always shown, with its time, and red while it is missing on the target.
         b.Enfeeblement(row, "Death's Design");
-        b.Enhancement(row, "Soul Reaver", stacks: true);
-        b.Enhancement(row, "Executioner", stacks: true);
-        b.Enhancement(row, "Perfectio Parata");
-        b.Enhancement(row, "Immortal Sacrifice", stacks: true);
-        b.Enhancement(row, "Enhanced Gibbet");
-        b.Enhancement(row, "Enhanced Gallows");
 
-        foreach (var step in new[] { "Infernal Slice", "Nightmare Scythe" })
-            b.Step(row, step);
+        // The rest is switched off: Soul Reaver, Executioner and the Enhanced statuses are shown by the two pips of the combo, Enhanced Harpe by its aura, and the buttons
+        // of Plentiful Harvest and Perfectio change on the hotbar by themselves. They are in the order of the owner's setup.
+        b.Enhancement(row, "Soul Reaver", stacks: true, enabled: false);
+        b.Enhancement(row, "Immortal Sacrifice", stacks: true, enabled: false);
+        b.Enhancement(row, "Executioner", stacks: true, enabled: false);
+        b.Enhancement(row, "Perfectio Parata", enabled: false);
+        b.Enhancement(row, "Enhanced Gibbet", enabled: false);
+        b.Enhancement(row, "Enhanced Gallows", enabled: false);
+
+        // The steps of the combos are shown by the combo pips of the gauge, so they are made switched off.
+        foreach (var step in new[] { "Waxing Slice", "Infernal Slice", "Nightmare Scythe" })
+            b.Step(row, step, enabled: false);
     }
 
     private static void ReaperCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The ones tied to the Soul and Shroud gauges first (Soul Slice gives Soul, Gluttony and Enshroud spend them: no glow), then Arcane Circle.
-        b.Cd(row, "Soul Slice", new[] { "Soul Slice" }, charges: true);
+        // Read from the right: Soul Slice (the one used most) is the last. No glow and no effect: only the cooldown, dimmed while it recharges.
+        // Enshroud has no tracker: the Shroud bar says when there is enough gauge and the Death Gauge shows the window (see NeverTracked).
+        b.Cd(row, "Arcane Circle", new[] { "Arcane Circle" }, glow: false);
         b.Cd(row, "Gluttony", new[] { "Gluttony" }, glow: false);
-        b.Cd(row, "Enshroud", new[] { "Enshroud" }, new[] { "Enshrouded" }, glow: false, effectStacks: true);
-        b.Cd(row, "Arcane Circle", new[] { "Arcane Circle" }, new[] { "Arcane Circle" });
+        b.Cd(row, "Soul Slice", new[] { "Soul Slice" }, charges: true, glow: false);
     }
 
     private static void ReaperDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        b.Cd(row, "Arcane Crest", new[] { "Arcane Crest" }, new[] { "Crest of Time Borrowed" });
+        b.Cd(row, "Arcane Crest", new[] { "Arcane Crest" }, glow: false);
     }
 
     // ---- Viper (Slither is in "General")
@@ -1397,7 +1457,8 @@ internal static class JobSetups
         b.Enhancement(row, "Dance of the Dawn Ready");
         b.Enhancement(row, "Flourishing Finish");
         b.Enhancement(row, "Flourishing Starfall");
-        b.Enhancement(row, "Last Dance Ready");
+        // Last Dance Ready has an aura of its own (see the Dancer gauge), so its tracker is made switched off.
+        b.Enhancement(row, "Last Dance Ready", enabled: false);
         b.Enhancement(row, "Finishing Move Ready");
         // Fourfold and Threefold Fan Dance have an aura of their own (see the Dancer gauge), so their trackers are made switched off.
         b.Enhancement(row, "Fourfold Fan Dance", enabled: false);
@@ -1445,7 +1506,7 @@ internal static class JobSetups
 
     // Abilities that are never installed as a tracker, not even by the safety net that adds every ability with a cooldown.
     // Orogeny shares its cooldown with Upheaval (only Upheaval is tracked), and Damnation and Bloodwhetting are only tracked as defensives.
-    private static readonly HashSet<string> NeverTracked = new(StringComparer.OrdinalIgnoreCase) { "Transpose", "Closed Position", "Orogeny", "Damnation", "Bloodwhetting", "Engagement" };
+    private static readonly HashSet<string> NeverTracked = new(StringComparer.OrdinalIgnoreCase) { "Transpose", "Closed Position", "Orogeny", "Damnation", "Bloodwhetting", "Engagement", "Enshroud" };
 
     private static void BlackMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {

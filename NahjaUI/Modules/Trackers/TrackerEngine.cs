@@ -1152,9 +1152,14 @@ internal sealed class TrackerEngine
             return TrackerState.Hidden;
 
         // Some trackers only make sense in a party (Closed Position needs someone to dance with): nobody else in the party, nothing to show.
-        // It does not matter who the others are (players, NPCs of a duty...); a chocobo companion is not a party member.
-        if (tracker.Load.OnlyInParty && !snapshot.Party.Any(member => member.EntityId != player.EntityId))
-            return TrackerState.Hidden;
+        // It does not matter who the others are (players, NPCs of a duty...); the chocobo companion counts too.
+        if (tracker.Load.Party != TrackerPartyMode.Always)
+        {
+            // Someone else in the party, or your chocobo companion out (Closed Position can be cast on it, so it counts).
+            var inParty = snapshot.Party.Any(member => member.EntityId != player.EntityId) || snapshot.Context.CompanionOut;
+            if (inParty != (tracker.Load.Party == TrackerPartyMode.InPartyOnly))
+                return TrackerState.Hidden;
+        }
 
         // The triggers are tried in order; the first one that matches decides. None matching hides the tracker.
         foreach (var rule in tracker.Rules)
@@ -1389,6 +1394,9 @@ internal sealed class TrackerEngine
             return false;
 
         if (load.Where == TrackerPvpMode.PveOnly && context.InPvP)
+            return false;
+
+        if ((load.Combat == TrackerCombatMode.InCombatOnly && !context.InCombat) || (load.Combat == TrackerCombatMode.OutOfCombatOnly && context.InCombat))
             return false;
 
         return !(load.Where == TrackerPvpMode.PvpOnly && !context.InPvP);

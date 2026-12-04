@@ -167,11 +167,11 @@
     },
     "gauge.whm.lily": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "gauge.whm.bloodlily",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 210.0,
+      "OffsetY": 0.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -181,11 +181,11 @@
     },
     "gauge.whm.bloodlily": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "tracker-group.shared-rotation",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 217.0,
+      "OffsetY": 3.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -293,11 +293,25 @@
     },
     "gauge.pld.oath": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "tracker-group.shared-rotation",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 210.0,
+      "OffsetY": 3.0,
+      "Width": 240,
+      "Height": 6,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.pld.combo": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": "gauge.pld.oath",
+      "ScreenAnchor": 7,
+      "SelfAnchor": 1,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -466,7 +480,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 300,
+      "Width": 390,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -769,11 +783,11 @@
     },
     "gauge.rpr.soul": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "gauge.rpr.shroud",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 210.0,
+      "OffsetY": 6.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -783,11 +797,11 @@
     },
     "gauge.rpr.shroud": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "tracker-group.shared-rotation",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 217.0,
+      "OffsetY": 3.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -2566,7 +2580,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 300,
+      "Width": 390,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -2958,7 +2972,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 300,
+      "Width": 390,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -2972,7 +2986,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 360,
+      "Width": 480,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -3148,20 +3162,6 @@
       "HasNoCondition": true
     },
     "tracker.b8a566bc115c4025a5737dc211efa29e": {
-      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
-      "SelfAnchor": 4,
-      "OffsetX": 0.0,
-      "OffsetY": 0.0,
-      "Width": 32,
-      "Height": 24,
-      "Locked": false,
-      "ShowInCombat": 0,
-      "ShowWithWeapon": 0,
-      "HasNoCondition": true
-    },
-    "tracker.f7a0fe493e2643288aeabc6b564b8eab": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
       "AttachTo": null,
       "ScreenAnchor": 4,
@@ -5023,35 +5023,7 @@
       "ShowWithWeapon": 0,
       "HasNoCondition": true
     },
-    "tracker.f94e63dbd9df4f14a7a41b19c2af66bc": {
-      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
-      "SelfAnchor": 4,
-      "OffsetX": 0.0,
-      "OffsetY": 0.0,
-      "Width": 32,
-      "Height": 24,
-      "Locked": false,
-      "ShowInCombat": 0,
-      "ShowWithWeapon": 0,
-      "HasNoCondition": true
-    },
     "tracker.64bd71b6e2304214b8abead7295ab6c6": {
-      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
-      "SelfAnchor": 4,
-      "OffsetX": 0.0,
-      "OffsetY": 0.0,
-      "Width": 32,
-      "Height": 24,
-      "Locked": false,
-      "ShowInCombat": 0,
-      "ShowWithWeapon": 0,
-      "HasNoCondition": true
-    },
-    "tracker.4c5aa8e2034d42c18919251093ff32db": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
       "AttachTo": null,
       "ScreenAnchor": 4,
@@ -5450,7 +5422,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 300,
+      "Width": 390,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -5464,7 +5436,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 300,
+      "Width": 390,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -5472,6 +5444,34 @@
       "HasNoCondition": true
     },
     "gauge.whm.freecure": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": -60.0,
+      "Width": 150,
+      "Height": 90,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.whm.dia": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": "gauge.whm.lily",
+      "ScreenAnchor": 7,
+      "SelfAnchor": 1,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
+      "Width": 240,
+      "Height": 6,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.whm.divinegrace": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
       "AttachTo": null,
       "ScreenAnchor": 4,
@@ -5499,6 +5499,62 @@
       "ShowWithWeapon": 0,
       "HasNoCondition": true
     },
+    "gauge.pld.goringblade": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
+      "Width": 150,
+      "Height": 90,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.pld.divinemight": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": -60.0,
+      "Width": 150,
+      "Height": 90,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.pld.atonement": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 120.0,
+      "Width": 390,
+      "Height": 180,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.pld.confiteor": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 120.0,
+      "Width": 480,
+      "Height": 180,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
     "gauge.brd.pitchperfect": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
       "AttachTo": null,
@@ -5520,7 +5576,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 300,
+      "Width": 390,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -5534,7 +5590,7 @@
       "SelfAnchor": 4,
       "OffsetX": 0.0,
       "OffsetY": 120.0,
-      "Width": 360,
+      "Width": 480,
       "Height": 180,
       "Locked": false,
       "ShowInCombat": 0,
@@ -5564,6 +5620,76 @@
       "OffsetY": 0.0,
       "Width": 240,
       "Height": 6,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.dnc.lastdance": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": -60.0,
+      "Width": 150,
+      "Height": 90,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "tracker.73ccfa3a5873421eab489a17b5312af2": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
+      "Width": 32,
+      "Height": 24,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "tracker.fd83adaf5f68422396c1cd93190ba710": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
+      "Width": 32,
+      "Height": 24,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.rpr.combo": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": "gauge.rpr.soul",
+      "ScreenAnchor": 7,
+      "SelfAnchor": 1,
+      "OffsetX": 0.0,
+      "OffsetY": 6.0,
+      "Width": 240,
+      "Height": 6,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.rpr.enhancedharpe": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
+      "Width": 150,
+      "Height": 90,
       "Locked": false,
       "ShowInCombat": 0,
       "ShowWithWeapon": 0,
@@ -5856,11 +5982,11 @@
       },
       "24": {
         "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-        "AttachTo": null,
-        "ScreenAnchor": 4,
+        "AttachTo": "hudbar.player.mp",
+        "ScreenAnchor": 7,
         "SelfAnchor": 1,
         "OffsetX": 0.0,
-        "OffsetY": 238.0,
+        "OffsetY": 0.0,
         "Width": 240,
         "Height": 18,
         "Locked": false,
@@ -5926,11 +6052,11 @@
       },
       "19": {
         "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-        "AttachTo": null,
-        "ScreenAnchor": 4,
+        "AttachTo": "gauge.pld.combo",
+        "ScreenAnchor": 7,
         "SelfAnchor": 1,
         "OffsetX": 0.0,
-        "OffsetY": 224.0,
+        "OffsetY": 0.0,
         "Width": 240,
         "Height": 18,
         "Locked": false,
@@ -6052,11 +6178,11 @@
       },
       "39": {
         "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-        "AttachTo": null,
-        "ScreenAnchor": 4,
+        "AttachTo": "gauge.rpr.combo",
+        "ScreenAnchor": 7,
         "SelfAnchor": 1,
         "OffsetX": 0.0,
-        "OffsetY": 224.0,
+        "OffsetY": 6.0,
         "Width": 240,
         "Height": 18,
         "Locked": false,
@@ -8357,6 +8483,142 @@
         "ShowWithWeapon": 0,
         "HasNoCondition": true
       }
+    },
+    "gauge.pld.oath": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "19": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "tracker-group.shared-rotation",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 3.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.pld.combo": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "19": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.pld.oath",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 0.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.whm.bloodlily": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "24": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "tracker-group.shared-rotation",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 3.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.whm.lily": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "24": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.whm.bloodlily",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 0.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.whm.dia": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "24": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.whm.lily",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 0.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.rpr.shroud": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "39": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "tracker-group.shared-rotation",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 3.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.rpr.soul": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "39": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.rpr.shroud",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 6.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.rpr.combo": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "39": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.rpr.soul",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 6.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
     }
   },
   "Trackers": [
@@ -9196,6 +9458,48 @@
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 0,
+          "Unit": 0,
+          "StatusId": 2595,
+          "ActionId": 24403,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
+              "OffsetY": 0,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": false,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        },
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
@@ -9261,64 +9565,25 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "f7a0fe493e2643288aeabc6b564b8eab",
-      "Name": "Hell's Egress",
+      "Id": "73ccfa3a5873421eab489a17b5312af2",
+      "Name": "Soulsow",
       "Enabled": true,
       "GroupId": "299ac2bd66354e289bb9c1022511d986",
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 3,
+          "Kind": 1,
           "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24402,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": true,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 4,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24402,
+          "StatusId": 2594,
+          "ActionId": 0,
           "OnlyMine": false,
           "Texts": [],
           "Icon": 0,
@@ -9326,8 +9591,8 @@
           "IconActionId": 0,
           "Glow": false,
           "Pulse": false,
-          "Red": false,
-          "Dim": false,
+          "Red": true,
+          "Dim": true,
           "Desaturate": false,
           "MaxRemaining": 0.0,
           "Sweep": false
@@ -9338,7 +9603,10 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 2
       }
     },
     {
@@ -12146,75 +12414,9 @@
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "99448b9783b44cd4867f1a22e64b0b34",
-      "Name": "Blade of Honor",
-      "Enabled": true,
-      "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 36922,
-          "OnlyMine": false,
-          "Texts": [],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          19
-        ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "80b5c76413934fc29065e089cc682952",
-      "Name": "Confiteor",
-      "Enabled": true,
-      "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 16459,
-          "OnlyMine": false,
-          "Texts": [],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          19
-        ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "2c3ccedcda034b368e4543c76ff805e1",
       "Name": "Goring Blade",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
       "Rules": [
         {
@@ -12268,42 +12470,9 @@
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "560e9fd3eda84cba8d7ff9cb0f68fca6",
-      "Name": "Atonement",
-      "Enabled": true,
-      "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 16460,
-          "OnlyMine": false,
-          "Texts": [],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          19
-        ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "4a8d8743b9394d2c921710fcbe4ecf11",
       "Name": "Divine Might",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
       "Rules": [
         {
@@ -12357,9 +12526,108 @@
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "560e9fd3eda84cba8d7ff9cb0f68fca6",
+      "Name": "Atonement",
+      "Enabled": false,
+      "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 2,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 16460,
+          "OnlyMine": false,
+          "Texts": [],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": true,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          19
+        ],
+        "Where": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "80b5c76413934fc29065e089cc682952",
+      "Name": "Confiteor",
+      "Enabled": false,
+      "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 2,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 16459,
+          "OnlyMine": false,
+          "Texts": [],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": true,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          19
+        ],
+        "Where": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "99448b9783b44cd4867f1a22e64b0b34",
+      "Name": "Blade of Honor",
+      "Enabled": false,
+      "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 2,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 36922,
+          "OnlyMine": false,
+          "Texts": [],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": true,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          19
+        ],
+        "Where": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "96974a5c567d4d1ca62bf6cdaa170842",
       "Name": "Royal Authority",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
       "Rules": [
         {
@@ -12425,7 +12693,7 @@
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "f1e6609386ed46e1918810a2103e27db",
       "Name": "Prominence",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "3045ad7ed00942e1bea171b34ce0d50f",
       "Rules": [
         {
@@ -14709,8 +14977,8 @@
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "681abe0ec9ee42e5910af274962488cb",
-      "Name": "Wrathful",
+      "Id": "2726274ee6fb4189ad27c35e59c0216b",
+      "Name": "Primal Rend Ready",
       "Enabled": false,
       "GroupId": "951815f1d74e4b448e594f32481edb1c",
       "Rules": [
@@ -14718,7 +14986,7 @@
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 0,
           "Unit": 0,
-          "StatusId": 3901,
+          "StatusId": 2624,
           "ActionId": 0,
           "OnlyMine": false,
           "Texts": [
@@ -14765,8 +15033,8 @@
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "2726274ee6fb4189ad27c35e59c0216b",
-      "Name": "Primal Rend Ready",
+      "Id": "681abe0ec9ee42e5910af274962488cb",
+      "Name": "Wrathful",
       "Enabled": false,
       "GroupId": "951815f1d74e4b448e594f32481edb1c",
       "Rules": [
@@ -14774,7 +15042,7 @@
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 0,
           "Unit": 0,
-          "StatusId": 2624,
+          "StatusId": 3901,
           "ActionId": 0,
           "OnlyMine": false,
           "Texts": [
@@ -17794,261 +18062,6 @@
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "0d883bea2ab046809a9f54d8232c12dd",
-      "Name": "True North",
-      "Enabled": true,
-      "GroupId": "854079940ffa4089940907d1b341e3e8",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 1250,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": true,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7546,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": -3,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 3,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7546,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": -3,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": true,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 4,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7546,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": -3,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          20,
-          22,
-          30,
-          34,
-          39,
-          41
-        ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "1046a8667831437bae134a5559460c7c",
       "Name": "Arm's Length",
       "Enabled": true,
@@ -18056,90 +18069,6 @@
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 1209,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": true,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7548,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
@@ -18233,154 +18162,10 @@
           39,
           41
         ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "713e50776d574b63bceb13f93ba8b6c4",
-      "Name": "Second Wind",
-      "Enabled": true,
-      "GroupId": "854079940ffa4089940907d1b341e3e8",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7541,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 3,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7541,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": true,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 4,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7541,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          20,
-          22,
-          30,
-          34,
-          39,
-          41
-        ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
@@ -18392,48 +18177,6 @@
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7549,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
@@ -18527,7 +18270,270 @@
           39,
           41
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "0d883bea2ab046809a9f54d8232c12dd",
+      "Name": "True North",
+      "Enabled": true,
+      "GroupId": "854079940ffa4089940907d1b341e3e8",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 3,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 7546,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
+              "OffsetY": 0,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            },
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 1,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 9,
+              "Anchor": 8,
+              "OffsetX": 0,
+              "OffsetY": -3,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": false,
+          "Pulse": false,
+          "Red": false,
+          "Dim": true,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        },
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 4,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 7546,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
+              "OffsetY": 0,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            },
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 1,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 9,
+              "Anchor": 8,
+              "OffsetX": 0,
+              "OffsetY": -3,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": false,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          20,
+          22,
+          30,
+          34,
+          39,
+          41
+        ],
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "713e50776d574b63bceb13f93ba8b6c4",
+      "Name": "Second Wind",
+      "Enabled": true,
+      "GroupId": "854079940ffa4089940907d1b341e3e8",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 3,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 7541,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
+              "OffsetY": 0,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": false,
+          "Pulse": false,
+          "Red": false,
+          "Dim": true,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        },
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 4,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 7541,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
+              "OffsetY": 0,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": false,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          20,
+          22,
+          30,
+          34,
+          39,
+          41
+        ],
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
@@ -18539,90 +18545,6 @@
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 84,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": true,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7542,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
@@ -18716,7 +18638,10 @@
           39,
           41
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
@@ -18728,48 +18653,6 @@
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 7863,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
@@ -18863,7 +18746,10 @@
           39,
           41
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
@@ -29746,7 +29632,7 @@
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "ba81744fae7d48d68a2cab8e2676de37",
       "Name": "Last Dance Ready",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "64d1397c2c1f4748840ffe0eef23c1bb",
       "Rules": [
         {
@@ -36630,8 +36516,9 @@
           "Pulse": false,
           "Red": false,
           "Dim": false,
-          "Sweep": false,
-          "MaxRemaining": 6.0
+          "Desaturate": false,
+          "MaxRemaining": 6.0,
+          "Sweep": false
         },
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
@@ -36671,9 +36558,9 @@
           "Pulse": false,
           "Red": false,
           "Dim": true,
-          "Sweep": false,
+          "Desaturate": true,
           "MaxRemaining": 0.0,
-          "Desaturate": true
+          "Sweep": false
         },
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
@@ -36690,6 +36577,8 @@
           "Pulse": false,
           "Red": true,
           "Dim": true,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -36698,14 +36587,17 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "530db84dd92143dd9a303a710a2fec9b",
       "Name": "Soul Reaver",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "a66eba30d1134d119b7a7816967d68da",
       "Rules": [
         {
@@ -36751,7 +36643,7 @@
               "Size": 9,
               "Anchor": 8,
               "OffsetX": 0,
-              "OffsetY": 0,
+              "OffsetY": -3,
               "Color": {
                 "$type": "System.Numerics.Vector4, System.Private.CoreLib",
                 "X": 1.0,
@@ -36765,9 +36657,11 @@
           "IconStatusId": 0,
           "IconActionId": 0,
           "Glow": true,
-          "Pulse": false,
+          "Pulse": true,
           "Red": false,
           "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -36776,148 +36670,17 @@
         "JobIds": [
           39
         ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "755cfd7735e44cdfa250cd4db5956278",
-      "Name": "Executioner",
-      "Enabled": true,
-      "GroupId": "a66eba30d1134d119b7a7816967d68da",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 3858,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          39
-        ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "076c1cd518c24fc5bd9c70d128671139",
-      "Name": "Perfectio Parata",
-      "Enabled": true,
-      "GroupId": "a66eba30d1134d119b7a7816967d68da",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 3860,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          39
-        ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "c91b785deff04105ae260521c0a93bec",
       "Name": "Immortal Sacrifice",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "a66eba30d1134d119b7a7816967d68da",
       "Rules": [
         {
@@ -36963,6 +36726,150 @@
               "Size": 9,
               "Anchor": 8,
               "OffsetX": 0,
+              "OffsetY": -3,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": true,
+          "Pulse": true,
+          "Red": false,
+          "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          39
+        ],
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "755cfd7735e44cdfa250cd4db5956278",
+      "Name": "Executioner",
+      "Enabled": false,
+      "GroupId": "a66eba30d1134d119b7a7816967d68da",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 0,
+          "Unit": 0,
+          "StatusId": 3858,
+          "ActionId": 0,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
+              "OffsetY": 0,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            },
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 1,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 9,
+              "Anchor": 8,
+              "OffsetX": 0,
+              "OffsetY": -3,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
+            }
+          ],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": true,
+          "Pulse": true,
+          "Red": false,
+          "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          39
+        ],
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "076c1cd518c24fc5bd9c70d128671139",
+      "Name": "Perfectio Parata",
+      "Enabled": false,
+      "GroupId": "a66eba30d1134d119b7a7816967d68da",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 0,
+          "Unit": 0,
+          "StatusId": 3860,
+          "ActionId": 0,
+          "OnlyMine": false,
+          "Texts": [
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 0,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 12,
+              "Anchor": 4,
+              "OffsetX": 0,
               "OffsetY": 0,
               "Color": {
                 "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -36977,9 +36884,11 @@
           "IconStatusId": 0,
           "IconActionId": 0,
           "Glow": true,
-          "Pulse": false,
+          "Pulse": true,
           "Red": false,
           "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -36988,14 +36897,17 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "1d2b8db0a0d244c5a19976290ef5b9ae",
       "Name": "Enhanced Gibbet",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "a66eba30d1134d119b7a7816967d68da",
       "Rules": [
         {
@@ -37033,9 +36945,11 @@
           "IconStatusId": 0,
           "IconActionId": 0,
           "Glow": true,
-          "Pulse": false,
+          "Pulse": true,
           "Red": false,
           "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -37044,14 +36958,17 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "5dc72da8376247559cd79d8569270ac3",
       "Name": "Enhanced Gallows",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "a66eba30d1134d119b7a7816967d68da",
       "Rules": [
         {
@@ -37089,9 +37006,11 @@
           "IconStatusId": 0,
           "IconActionId": 0,
           "Glow": true,
-          "Pulse": false,
+          "Pulse": true,
           "Red": false,
           "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -37100,14 +37019,55 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
+      }
+    },
+    {
+      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
+      "Id": "fd83adaf5f68422396c1cd93190ba710",
+      "Name": "Waxing Slice",
+      "Enabled": false,
+      "GroupId": "a66eba30d1134d119b7a7816967d68da",
+      "Rules": [
+        {
+          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
+          "Kind": 2,
+          "Unit": 0,
+          "StatusId": 0,
+          "ActionId": 24374,
+          "OnlyMine": false,
+          "Texts": [],
+          "Icon": 0,
+          "IconStatusId": 0,
+          "IconActionId": 0,
+          "Glow": true,
+          "Pulse": false,
+          "Red": false,
+          "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
+          "Sweep": false
+        }
+      ],
+      "Load": {
+        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
+        "JobIds": [
+          39
+        ],
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "443b67e255dd4f7a8e634e75051c9dd2",
       "Name": "Infernal Slice",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "a66eba30d1134d119b7a7816967d68da",
       "Rules": [
         {
@@ -37125,6 +37085,8 @@
           "Pulse": false,
           "Red": false,
           "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -37133,14 +37095,17 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
       "Id": "197d2bb57a4d47e9bebc258e5029e66a",
       "Name": "Nightmare Scythe",
-      "Enabled": true,
+      "Enabled": false,
       "GroupId": "a66eba30d1134d119b7a7816967d68da",
       "Rules": [
         {
@@ -37158,6 +37123,8 @@
           "Pulse": false,
           "Red": false,
           "Dim": false,
+          "Desaturate": false,
+          "MaxRemaining": 0.0,
           "Sweep": false
         }
       ],
@@ -37166,86 +37133,25 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "7c7028c1480048b3be40fcfd6e03901c",
-      "Name": "Soul Slice",
+      "Id": "64bd71b6e2304214b8abead7295ab6c6",
+      "Name": "Arcane Circle",
       "Enabled": true,
       "GroupId": "49161eb3639f4c7096310f967246533f",
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24380,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": -3,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
-          "ActionId": 24380,
+          "ActionId": 24405,
           "OnlyMine": false,
           "Texts": [
             {
@@ -37262,28 +37168,6 @@
               "Anchor": 4,
               "OffsetX": 0,
               "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": -3,
               "Color": {
                 "$type": "System.Numerics.Vector4, System.Private.CoreLib",
                 "X": 1.0,
@@ -37309,54 +37193,9 @@
           "Kind": 4,
           "Unit": 0,
           "StatusId": 0,
-          "ActionId": 24380,
+          "ActionId": 24405,
           "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            },
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 1,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 9,
-              "Anchor": 8,
-              "OffsetX": 0,
-              "OffsetY": -3,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
+          "Texts": [],
           "Icon": 0,
           "IconStatusId": 0,
           "IconActionId": 0,
@@ -37374,7 +37213,10 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
@@ -37451,22 +37293,25 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
       "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "f94e63dbd9df4f14a7a41b19c2af66bc",
-      "Name": "Enshroud",
+      "Id": "7c7028c1480048b3be40fcfd6e03901c",
+      "Name": "Soul Slice",
       "Enabled": true,
       "GroupId": "49161eb3639f4c7096310f967246533f",
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
+          "Kind": 3,
           "Unit": 0,
-          "StatusId": 2593,
-          "ActionId": 0,
+          "StatusId": 0,
+          "ActionId": 24380,
           "OnlyMine": false,
           "Texts": [
             {
@@ -37518,19 +37363,19 @@
           "IconStatusId": 0,
           "IconActionId": 0,
           "Glow": false,
-          "Pulse": true,
+          "Pulse": false,
           "Red": false,
-          "Dim": false,
+          "Dim": true,
           "Desaturate": false,
           "MaxRemaining": 0.0,
           "Sweep": false
         },
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 3,
+          "Kind": 4,
           "Unit": 0,
           "StatusId": 0,
-          "ActionId": 24394,
+          "ActionId": 24380,
           "OnlyMine": false,
           "Texts": [
             {
@@ -37554,27 +37399,30 @@
                 "Z": 1.0,
                 "W": 1.0
               }
+            },
+            {
+              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
+              "Sources": [
+                {
+                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
+                  "Source": 1,
+                  "StatusId": 0,
+                  "ActionId": 0
+                }
+              ],
+              "Size": 9,
+              "Anchor": 8,
+              "OffsetX": 0,
+              "OffsetY": -3,
+              "Color": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 1.0,
+                "Z": 1.0,
+                "W": 1.0
+              }
             }
           ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": true,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 4,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24394,
-          "OnlyMine": false,
-          "Texts": [],
           "Icon": 0,
           "IconStatusId": 0,
           "IconActionId": 0,
@@ -37592,287 +37440,10 @@
         "JobIds": [
           39
         ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "64bd71b6e2304214b8abead7295ab6c6",
-      "Name": "Arcane Circle",
-      "Enabled": true,
-      "GroupId": "49161eb3639f4c7096310f967246533f",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 2599,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": true,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24405,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 3,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24405,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": true,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 4,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24405,
-          "OnlyMine": false,
-          "Texts": [],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          39
-        ],
-        "Where": 0
-      }
-    },
-    {
-      "$type": "NahjaUI.Modules.Trackers.TrackerDefinition, NahjaUI",
-      "Id": "4c5aa8e2034d42c18919251093ff32db",
-      "Name": "Soul Scythe",
-      "Enabled": true,
-      "GroupId": "49161eb3639f4c7096310f967246533f",
-      "Rules": [
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24381,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 3,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24381,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": true,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 4,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24381,
-          "OnlyMine": false,
-          "Texts": [],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        }
-      ],
-      "Load": {
-        "$type": "NahjaUI.Modules.Trackers.TrackerLoadConditions, NahjaUI",
-        "JobIds": [
-          39
-        ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     },
     {
@@ -37884,90 +37455,6 @@
       "Rules": [
         {
           "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 0,
-          "Unit": 0,
-          "StatusId": 2596,
-          "ActionId": 0,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": false,
-          "Pulse": true,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
-          "Kind": 2,
-          "Unit": 0,
-          "StatusId": 0,
-          "ActionId": 24404,
-          "OnlyMine": false,
-          "Texts": [
-            {
-              "$type": "NahjaUI.Modules.Trackers.TrackerTextDefinition, NahjaUI",
-              "Sources": [
-                {
-                  "$type": "NahjaUI.Modules.Trackers.TrackerTextSource, NahjaUI",
-                  "Source": 0,
-                  "StatusId": 0,
-                  "ActionId": 0
-                }
-              ],
-              "Size": 12,
-              "Anchor": 4,
-              "OffsetX": 0,
-              "OffsetY": 0,
-              "Color": {
-                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-                "X": 1.0,
-                "Y": 1.0,
-                "Z": 1.0,
-                "W": 1.0
-              }
-            }
-          ],
-          "Icon": 0,
-          "IconStatusId": 0,
-          "IconActionId": 0,
-          "Glow": true,
-          "Pulse": false,
-          "Red": false,
-          "Dim": false,
-          "Desaturate": false,
-          "MaxRemaining": 0.0,
-          "Sweep": false
-        },
-        {
-          "$type": "NahjaUI.Modules.Trackers.TrackerRule, NahjaUI",
           "Kind": 3,
           "Unit": 0,
           "StatusId": 0,
@@ -38033,7 +37520,10 @@
         "JobIds": [
           39
         ],
-        "Where": 0
+        "Where": 0,
+        "Party": 0,
+        "OnlyInParty": false,
+        "Combat": 0
       }
     }
   ],
@@ -39447,7 +38937,6 @@
       "Enabled": true,
       "ShowBloodLilies": true,
       "ShowTimer": false,
-      "GlowWhenFull": true,
       "GapPx": 3,
       "Text": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -39493,13 +38982,6 @@
         "X": 0.0,
         "Y": 0.0,
         "Z": 0.0,
-        "W": 1.0
-      },
-      "GlowColor": {
-        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-        "X": 1.0,
-        "Y": 0.82,
-        "Z": 0.3,
         "W": 1.0
       }
     },
@@ -41116,9 +40598,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 0,
-        "IconAnchor": 6,
         "OffsetX": 0,
-        "OffsetY": -14,
+        "OffsetY": -38,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 0,
@@ -41136,7 +40617,7 @@
         "StackTextSize": 0,
         "StacksAnchor": 8,
         "StacksOffsetX": -2,
-        "StacksOffsetY": -1
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -41150,9 +40631,8 @@
         "OnlyMine": true,
         "AttachTo": 0,
         "BarAnchor": 6,
-        "IconAnchor": 0,
         "OffsetX": 0,
-        "OffsetY": 6,
+        "OffsetY": 30,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 0,
@@ -41170,7 +40650,7 @@
         "StackTextSize": 0,
         "StacksAnchor": 8,
         "StacksOffsetX": -2,
-        "StacksOffsetY": -1
+        "StacksOffsetY": -3
       },
       "ShowFrame": true,
       "HpColorMode": 1,
@@ -45771,9 +45251,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 6,
-        "IconAnchor": 0,
         "OffsetX": 0,
-        "OffsetY": 9,
+        "OffsetY": 33,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 1,
@@ -45791,7 +45270,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -45811,9 +45290,8 @@
         "OnlyMine": false,
         "AttachTo": 1,
         "BarAnchor": 6,
-        "IconAnchor": 0,
         "OffsetX": 0,
-        "OffsetY": 6,
+        "OffsetY": 30,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 1,
@@ -45831,7 +45309,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ShowFrame": true,
       "HpColorMode": 0,
@@ -50610,9 +50088,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 0,
-        "IconAnchor": 6,
         "OffsetX": 0,
-        "OffsetY": -14,
+        "OffsetY": -38,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 0,
@@ -50630,7 +50107,7 @@
         "StackTextSize": 0,
         "StacksAnchor": 8,
         "StacksOffsetX": -2,
-        "StacksOffsetY": -1
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -50644,9 +50121,8 @@
         "OnlyMine": true,
         "AttachTo": 0,
         "BarAnchor": 6,
-        "IconAnchor": 0,
         "OffsetX": 0,
-        "OffsetY": 6,
+        "OffsetY": 30,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 0,
@@ -50664,7 +50140,7 @@
         "StackTextSize": 0,
         "StacksAnchor": 8,
         "StacksOffsetX": -2,
-        "StacksOffsetY": -1
+        "StacksOffsetY": -3
       },
       "ShowFrame": false,
       "HpColorMode": 0,
@@ -55443,9 +54919,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 6,
-        "IconAnchor": 0,
         "OffsetX": 0,
-        "OffsetY": 9,
+        "OffsetY": 33,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 1,
@@ -55463,7 +54938,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -55483,9 +54958,8 @@
         "OnlyMine": false,
         "AttachTo": 1,
         "BarAnchor": 6,
-        "IconAnchor": 0,
         "OffsetX": 0,
-        "OffsetY": 6,
+        "OffsetY": 30,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 1,
@@ -55503,7 +54977,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ShowFrame": true,
       "HpColorMode": 0,
@@ -60284,9 +59758,8 @@
           "OnlyMine": false,
           "AttachTo": 0,
           "BarAnchor": 0,
-          "IconAnchor": 6,
           "OffsetX": 0,
-          "OffsetY": -14,
+          "OffsetY": -38,
           "IconWidth": 32,
           "IconHeight": 24,
           "Order": 0,
@@ -60304,7 +59777,7 @@
           "StackTextSize": 0,
           "StacksAnchor": 8,
           "StacksOffsetX": -2,
-          "StacksOffsetY": -1
+          "StacksOffsetY": -3
         },
         "Enfeeblements": {
           "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -60318,9 +59791,8 @@
           "OnlyMine": true,
           "AttachTo": 0,
           "BarAnchor": 6,
-          "IconAnchor": 0,
           "OffsetX": 0,
-          "OffsetY": 6,
+          "OffsetY": 30,
           "IconWidth": 32,
           "IconHeight": 24,
           "Order": 0,
@@ -60338,7 +59810,7 @@
           "StackTextSize": 0,
           "StacksAnchor": 8,
           "StacksOffsetX": -2,
-          "StacksOffsetY": -1
+          "StacksOffsetY": -3
         },
         "ShowFrame": true,
         "HpColorMode": 1,
@@ -65100,33 +64572,32 @@
           "AbbreviationDecimals": 0
         },
         "MpHeightPx": 6,
-        "MpGapPx": 2
+        "MpGapPx": 2,
+        "Icon": {
+          "Enabled": true,
+          "Style": 0,
+          "Placement": 2,
+          "Anchor": 3,
+          "OffsetX": 3,
+          "OffsetY": 0,
+          "SizePx": 18
+        }
       },
       "RowSpacingPx": 3,
       "MpMode": 2,
       "MpBarAnchor": 7,
-      "MpSelfAnchor": 1,
       "MpOffsetX": 0,
-      "MpOffsetY": 3,
+      "MpOffsetY": 9,
       "MpWidthPx": 0,
       "StartFromBottom": true,
-      "ShowJobIcon": true,
-      "JobIconStyle": 0,
-      "JobIconSizePx": 18,
-      "JobIconBarAnchor": 3,
-      "JobIconSelfAnchor": 3,
-      "JobIconOffsetX": 3,
-      "JobIconOffsetY": 0,
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 18,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 5,
       "CutsceneIconOffsetX": -3,
       "CutsceneIconOffsetY": 0,
       "ShowRaiseIcon": true,
       "RaiseIconSizePx": 18,
       "RaiseIconBarAnchor": 5,
-      "RaiseIconSelfAnchor": 5,
       "RaiseIconOffsetX": -3,
       "RaiseIconOffsetY": 0,
       "Enhancements": {
@@ -65152,8 +64623,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 3,
-        "IconAnchor": 5,
-        "OffsetX": -3,
+        "OffsetX": -35,
         "OffsetY": 0,
         "IconWidth": 32,
         "IconHeight": 24,
@@ -65172,7 +64642,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -65186,8 +64656,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 3,
+        "OffsetX": 35,
         "OffsetY": 0,
         "IconWidth": 32,
         "IconHeight": 24,
@@ -65206,8 +64675,90 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
-      }
+        "StacksOffsetY": -3
+      },
+      "ProgressBar": {
+        "$type": "NahjaUI.Modules.ProgressBars.ProgressBarSettings, NahjaUI",
+        "Enabled": false,
+        "ShowIcon": true,
+        "TimeMode": 0,
+        "Name": {
+          "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+          "Enabled": true,
+          "Anchor": 3,
+          "OffsetX": 6,
+          "OffsetY": 0,
+          "TextSize": 9,
+          "CustomColor": false,
+          "Color": {
+            "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+            "X": 1.0,
+            "Y": 1.0,
+            "Z": 1.0,
+            "W": 1.0
+          }
+        },
+        "Time": {
+          "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+          "Enabled": true,
+          "Anchor": 5,
+          "OffsetX": -6,
+          "OffsetY": 0,
+          "TextSize": 9,
+          "CustomColor": false,
+          "Color": {
+            "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+            "X": 1.0,
+            "Y": 1.0,
+            "Z": 1.0,
+            "W": 1.0
+          }
+        },
+        "BarColor": {
+          "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+          "X": 0.54509807,
+          "Y": 0.4862745,
+          "Z": 1.0,
+          "W": 1.0
+        },
+        "CustomBackground": false,
+        "BackgroundColor": {
+          "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+          "X": 0.05,
+          "Y": 0.06,
+          "Z": 0.1,
+          "W": 0.9
+        },
+        "CustomBorder": false,
+        "BorderColor": {
+          "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0,
+          "W": 1.0
+        },
+        "ShowSlideCast": true,
+        "SlideCastMs": 500,
+        "SlideCastColor": {
+          "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+          "X": 0.35686275,
+          "Y": 0.6156863,
+          "Z": 0.92156863,
+          "W": 1.0
+        },
+        "UninterruptibleColor": {
+          "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+          "X": 0.54509807,
+          "Y": 0.4862745,
+          "Z": 1.0,
+          "W": 1.0
+        }
+      },
+      "ProgressBarWidthPx": 0,
+      "ProgressBarHeightPx": 12,
+      "ProgressBarAnchor": 7,
+      "ProgressBarOffsetX": 0,
+      "ProgressBarOffsetY": 15
     },
     "Alliance": {
       "$type": "NahjaUI.Modules.AllianceList.AllianceListSettings, NahjaUI",
@@ -65218,7 +64769,6 @@
       "JobIconStyle": 0,
       "JobIconSizePx": 18,
       "JobIconBarAnchor": 3,
-      "JobIconSelfAnchor": 3,
       "JobIconOffsetX": 3,
       "JobIconOffsetY": 0,
       "DeadText": {
@@ -65237,10 +64787,8 @@
           "W": 1.0
         }
       },
-      "RaiseIconWidthPx": 24,
-      "RaiseIconHeightPx": 18,
+      "RaiseIconSizePx": 18,
       "RaiseIconBarAnchor": 5,
-      "RaiseIconSelfAnchor": 5,
       "RaiseIconOffsetX": -3,
       "RaiseIconOffsetY": 0
     },
@@ -65305,8 +64853,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 3,
-        "IconAnchor": 5,
-        "OffsetX": -8,
+        "OffsetX": -40,
         "OffsetY": 0,
         "IconWidth": 32,
         "IconHeight": 24,
@@ -65325,7 +64872,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       }
     },
     "Enfeeblements": {
@@ -65343,8 +64890,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 3,
-        "IconAnchor": 5,
-        "OffsetX": -8,
+        "OffsetX": -40,
         "OffsetY": 0,
         "IconWidth": 32,
         "IconHeight": 24,
@@ -65363,7 +64909,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       }
     }
   },
@@ -65623,8 +65169,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -65645,10 +65190,9 @@
       "ShowProgressBar": false,
       "ProgressBarHeightPx": 15,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 0,
+      "ProgressBarOffsetY": 15,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -65691,9 +65235,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -33,
         "IconWidth": 24,
         "IconHeight": 18,
         "Order": 0,
@@ -65711,7 +65254,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -65725,8 +65268,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 39,
         "OffsetY": 0,
         "IconWidth": 24,
         "IconHeight": 18,
@@ -65745,7 +65287,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -65816,8 +65358,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -65838,10 +65379,9 @@
       "ShowProgressBar": false,
       "ProgressBarHeightPx": 15,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 0,
+      "ProgressBarOffsetY": 15,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -65884,9 +65424,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -33,
         "IconWidth": 24,
         "IconHeight": 18,
         "Order": 0,
@@ -65904,7 +65443,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -65918,8 +65457,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 39,
         "OffsetY": 0,
         "IconWidth": 24,
         "IconHeight": 18,
@@ -65938,7 +65476,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -66009,8 +65547,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -66031,10 +65568,9 @@
       "ShowProgressBar": false,
       "ProgressBarHeightPx": 15,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 0,
+      "ProgressBarOffsetY": 15,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -66077,9 +65613,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -33,
         "IconWidth": 24,
         "IconHeight": 18,
         "Order": 0,
@@ -66097,7 +65632,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -66111,8 +65646,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 39,
         "OffsetY": 0,
         "IconWidth": 24,
         "IconHeight": 18,
@@ -66131,7 +65665,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -66202,8 +65736,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -66224,10 +65757,9 @@
       "ShowProgressBar": false,
       "ProgressBarHeightPx": 15,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 0,
+      "ProgressBarOffsetY": 15,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -66270,9 +65802,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -33,
         "IconWidth": 24,
         "IconHeight": 18,
         "Order": 0,
@@ -66290,7 +65821,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -66304,8 +65835,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 39,
         "OffsetY": 0,
         "IconWidth": 24,
         "IconHeight": 18,
@@ -66324,7 +65854,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -66395,8 +65925,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -66417,10 +65946,9 @@
       "ShowProgressBar": true,
       "ProgressBarHeightPx": 6,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 3,
+      "ProgressBarOffsetY": 9,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -66463,9 +65991,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -39,
         "IconWidth": 32,
         "IconHeight": 24,
         "Order": 1,
@@ -66483,7 +66010,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -66503,8 +66030,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 47,
         "OffsetY": 0,
         "IconWidth": 32,
         "IconHeight": 24,
@@ -66523,7 +66049,7 @@
         "StackTextSize": 9,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -66594,8 +66120,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -66616,10 +66141,9 @@
       "ShowProgressBar": false,
       "ProgressBarHeightPx": 15,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 0,
+      "ProgressBarOffsetY": 15,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -66662,9 +66186,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -33,
         "IconWidth": 24,
         "IconHeight": 18,
         "Order": 0,
@@ -66682,7 +66205,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -66696,8 +66219,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 39,
         "OffsetY": 0,
         "IconWidth": 24,
         "IconHeight": 18,
@@ -66716,7 +66238,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -66787,8 +66309,7 @@
       "ShowCutsceneIcon": true,
       "CutsceneIconSizePx": 24,
       "CutsceneIconBarAnchor": 5,
-      "CutsceneIconSelfAnchor": 3,
-      "CutsceneIconOffsetX": 3,
+      "CutsceneIconOffsetX": 27,
       "CutsceneIconOffsetY": 0,
       "NameColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
@@ -66809,10 +66330,9 @@
       "ShowProgressBar": false,
       "ProgressBarHeightPx": 15,
       "ProgressBarBarAnchor": 6,
-      "ProgressBarSelfAnchor": 0,
       "ProgressBarWidthPx": 0,
       "ProgressBarOffsetX": 0,
-      "ProgressBarOffsetY": 0,
+      "ProgressBarOffsetY": 15,
       "ProgressBarColor": {
         "$type": "System.Numerics.Vector4, System.Private.CoreLib",
         "X": 0.92,
@@ -66855,9 +66375,8 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 1,
-        "IconAnchor": 7,
         "OffsetX": 0,
-        "OffsetY": -15,
+        "OffsetY": -33,
         "IconWidth": 24,
         "IconHeight": 18,
         "Order": 0,
@@ -66875,7 +66394,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "Enfeeblements": {
         "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -66889,8 +66408,7 @@
         "OnlyMine": false,
         "AttachTo": 0,
         "BarAnchor": 5,
-        "IconAnchor": 3,
-        "OffsetX": 15,
+        "OffsetX": 39,
         "OffsetY": 0,
         "IconWidth": 24,
         "IconHeight": 18,
@@ -66909,7 +66427,7 @@
         "StackTextSize": 6,
         "StacksAnchor": 8,
         "StacksOffsetX": 0,
-        "StacksOffsetY": 0
+        "StacksOffsetY": -3
       },
       "ProgressBarName": {
         "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -67011,7 +66529,6 @@
     "StartFromBottom": true,
     "EnmityDotSizePx": 12,
     "EnmityDotAnchor": 3,
-    "EnmityDotSelfAnchor": 3,
     "EnmityDotOffsetX": -18,
     "EnmityDotOffsetY": 0,
     "OnMeColor": {
@@ -67030,10 +66547,9 @@
     },
     "ProgressBarHeightPx": 6,
     "ProgressBarBarAnchor": 6,
-    "ProgressBarSelfAnchor": 0,
     "ProgressBarWidthPx": 0,
     "ProgressBarOffsetX": 0,
-    "ProgressBarOffsetY": 3,
+    "ProgressBarOffsetY": 9,
     "ProgressBarColor": {
       "$type": "System.Numerics.Vector4, System.Private.CoreLib",
       "X": 0.92,
@@ -67076,8 +66592,7 @@
       "OnlyMine": false,
       "AttachTo": 0,
       "BarAnchor": 5,
-      "IconAnchor": 3,
-      "OffsetX": 6,
+      "OffsetX": 38,
       "OffsetY": 0,
       "IconWidth": 32,
       "IconHeight": 24,
@@ -67096,7 +66611,7 @@
       "StackTextSize": 9,
       "StacksAnchor": 8,
       "StacksOffsetX": 0,
-      "StacksOffsetY": 0
+      "StacksOffsetY": -3
     },
     "Enfeeblements": {
       "$type": "NahjaUI.Modules.PartyListBar.StatusRowSettings, NahjaUI",
@@ -67116,8 +66631,7 @@
       "OnlyMine": false,
       "AttachTo": 1,
       "BarAnchor": 5,
-      "IconAnchor": 3,
-      "OffsetX": 6,
+      "OffsetX": 38,
       "OffsetY": 0,
       "IconWidth": 32,
       "IconHeight": 24,
@@ -67136,7 +66650,7 @@
       "StackTextSize": 9,
       "StacksAnchor": 8,
       "StacksOffsetX": 0,
-      "StacksOffsetY": 0
+      "StacksOffsetY": -3
     },
     "ProgressBarName": {
       "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
@@ -67174,7 +66688,6 @@
   },
   "Tooltip": {
     "$type": "NahjaUI.Modules.Tooltip.TooltipSettings, NahjaUI",
-    "Enabled": true,
     "PlayerEnhancements": true,
     "PlayerEnfeeblements": true,
     "TargetEnhancements": true,

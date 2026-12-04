@@ -3,6 +3,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -10,6 +11,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 using NahjaUI.Core.Layout;
 using NahjaUI.Core.Ui;
 using NahjaUI.Game;
+using NahjaUI.Modules.PartyListBar;
 
 namespace NahjaUI.Modules.HudBars;
 
@@ -320,7 +322,7 @@ internal sealed class HudBarModule : IDisposable
         // The HP bar and the MP bar are two things: each one is on or off for the job you play. A box that is off
         // cannot be moved in unlock mode.
         var player = snapshot.IsLoggedIn ? snapshot.Player : null;
-        var hpOn = frames.Player.Enabled && (player is null || frames.Player.IsHpOn(GameNames.ProfileJobId(player.JobId)));
+        var hpOn = frames.Player.Enabled;
         var mpOn = frames.Player.Enabled && (player is null || frames.Player.IsMpOn(GameNames.ProfileJobId(player.JobId)));
 
         PlayerElement.IsHidden = player is not null && !hpOn;
@@ -572,7 +574,8 @@ internal sealed class HudBarModule : IDisposable
             hpText = UnitTextFormatter.FormatValue(settings, unit.Hp, unit.MaxHp);
 
         var hpArea = hpText is null ? null : MeasureText(hpText, settings.Hp, pos, size);
-        DrawText(drawList, name, settings.Name, pos, size, fitInBox: true, avoid: hpArea);
+        var nameRect = DrawText(drawList, name, settings.Name, pos, size, fitInBox: true, avoid: hpArea);
+        DrawNameParts(drawList, settings, unit, isPlayerFrame, pos, size, nameRect);
 
         if (hpText is not null)
             DrawText(drawList, hpText, settings.Hp, pos, size);
@@ -650,11 +653,14 @@ internal sealed class HudBarModule : IDisposable
 
         var isPlayer = isPlayerFrame || unit.IsPlayer;
 
-        if (!isPlayer && unit.IsHostile)
+        // The "hostile" flag of the game is not on everything you can attack (a training dummy does not carry it): the game itself is asked too.
+        if (!isPlayer && (unit.IsHostile || ReachCheck.IsEnemy(unit.EntityId)))
             return GlobalColors.Current.EnemyHp;
 
         if (isPlayer)
-            return JobRoles.Color(plugin.Configuration.HudBars, unit.JobId, GlobalColors.Current.FriendlyNpc);
+            return settings.RoleColor
+                ? JobRoles.Color(plugin.Configuration.HudBars, unit.JobId, GlobalColors.Current.FriendlyNpc)
+                : GlobalColors.Current.FrameHp;
 
         return GlobalColors.Current.FriendlyNpc;
     }
@@ -707,11 +713,11 @@ internal sealed class HudBarModule : IDisposable
     //  - it runs into the area <avoid> (another text), always; and
     //  - it goes out of the box at the left or the right, but only if it STARTS inside the box (its point of the bar, moved by the
     //    offsets, is inside the box). A text the user put outside the box on purpose is never cut for that.
-    internal void DrawText(ImDrawListPtr drawList, string text, FrameTextSettings settings, Vector2 boxPos, Vector2 boxSize, OverlayFont font = OverlayFont.NahjaDisplay,
+    internal (Vector2 Min, Vector2 Max)? DrawText(ImDrawListPtr drawList, string text, FrameTextSettings settings, Vector2 boxPos, Vector2 boxSize, OverlayFont font = OverlayFont.NahjaDisplay,
         bool fitInBox = false, (Vector2 Min, Vector2 Max)? avoid = null)
     {
         if (!settings.Enabled || string.IsNullOrEmpty(text))
-            return;
+            return null;
 
         var scale = UiScale.Overlay;
 
@@ -756,13 +762,96 @@ internal sealed class HudBarModule : IDisposable
 
                     // Not even the three dots fit: nothing is drawn.
                     if (cut == 0)
-                        return;
+                        return null;
 
                     cut--;
                 }
             }
 
             face.Draw(drawList, pos, text, ImGui.GetColorU32(settings.Color));
+            return (pos, pos + face.Measure(text));
+        }
+    }
+
+    // The job icon and the level of a frame. Next to the name (before or after it) they follow the name: the level is the part nearest to it and
+    // the icon goes beyond the level. Free, they have a place of their own over the bar. <nameRect> is the area the name really took (null when it is not drawn).
+    internal void DrawNameParts(ImDrawListPtr drawList, HudBarSettings settings, UnitSnapshot unit, bool isPlayerFrame, Vector2 pos, Vector2 size, (Vector2 Min, Vector2 Max)? nameRect)
+    {
+        var icon = settings.Icon;
+        var level = settings.Level;
+        var showIcon = icon.Enabled && (isPlayerFrame || unit.IsPlayer) && unit.JobId != 0;
+        var showLevel = level.Enabled && unit.Level > 0;
+        if (!showIcon && !showLevel)
+            return;
+
+        var scale = UiScale.Overlay;
+        var gap = MathF.Round(3f * scale);
+
+        // Without a name the parts hang from the point where it would have been.
+        var hasName = nameRect is not null;
+        var point = PlaceText(settings.Name, pos, size, Vector2.Zero, scale);
+        var rect = nameRect ?? (point, point);
+        var centreY = (rect.Min.Y + rect.Max.Y) / 2f;
+
+        var left = rect.Min.X;
+        var leftTaken = hasName;
+        var right = rect.Max.X;
+        var rightTaken = hasName;
+
+        if (showLevel)
+        {
+            var levelText = level.Prefix ? $"Lv {unit.Level}" : unit.Level.ToString();
+            if (level.Placement == NamePartPlacement.Free)
+            {
+                DrawText(drawList, levelText, level.Text, pos, size);
+            }
+            else
+            {
+                using var face = plugin.Fonts.PushCap(OverlayFont.NahjaDisplay, level.Text.TextSize);
+                var textSize = face.Measure(levelText);
+                float x;
+                if (level.Placement == NamePartPlacement.BeforeName)
+                {
+                    x = left - (leftTaken ? gap : 0f) - textSize.X;
+                    left = x;
+                    leftTaken = true;
+                }
+                else
+                {
+                    x = right + (rightTaken ? gap : 0f);
+                    right = x + textSize.X;
+                    rightTaken = true;
+                }
+
+                face.Draw(drawList, new Vector2(MathF.Round(x), MathF.Round(centreY - textSize.Y * 0.5f)), levelText, ImGui.GetColorU32(level.Text.Color));
+            }
+        }
+
+        if (showIcon)
+        {
+            var side = MathF.Max(MathF.Round(icon.SizePx * scale), 4f);
+            Vector2 min;
+            if (icon.Placement == NamePartPlacement.Free)
+            {
+                var fraction = icon.Anchor.Fraction();
+                var attach = pos + size * fraction + new Vector2(icon.OffsetX, icon.OffsetY) * scale;
+                min = attach - new Vector2(side, side) * fraction;
+            }
+            else if (icon.Placement == NamePartPlacement.BeforeName)
+            {
+                min = new Vector2(left - (leftTaken ? gap : 0f) - side, centreY - side / 2f);
+            }
+            else
+            {
+                min = new Vector2(right + (rightTaken ? gap : 0f), centreY - side / 2f);
+            }
+
+            min = new Vector2(MathF.Round(min.X), MathF.Round(min.Y));
+
+            // The game's own job icons: 62000 + job id (plain) or 62100 + job id (light).
+            var iconId = (icon.Style == PartyJobIconStyle.Light ? 62100u : 62000u) + unit.JobId;
+            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
+            drawList.AddImage(texture.Handle, min, min + new Vector2(side, side), Vector2.Zero, Vector2.One, 0xFFFFFFFFu);
         }
     }
 }

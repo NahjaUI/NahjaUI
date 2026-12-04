@@ -40,7 +40,7 @@ internal sealed partial class JobGaugeModule
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
             OffsetY = 120,
-            Width = 300,
+            Width = 390,
             Height = 180
         });
     }

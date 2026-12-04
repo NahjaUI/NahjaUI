@@ -92,9 +92,68 @@ public class FrameTextSettings
 
     public Vector4 Color
     {
-        get => CustomColor ? color : GlobalColors.Current.Text;
+        get => CustomColor ? color : DefaultColor;
         set => color = value;
     }
+
+    /// <summary>The colour used while "Custom color" is off: the text colour of Appearance (a text of another kind can use another shared colour).</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    protected virtual Vector4 DefaultColor => GlobalColors.Current.Text;
+}
+
+/// <summary>The text of a level: its colour, while it is not custom, is the level colour of Appearance (the same one the nameplates use).</summary>
+[Serializable]
+public class LevelTextSettings : FrameTextSettings
+{
+    [Newtonsoft.Json.JsonIgnore]
+    protected override Vector4 DefaultColor => GlobalColors.Current.LevelText;
+}
+
+/// <summary>Where a small part of the name line (the job icon, the level) goes: next to the name, following it, or free over the bar.</summary>
+public enum NamePartPlacement
+{
+    BeforeName,
+    AfterName,
+    Free
+}
+
+/// <summary>The job icon of a frame (the game's own icons, nothing is copied into the plugin). Off until switched on.</summary>
+[Serializable]
+public class FrameJobIconSettings
+{
+    public bool Enabled { get; set; }
+
+    public PartyJobIconStyle Style { get; set; } = PartyJobIconStyle.Plain;
+
+    public NamePartPlacement Placement { get; set; } = NamePartPlacement.BeforeName;
+
+    /// <summary>Only used when the placement is Free: the point of the bar the same point of the icon goes on.</summary>
+    public AnchorPoint Anchor { get; set; } = AnchorPoint.Left;
+
+    public int OffsetX { get; set; }
+
+    /// <summary>Saved downwards, like the offsets of the texts.</summary>
+    public int OffsetY { get; set; }
+
+    public int SizePx { get; set; } = 18;
+}
+
+/// <summary>The level of a frame, written as a text. Off until switched on.</summary>
+[Serializable]
+public class FrameLevelSettings
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>"Lv 100" instead of "100".</summary>
+    public bool Prefix { get; set; }
+
+    public NamePartPlacement Placement { get; set; } = NamePartPlacement.BeforeName;
+
+    /// <summary>
+    /// Size and colour always; position and offsets only when the placement is Free (Enabled is not used here). The colour is the level colour of
+    /// Appearance (gold) until a custom one is chosen.
+    /// </summary>
+    public LevelTextSettings Text { get; set; } = new() { Anchor = AnchorPoint.Left, TextSize = 9 };
 }
 
 /// <summary>What the number texts of a bar (HP, MP) need to know to turn a value into text.</summary>
@@ -211,6 +270,18 @@ public class HudBarSettings : IValueTextFormat
     /// <summary>Fixed colour for the HP, or the colour of the job.</summary>
     public HpColorMode HpColorMode { get; set; } = HpColorMode.Fixed;
 
+    /// <summary>
+    /// A player's bar is painted with the colour of his role (Appearance). Off: the default colour for frames (Appearance, the light blue of the game).
+    /// Enemies and NPCs always keep their own colours.
+    /// </summary>
+    public bool RoleColor { get; set; } = true;
+
+    /// <summary>The job icon, as a part of the name line or free over the bar.</summary>
+    public FrameJobIconSettings Icon { get; set; } = new();
+
+    /// <summary>The level, as a part of the name line or free over the bar.</summary>
+    public FrameLevelSettings Level { get; set; } = new();
+
     // ---- colors: all of them come from Appearance (the same for every bar). They are not saved here.
     [Newtonsoft.Json.JsonIgnore]
     public Vector4 BackgroundColor => GlobalColors.Current.Background;
@@ -264,7 +335,7 @@ public class HudBarSettings : IValueTextFormat
 
     // ---- HP bar and MP bar of the player: two separate things, each one on or off for every job
 
-    /// <summary>The jobs (class job ids) with NO HP bar. Empty by default: every job, new ones included, has it.</summary>
+    /// <summary>OBSOLETE: the HP bar is no longer chosen by job (the Enabled box of the frame is enough). The list is kept so old files load; nothing reads it.</summary>
     public List<uint> HideHpJobs { get; set; } = new();
 
     public bool IsHpOn(uint jobId) => !HideHpJobs.Contains(jobId);

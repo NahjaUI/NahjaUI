@@ -167,6 +167,22 @@ public enum TrackerPvpMode
     Everywhere
 }
 
+/// <summary>Whether a tracker loads in combat, out of combat or always (Soulsow: only out of combat, where it is cast).</summary>
+public enum TrackerCombatMode
+{
+    Always,
+    InCombatOnly,
+    OutOfCombatOnly
+}
+
+/// <summary>Whether a tracker loads while you are in a party (someone else in it), while you are not, or always.</summary>
+public enum TrackerPartyMode
+{
+    Always,
+    InPartyOnly,
+    OutOfPartyOnly
+}
+
 /// <summary>Rules that decide whether a tracker is active at all. A tracker that is not loaded costs nothing.</summary>
 [Serializable]
 public class TrackerLoadConditions
@@ -177,8 +193,24 @@ public class TrackerLoadConditions
     /// <summary>PvE only by default.</summary>
     public TrackerPvpMode Where { get; set; } = TrackerPvpMode.PveOnly;
 
-    /// <summary>Loads only while you are in a party (someone else in it, whoever they are): for a buff that needs a partner, like Closed Position. A chocobo companion is not a party member.</summary>
-    public bool OnlyInParty { get; set; }
+    /// <summary>Loads always by default; or only while you are in a party (someone else in it, whoever they are: for a buff that needs a partner, like Closed Position), or only while you are not. Your chocobo companion counts as a party member.</summary>
+    public TrackerPartyMode Party { get; set; } = TrackerPartyMode.Always;
+
+    /// <summary>The old switch, kept so that old configurations and defaults (written before the Party option) still load: true is "Only in a party".</summary>
+    public bool OnlyInParty
+    {
+        get => Party == TrackerPartyMode.InPartyOnly;
+        set
+        {
+            if (value)
+                Party = TrackerPartyMode.InPartyOnly;
+            else if (Party == TrackerPartyMode.InPartyOnly)
+                Party = TrackerPartyMode.Always;
+        }
+    }
+
+    /// <summary>Loads always by default; or only while you are in combat, or only while you are out of it.</summary>
+    public TrackerCombatMode Combat { get; set; } = TrackerCombatMode.Always;
 }
 
 /// <summary>
@@ -211,6 +243,8 @@ public class TrackerDefinition
         Load = new TrackerLoadConditions
         {
             Where = other.Load.Where,
+            Combat = other.Load.Combat,
+            Party = other.Load.Party,
             JobIds = new List<uint>(other.Load.JobIds)
         };
     }

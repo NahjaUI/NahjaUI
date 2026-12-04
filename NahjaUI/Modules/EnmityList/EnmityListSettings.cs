@@ -64,11 +64,8 @@ public class EnmityListSettings
     /// <summary>Diameter of the enmity dot, in logical pixels.</summary>
     public int EnmityDotSizePx { get; set; } = 12;
 
-    /// <summary>The point of the bar the dot is attached to. A point of the dot (<see cref="EnmityDotSelfAnchor"/>) goes there, then the offsets move it.</summary>
+    /// <summary>Where the dot goes: one position, the same point of the bar and of the dot, then the offsets move it.</summary>
     public AnchorPoint EnmityDotAnchor { get; set; } = AnchorPoint.Left;
-
-    /// <summary>The point of the dot that goes on the point of the bar.</summary>
-    public AnchorPoint EnmityDotSelfAnchor { get; set; } = AnchorPoint.Left;
 
     public int EnmityDotOffsetX { get; set; } = 8;
 
@@ -79,19 +76,21 @@ public class EnmityListSettings
 
     // The cast of each enemy under its bar (shown when the game's own option says so). The color tells if you can interrupt it
     // (colors of the Progress bars page, target bar).
+    /// <summary>Shows the cast of each enemy under its bar. It does not depend on the game's own option for the casts of its enmity list.</summary>
+    public bool ShowProgressBar { get; set; } = true;
+
     public int ProgressBarHeightPx { get; set; } = 14;
 
-    // Where the cast goes: a point of the cast (ProgressBarSelfAnchor) goes on a point of the bar (ProgressBarBarAnchor), then the offsets move it.
-    // By default it hangs under the bar, 2 px below it.
+    // Where the cast goes: one position (ProgressBarBarAnchor), the same point of the cast and of the bar, then the offsets move it.
+    // By default it hangs under the bar, 2 px below it (the cast is 14 px tall, so the offset is 16).
     public AnchorPoint ProgressBarBarAnchor { get; set; } = AnchorPoint.BottomLeft;
-    public AnchorPoint ProgressBarSelfAnchor { get; set; } = AnchorPoint.TopLeft;
 
     /// <summary>Width of the cast, in logical pixels. 0 means the same width as the bar.</summary>
     public int ProgressBarWidthPx { get; set; } = 0;
 
     // Fine move of the cast (saved like the other offsets: Y counts downwards, the page shows plus as up).
     public int ProgressBarOffsetX { get; set; } = 0;
-    public int ProgressBarOffsetY { get; set; } = 2;
+    public int ProgressBarOffsetY { get; set; } = 16;
 
     // Colors of the cast (they start like the target progress bar of the Progress bars page, but are our own): the fill says if it can be interrupted.
     public Vector4 ProgressBarColor { get; set; } = NahjaUI.Core.Ui.Theme.ProgressBarRed;
@@ -138,6 +137,7 @@ public class EnmityListSettings
         row.IconHeight = 18;
         row.MaxIcons = 6;
         row.TimerSize = 8;
+        row.OffsetX = enhancements ? -32 : 32;
         row.OnlyMine = !enhancements;
         return row;
     }

@@ -41,6 +41,7 @@ internal sealed class GameDataProvider : IDisposable
 
     // Cooldowns are only read for the actions someone asked for.
     private readonly HashSet<uint> watchedActions = new();
+    private readonly HashSet<uint> alwaysWatchedActions = new();
     private static readonly IReadOnlyDictionary<uint, CooldownSnapshot> NoCooldowns = new Dictionary<uint, CooldownSnapshot>();
 
     /// <summary>Set by the nameplate module every frame: the plates are only read while someone wants them.</summary>
@@ -73,6 +74,22 @@ internal sealed class GameDataProvider : IDisposable
 
         foreach (var id in actionIds)
             watchedActions.Add(id);
+
+        foreach (var id in alwaysWatchedActions)
+            watchedActions.Add(id);
+    }
+
+    /// <summary>
+    /// Asks for the cooldowns of these actions for as long as the plugin runs, whatever the trackers ask for (an aura that reads the form of a button
+    /// has no tracker that watches it).
+    /// </summary>
+    public void WatchAlways(IEnumerable<uint> actionIds)
+    {
+        foreach (var id in actionIds)
+        {
+            alwaysWatchedActions.Add(id);
+            watchedActions.Add(id);
+        }
     }
 
     public void Dispose()
@@ -129,6 +146,9 @@ internal sealed class GameDataProvider : IDisposable
 
         var soloShown = soloRaw == 0;
 
+        // The chocobo companion, out or not (the list of the game only shows it in a party; the trackers count it as a party member).
+        var companion = FindChocobo(localPlayer);
+
         var context = new ContextSnapshot(
             Plugin.ClientState.TerritoryType,
             Plugin.Condition[ConditionFlag.InCombat],
@@ -138,7 +158,8 @@ internal sealed class GameDataProvider : IDisposable
             soloRaw,
             Plugin.ClientState.IsPvP,
             Plugin.ClientState.IsPvPExcludingDen,
-            localPlayer.StatusFlags.HasFlag(StatusFlags.WeaponOut));
+            localPlayer.StatusFlags.HasFlag(StatusFlags.WeaponOut),
+            companion is not null);
 
         var player = ToUnit(localPlayer);
         var targetUnit = ToUnit(target);
@@ -155,7 +176,7 @@ internal sealed class GameDataProvider : IDisposable
             frame,
             BuildWhiteMageGauge(player),
             BuildWarriorGauge(player),
-            BuildChocobo(localPlayer, soloShown),
+            BuildChocobo(soloShown, companion),
             BuildNamePlates(),
             BuildPaladinGauge(player),
             BuildCombo(),
@@ -170,7 +191,9 @@ internal sealed class GameDataProvider : IDisposable
             BuildSageGauge(player),
             BuildExtraGauge(player, targetUnit),
             BuildGcd(),
-            BuildAlliance());
+            BuildAlliance(),
+            BuildAllianceLetters(),
+            BuildOwnAllianceLetter());
 
         // The statuses seen this frame are the ones to remember for the next one.
         (statusClock, nextStatusClock) = (nextStatusClock, statusClock);
@@ -212,23 +235,16 @@ internal sealed class GameDataProvider : IDisposable
         }
     }
 
-    // Your chocobo companion (the one the game shows at the end of its party list), or null when it is not out.
-    private UnitSnapshot? BuildChocobo(IGameObject localPlayer, bool soloShown)
+    // Your chocobo companion, or null when it is not out. Looked for by scanning the object table now and then, whatever the party list shows.
+    private IBattleNpc? FindChocobo(IGameObject localPlayer)
     {
-        // Only while in a party, like the game's list (or alone, when the game is set to show the list alone).
-        if (Plugin.PartyList.Length == 0 && !soloShown)
-            return null;
-
-        ReadChocoboColor();
-
-        IBattleNpc? chocobo = null;
-
         if (chocoboId != 0 && Plugin.ObjectTable.SearchByEntityId(chocoboId) is IBattleNpc known &&
             known.BattleNpcKind == BattleNpcSubKind.Buddy && known.OwnerId == localPlayer.EntityId)
         {
-            chocobo = known;
+            return known;
         }
-        else if (frame >= nextChocoboSearchFrame)
+
+        if (frame >= nextChocoboSearchFrame)
         {
             // Not found: look again in about half a second.
             nextChocoboSearchFrame = frame + 30;
@@ -238,12 +254,22 @@ internal sealed class GameDataProvider : IDisposable
             {
                 if (gameObject is IBattleNpc npc && npc.BattleNpcKind == BattleNpcSubKind.Buddy && npc.OwnerId == localPlayer.EntityId)
                 {
-                    chocobo = npc;
                     chocoboId = npc.EntityId;
-                    break;
+                    return npc;
                 }
             }
         }
+
+        return null;
+    }
+
+    // Your chocobo companion as the game shows it at the end of its party list: only while in a party (or alone, when the game is set to show the list alone).
+    private UnitSnapshot? BuildChocobo(bool soloShown, IBattleNpc? chocobo)
+    {
+        if (Plugin.PartyList.Length == 0 && !soloShown)
+            return null;
+
+        ReadChocoboColor();
 
         var unit = chocobo is null ? null : ToUnit(chocobo);
         return unit is null ? null : unit with { IsCompanion = true };
@@ -357,6 +383,7 @@ internal sealed class GameDataProvider : IDisposable
         if (!WantEnmityList)
             return result;
 
+        // The game fills the data of its list only while its own list is on: the module turns that option on when it is off.
         var numbers = EnemyListNumberArray.Instance();
         if (numbers == null)
             return result;
@@ -613,6 +640,7 @@ internal sealed class GameDataProvider : IDisposable
             39 => BuildReaper(),
             41 => BuildViper(),
             23 or 5 => BuildBard(player, target),
+            24 or 6 => BuildWhiteMage(player, target),    // the Conjurer has Aero too
             31 => BuildMachinist(),
             38 => BuildDancer(player, Plugin.Condition[ConditionFlag.InCombat] || (Plugin.TargetManager.Target is { } enemy && ReachCheck.IsEnemy(enemy.EntityId))),
             25 or 7 => BuildBlackMage(player),    // Thaumaturge has the same gauge, with only what it has learned so far
@@ -625,12 +653,12 @@ internal sealed class GameDataProvider : IDisposable
         // The Archer (5) uses the rows of the Bard (23): the ones of the job (songs) stay hidden until the Bard learns them.
         if (parts is not null && player.JobId is not (25 or 7))
         {
-            var rowsJob = player.JobId == 5 ? 23u : player.JobId;
+            var rowsJob = player.JobId == 5 ? 23u : player.JobId == 6 ? 24u : player.JobId;
             parts = parts.Where(part => !RowUnlockActions.TryGetValue((rowsJob, part.Id), out var action) || GaugeLearned(player, rowsJob, action)).ToArray();
         }
 
         // The Thaumaturge (7) uses the gauge of the Black Mage (25).
-        return parts is null ? null : new ExtraGaugeSnapshot(player.JobId == 7 ? 25u : player.JobId == 5 ? 23u : player.JobId, parts);
+        return parts is null ? null : new ExtraGaugeSnapshot(player.JobId == 7 ? 25u : player.JobId == 5 ? 23u : player.JobId == 6 ? 24u : player.JobId, parts);
     }
 
     private static GaugePartSnapshot[] BuildMonk()
@@ -696,17 +724,42 @@ internal sealed class GameDataProvider : IDisposable
         };
     }
 
+    // The five diamonds of the Death Gauge: the Lemure Shroud stacks in colour 1 (cyan), then the Void Shroud in colour 2 (magenta), the rest empty.
+    private static GaugePartSnapshot DeathGauge(int lemure, int voidShroud, string? text)
+    {
+        const int Slots = 5;
+        var colors = new int[Slots];
+        var lit = 0;
+
+        for (var i = 0; i < Slots; i++)
+        {
+            if (i < lemure)
+            {
+                colors[i] = 1;
+                lit |= 1 << i;
+            }
+            else if (i < lemure + voidShroud)
+            {
+                colors[i] = 2;
+                lit |= 1 << i;
+            }
+        }
+
+        return new GaugePartSnapshot("shroud", GaugePartKind.Slots, 0f, Slots, 0f, text, 0, colors, lit);
+    }
+
     private static GaugePartSnapshot[] BuildReaper()
     {
         var gauge = Plugin.JobGauges.Get<RPRGauge>();
 
-        // While enshrouded the Shroud row shows the Lemure Shroud and the time left; otherwise the Shroud gauge itself.
+        // While enshrouded the Shroud row is the Death Gauge: five diamonds with the seconds left, first the Lemure Shroud (cyan) and then the Void Shroud (magenta) that the
+        // Lemure ones turn into when they are spent. Otherwise it is the Shroud gauge itself.
         var enshrouded = gauge.EnshroudedTimeRemaining > 0;
         return new[]
         {
             Bar("soul", gauge.Soul, 100f, gauge.Soul.ToString()),
             enshrouded
-                ? Pips("shroud", gauge.LemureShroud, 5, 0f, Secs(gauge.EnshroudedTimeRemaining), 1)
+                ? DeathGauge(gauge.LemureShroud, gauge.VoidShroud, Secs(gauge.EnshroudedTimeRemaining))
                 : Bar("shroud", gauge.Shroud, 100f, gauge.Shroud.ToString())
         };
     }
@@ -775,7 +828,7 @@ internal sealed class GameDataProvider : IDisposable
         // The Repertoire is only kept in the Minuet (Pitch Perfect, up to 3). The Paeon's (a passive speed bonus) and the Ballad's (it gives back a
         // Bloodletter charge at once) tell nothing about the rotation, so the row is not shown there.
         if (variant == 0)
-            parts.Add(Pips("repertoire", gauge.Repertoire, stacks, 0f, null, 0));
+            parts.Add(Pips("repertoire", gauge.Repertoire, stacks, 0f, null, 0) with { Value2 = time / 1000f }); // Value2: the seconds left of the Minuet (the aura of Pitch Perfect warns in the last 3)
 
         // The colour of the Soul Voice says what Apex Arrow can do: under 20 it cannot be used (0, red), from 20 it can (1), and from 80, once Blast Arrow is
         // learned (level 86), it also grants Blast Arrow Ready (2).
@@ -927,6 +980,44 @@ internal sealed class GameDataProvider : IDisposable
         return new GaugePartSnapshot(
             "dots", GaugePartKind.Bar, wind, 45f, 0f, Seconds(wind), 1, null, 0, alarm && wind <= 0f, 0,
             venom, 0, alarm && venom <= 0f, Seconds(venom));
+    }
+
+    // The damage over time of the White Mage (Aero, Aero II and Dia: every status with one of those names in the English table, found once).
+    private static HashSet<uint>? whiteMageDotIds;
+
+    // The DoT as one row with one bar (30 seconds): the player's own Aero, Aero II or Dia on the target. With no enemy targeted the bar is empty and does not warn;
+    // the gauge module changes its colour when the seconds left are at or under the number the user chose (6 by default).
+    private static GaugePartSnapshot[] BuildWhiteMage(UnitSnapshot player, UnitSnapshot? target)
+    {
+        if (whiteMageDotIds is null)
+        {
+            var ids = new HashSet<uint>();
+            foreach (var row in Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English))
+            {
+                var name = row.Name.ToString();
+                if (string.Equals(name, "Aero", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Aero II", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "Dia", StringComparison.OrdinalIgnoreCase))
+                    ids.Add(row.RowId);
+            }
+
+            whiteMageDotIds = ids;
+        }
+
+        var enemy = target is not null && !target.IsDead && (target.IsHostile || ReachCheck.IsEnemy(target.EntityId));
+        var engaged = enemy || Plugin.Condition[ConditionFlag.InCombat];
+
+        var remaining = 0f;
+        if (enemy && target is not null)
+        {
+            foreach (var status in target.Statuses)
+            {
+                if (status.SourceId == player.EntityId && whiteMageDotIds.Contains(status.Id))
+                    remaining = Math.Max(remaining, status.RemainingTime);
+            }
+        }
+
+        var text = remaining > 0f ? ((int)MathF.Ceiling(remaining)).ToString() : null;
+        return new[] { new GaugePartSnapshot("dia", GaugePartKind.Bar, remaining, 30f, 0f, text, 0, null, 0, enemy && engaged && remaining <= 0f) };
     }
 
     private GaugePartSnapshot[] BuildMachinist()
@@ -1083,6 +1174,7 @@ internal sealed class GameDataProvider : IDisposable
         [(23, "repertoire")] = "Mage's Ballad",
         [(23, "soulvoice")] = "Apex Arrow",
         [(23, "dots")] = "Venomous Bite",
+        [(24, "dia")] = "Aero",
         [(31, "heat")] = "Hypercharge",
         [(31, "battery")] = "Rook Autoturret",
         [(38, "standard")] = "Standard Step",
@@ -1560,6 +1652,53 @@ internal sealed class GameDataProvider : IDisposable
         }
 
         return slots;
+    }
+
+    // The letter of each party shown in the alliance list, in the order of the groups of the list (for example "BC": the first group of
+    // the list is party B, the second one C). The game numbers the groups from 0 (A). Null when you are not in an alliance.
+    private unsafe string? BuildAllianceLetters()
+    {
+        if (!Plugin.PartyList.IsAlliance)
+            return null;
+
+        var group = FFXIVClientStructs.FFXIV.Client.Game.Group.GroupManager.Instance();
+        if (group == null)
+            return null;
+
+        var small = (group->MainGroup.AllianceFlags & 2) != 0;
+        var blocks = small ? 5 : 2;
+        var letters = new char[blocks];
+
+        for (var i = 0; i < blocks; i++)
+        {
+            var index = group->MainGroup.GetAllianceGroupIndexBySlot(i);
+            if (index < 0 || index > 25)
+                return null;
+
+            letters[i] = (char)('A' + index);
+        }
+
+        return new string(letters);
+    }
+
+    // The letter of your own party: the one of the alliance (A, B, C... up to F in the small group alliances) that is not shown in the list.
+    private unsafe char BuildOwnAllianceLetter()
+    {
+        var letters = BuildAllianceLetters();
+        if (letters is null)
+            return '\0';
+
+        var group = FFXIVClientStructs.FFXIV.Client.Game.Group.GroupManager.Instance();
+        var total = (group->MainGroup.AllianceFlags & 2) != 0 ? 6 : 3;
+
+        for (var i = 0; i < total; i++)
+        {
+            var letter = (char)('A' + i);
+            if (letters.IndexOf(letter) < 0)
+                return letter;
+        }
+
+        return '\0';
     }
 
     private IReadOnlyList<UnitSnapshot> BuildParty()

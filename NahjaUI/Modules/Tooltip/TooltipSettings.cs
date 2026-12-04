@@ -10,8 +10,6 @@ namespace NahjaUI.Modules.Tooltip;
 [Serializable]
 public class TooltipSettings
 {
-    public bool Enabled { get; set; } = true;
-
     // Where it appears: the enhancements and enfeeblements rows of each frame.
     public bool PlayerEnhancements { get; set; } = true;
     public bool PlayerEnfeeblements { get; set; } = true;
@@ -29,7 +27,7 @@ public class TooltipSettings
     public bool ShowSource { get; set; } = true;
 
     // How it looks.
-    public int TextSize { get; set; } = 14;
+    public int TextSize { get; set; } = 18;
     public int MaxWidthPx { get; set; } = 320;
 
 
@@ -42,7 +40,7 @@ public class TooltipSettings
     public Vector4 BorderColor { get; set; } = Theme.Border;
 
     /// <summary>Does the tooltip show for this row? place: "player", "target", "focus", "party" or "nameplate".</summary>
-    public bool Allows(string place, bool isEnhancement) => Enabled && (place, isEnhancement) switch
+    public bool Allows(string place, bool isEnhancement) => (place, isEnhancement) switch
     {
         ("player", true) => PlayerEnhancements,
         ("player", false) => PlayerEnfeeblements,

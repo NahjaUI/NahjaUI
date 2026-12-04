@@ -294,11 +294,11 @@ internal sealed class JobsEditor
             ImGui.Spacing();
         }
 
-        // The pages of PvP have their title in the tab: their card has no header (and no arrow to fold it).
-        Widgets.HideCardTitle = selected.Key.StartsWith("pvp:", StringComparison.Ordinal);
+        // The pages of PvP have their title in the tab: their card has no header .
+        Widgets.HideCardTitle = HidesCardTitle(selected.Key);
         try
         {
-            DrawOpen(() => selected.Draw?.Invoke());
+            selected.Draw?.Invoke();
         }
         finally
         {
@@ -306,23 +306,10 @@ internal sealed class JobsEditor
         }
     }
 
-    // Draws the cards of a gauge or an aura open, even if they were folded before (they go back to folded afterwards).
-    private static void DrawOpen(Action draw)
-    {
-        var folded = Widgets.Collapsed.Where(card => card.StartsWith("##card_gauge_", StringComparison.Ordinal) || card.StartsWith("##card_part_", StringComparison.Ordinal)).ToList();
-        foreach (var card in folded)
-            Widgets.Collapsed.Remove(card);
-
-        try
-        {
-            draw();
-        }
-        finally
-        {
-            foreach (var card in folded)
-                Widgets.Collapsed.Add(card);
-        }
-    }
+    // The tab already says what it is: its card has no title . The rows of a generic gauge (g:...) have none to begin with;
+    // the jobs that still have cards with a title are listed here by the prefix of their keys.
+    private static bool HidesCardTitle(string key) =>
+        key.StartsWith("pvp:", StringComparison.Ordinal) || key.StartsWith("pld:", StringComparison.Ordinal) || key.StartsWith("whm:", StringComparison.Ordinal) || key.StartsWith("war:", StringComparison.Ordinal) || key.StartsWith("rpr:", StringComparison.Ordinal);
 
     // ---------------------------------------------------------------- what the job has
 
@@ -333,11 +320,27 @@ internal sealed class JobsEditor
         var editor = plugin.JobGaugeEditorPage;
         Master? master = null;
 
-        if (ExtraGauges.ByJob.TryGetValue(jobId, out var def))
+        if (jobId == 24)
+        {
+            // The White Mage: one tab each, in the order the job learns them: the Dia bar (Aero, level 4), the lilies (52) and the blood lilies (74). The Dia bar is a row
+            // of the generic gauge and does not depend on the lily gauge; the lilies have the "Active" switch of the gauge (off: the game's own gauge is shown) and the
+            // blood lilies their own.
+            var whiteMage = settings.WhiteMage;
+            var dia = settings.Extra.For("WHM").Part("dia");
+            gauge.Add(new Item("g:dia", "Dia", () => dia.Show, value => dia.Show = value, () => editor.DrawGaugePart(jobId, "dia"), NeedsGauge: false));
+            gauge.Add(new Item("whm:lilies", "Lilies", () => whiteMage.Enabled, value => whiteMage.Enabled = value, () => editor.DrawWhiteMageLiliesPage(), NeedsGauge: false,
+                Tip: "Off: the game's own White Mage gauge is shown instead"));
+            gauge.Add(new Item("whm:blood", "Blood lilies", () => whiteMage.ShowBloodLilies, value => whiteMage.ShowBloodLilies = value, () => editor.DrawWhiteMageBloodLiliesPage(), NeedsGauge: false));
+        }
+        else if (ExtraGauges.ByJob.TryGetValue(jobId, out var def))
         {
             // A generic gauge: one switch, and each row with its own switch and settings, in the order the job learns them.
             var job = settings.Extra.For(def.Abbr);
             master = new Master(() => job.Enabled, value => job.Enabled = value);
+
+            // The Reaper starts with its combo (Slice, level 1), before the Soul gauge.
+            if (jobId == 39)
+                gauge.Add(new Item("rpr:combo", "Combo", null, null, () => editor.DrawReaperComboPage()));
 
             foreach (var part in def.Parts.Where(row => row.Listed).OrderBy(row => row.Level))
             {
@@ -345,6 +348,20 @@ internal sealed class JobsEditor
                 var partId = part.Id;
                 gauge.Add(new Item($"g:{partId}", part.Label, () => partSettings.Show, value => partSettings.Show = value, () => editor.DrawGaugePart(jobId, partId)));
             }
+        }
+        else if (jobId == 19)
+        {
+            // The Paladin: one tab each, in the order the job learns them (the combo first, then the Oath Gauge).
+            gauge.Add(new Item("pld:combo", "Combo", null, null, () => editor.DrawPaladinComboPage()));
+            gauge.Add(new Item("pld:oath", "Oath Gauge", null, null, () => editor.DrawPaladinOathPage()));
+        }
+        else if (jobId == 21)
+        {
+            // The Warrior: one tab each, in the order the job learns them: the combo (Heavy Swing, level 1), the Beast Gauge (35), Surging Tempest (50) and Inner Release (70).
+            gauge.Add(new Item("war:combo", "Combo", null, null, () => editor.DrawWarriorPage("combo")));
+            gauge.Add(new Item("war:beast", "Beast Gauge", null, null, () => editor.DrawWarriorBeastPage()));
+            gauge.Add(new Item("war:tempest", "Surging Tempest", null, null, () => editor.DrawWarriorPage("tempest")));
+            gauge.Add(new Item("war:release", "Inner Release", null, null, () => editor.DrawWarriorPage("release")));
         }
         else if (JobGaugeEditor.HasCards(jobId))
         {
@@ -357,7 +374,7 @@ internal sealed class JobsEditor
         if (jobId == 25)
         {
             var blackMage = settings.BlackMage;
-            gauge.Add(new Item("mp", "MP bar colors", () => blackMage.ColorMpBar, value => blackMage.ColorMpBar = value, () => editor.DrawBlackMageMpBar(), NeedsGauge: false));
+            gauge.Add(new Item("mp", "MP Bar colors", () => blackMage.ColorMpBar, value => blackMage.ColorMpBar = value, () => editor.DrawBlackMageMpBar(), NeedsGauge: false));
         }
 
         return master;
@@ -372,7 +389,7 @@ internal sealed class JobsEditor
 
         gauge.Add(new Item("pvp:frontline", "Frontline gauge", null, null, () => editor.DrawFrontlinePage(), NeedsGauge: false));
         gauge.Add(new Item("pvp:limitbreak", "Limit Break", null, null, () => editor.DrawLimitBreakPvpPage(), NeedsGauge: false));
-        gauge.Add(new Item("pvp:mp", "MP bar", () => player.ShowMpInPvp, value => player.ShowMpInPvp = value, null, NeedsGauge: false, Tip: "Show the MP bar in PvP. Set it up in Player MP on the Frames page."));
+        gauge.Add(new Item("pvp:mp", "MP Bar", () => player.ShowMpInPvp, value => player.ShowMpInPvp = value, null, NeedsGauge: false, Tip: "Show the MP bar in PvP. Set it up in Player MP on the Frames page."));
     }
 
     // The auras of each job, with the switch of each one.
@@ -382,7 +399,15 @@ internal sealed class JobsEditor
 
         switch (jobId)
         {
+            case 19:
+                var paladin = settings.Paladin;
+                auras.Add(new AuraSwitch("Goring Blade", () => paladin.ShowGoringBladeAura, value => paladin.ShowGoringBladeAura = value, "Goring Blade Ready, 30 seconds after Fight or Flight"));
+                auras.Add(new AuraSwitch("Divine Might", () => paladin.ShowDivineMightAura, value => paladin.ShowDivineMightAura = value, "The next Holy Spirit or Holy Circle is instant and stronger"));
+                auras.Add(new AuraSwitch("Atonement, Supplication and Sepulchre", () => paladin.ShowAtonementAura, value => paladin.ShowAtonementAura = value, "One aura that changes color with each step of the Atonement combo"));
+                auras.Add(new AuraSwitch("Confiteor, Blade of Faith, Truth, Valor and Honor", () => paladin.ShowConfiteorAura, value => paladin.ShowConfiteorAura = value, "One aura that changes color with each step of the Confiteor combo and with Blade of Honor Ready"));
+                break;
             case 21:
+                // In the order the Warrior learns them: Primal Rend and Primal Ruination (90, one aura), then Primal Wrath (96).
                 var warrior = settings.Warrior;
                 auras.Add(new AuraSwitch("Primal Rend and Primal Ruination", () => warrior.ShowProcAuras, value => warrior.ShowProcAuras = value));
                 auras.Add(new AuraSwitch("Primal Wrath", () => warrior.ShowWrathAura, value => warrior.ShowWrathAura = value));
@@ -399,8 +424,10 @@ internal sealed class JobsEditor
                 break;
             case 24:
                 var whiteMage = settings.WhiteMageAura;
-                auras.Add(new AuraSwitch("Sacred Sight", () => whiteMage.ShowSacredSightAura, value => whiteMage.ShowSacredSightAura = value));
+                // In the order the White Mage learns them: Freecure (32), Divine Grace (80, Temperance) and Sacred Sight (92, Presence of Mind).
                 auras.Add(new AuraSwitch("Freecure", () => whiteMage.ShowFreeCureAura, value => whiteMage.ShowFreeCureAura = value, "The next Cure II costs no MP"));
+                auras.Add(new AuraSwitch("Divine Grace", () => whiteMage.ShowDivineGraceAura, value => whiteMage.ShowDivineGraceAura = value, "Temperance grants it for 30 seconds: Divine Caress can follow"));
+                auras.Add(new AuraSwitch("Sacred Sight", () => whiteMage.ShowSacredSightAura, value => whiteMage.ShowSacredSightAura = value, "Glare IV, three stacks after Presence of Mind"));
                 break;
             case 25:
                 var blackMage = settings.BlackMage;
@@ -415,7 +442,16 @@ internal sealed class JobsEditor
             case 38:
                 var dancer = settings.Dancer;
                 auras.Add(new AuraSwitch("Threefold Fan Dance", () => dancer.ShowThreefoldAura, value => dancer.ShowThreefoldAura = value));
+                // In the order the Dancer learns them: Fan Dance III (66), Fan Dance IV (86) and Last Dance (92).
                 auras.Add(new AuraSwitch("Fourfold Fan Dance", () => dancer.ShowFourfoldAura, value => dancer.ShowFourfoldAura = value));
+                auras.Add(new AuraSwitch("Last Dance", () => dancer.ShowLastDanceAura, value => dancer.ShowLastDanceAura = value, "Last Dance Ready, 30 seconds after Standard Finish or Finishing Move"));
+                break;
+            case 39:
+                var reaper = settings.Reaper;
+                auras.Add(new AuraSwitch("Enhanced Harpe", () => reaper.ShowEnhancedHarpeAura, value => reaper.ShowEnhancedHarpeAura = value, "Hell's Ingress and Hell's Egress make the next Harpe instant"));
+                auras.Add(new AuraSwitch("Plentiful Harvest", () => reaper.ShowPlentifulHarvestAura, value => reaper.ShowPlentifulHarvestAura = value, "Immortal Sacrifice without Bloodsown Circle: Plentiful Harvest can be used (30 s). It takes the place of Enhanced Harpe while it lasts"));
+                auras.Add(new AuraSwitch("Ideal Host", () => reaper.ShowIdealHostAura, value => reaper.ShowIdealHostAura = value, "Plentiful Harvest gives it (30 s): the next Enshroud costs no Shroud. It comes with Plentiful Harvest"));
+                auras.Add(new AuraSwitch("Perfectio Parata", () => reaper.ShowPerfectioParataAura, value => reaper.ShowPerfectioParataAura = value, "After Communio (30 s): Perfectio can be used."));
                 break;
         }
     }

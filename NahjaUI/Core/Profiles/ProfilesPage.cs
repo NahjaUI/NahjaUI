@@ -71,7 +71,7 @@ internal sealed class ProfilesPage
             ImGui.Spacing();
 
             ImGui.BeginDisabled(exportBlocks.Count == 0);
-            if (Widgets.PrimaryButton("Create code"))
+            if (Widgets.PrimaryButton("Export"))
             {
                 exportCode = manager.Export(exportBlocks);
                 exportMessage = string.Empty;

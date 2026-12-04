@@ -2124,18 +2124,11 @@ internal sealed class TrackerEditor
         });
     }
 
-    // What is set on a whole group, in one card that starts folded: the icon size and the load conditions are copied to every tracker of
+    // What is set on a whole group, in one card: the icon size and the load conditions are copied to every tracker of
     // the group (and to the ones that join it later).
     private void DrawGroupApply(TrackerEngine engine, TrackerGroupRuntime group, TrackerDefinition template)
     {
         const string cardId = "##card_group_apply";
-
-        // The first time the card is ever drawn it is folded (the second id remembers that, so a card the user opened stays open).
-        if (Widgets.Collapsed.Add("##card_group_apply_seen"))
-        {
-            Widgets.Collapsed.Add(cardId);
-            Widgets.CollapsedChanged?.Invoke();
-        }
 
         var changed = false;
 
@@ -2296,10 +2289,17 @@ internal sealed class TrackerEditor
             changed = true;
         }
 
-        var onlyInParty = definition.Load.OnlyInParty;
-        if (ImGui.Checkbox("Only when in a party##only_party", ref onlyInParty))
+        var combat = definition.Load.Combat;
+        if (EnumCombo("Combat", ref combat, CombatLabel))
         {
-            definition.Load.OnlyInParty = onlyInParty;
+            definition.Load.Combat = combat;
+            changed = true;
+        }
+
+        var party = definition.Load.Party;
+        if (EnumCombo("Party", ref party, PartyLabel))
+        {
+            definition.Load.Party = party;
             changed = true;
         }
 
@@ -2413,6 +2413,20 @@ internal sealed class TrackerEditor
         TrackerPvpMode.PveOnly => "Only in PvE (not in PvP)",
         TrackerPvpMode.PvpOnly => "Only in PvP",
         _ => "Everywhere (PvE and PvP)"
+    };
+
+    private static string PartyLabel(TrackerPartyMode mode) => mode switch
+    {
+        TrackerPartyMode.InPartyOnly => "Only in a party",
+        TrackerPartyMode.OutOfPartyOnly => "Only out of a party",
+        _ => "In and out of a party"
+    };
+
+    private static string CombatLabel(TrackerCombatMode mode) => mode switch
+    {
+        TrackerCombatMode.InCombatOnly => "Only in combat",
+        TrackerCombatMode.OutOfCombatOnly => "Only out of combat",
+        _ => "In and out of combat"
     };
 
     private static string AnchorLabel(AnchorPoint point) => point.Label();

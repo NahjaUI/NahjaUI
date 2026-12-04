@@ -47,8 +47,6 @@ internal sealed class FiltersEditor
     {
         Widgets.Card("##card_filters_pick", 4, () =>
         {
-            Widgets.SectionLabel("Filters");
-
             if (ImGui.BeginCombo("Filter", selected?.Name ?? "(none)", ImGuiComboFlags.None))
             {
                 foreach (var filter in settings.Filters)

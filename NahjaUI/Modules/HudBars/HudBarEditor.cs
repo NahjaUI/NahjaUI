@@ -62,8 +62,8 @@ internal sealed class HudBarEditor
     private const int PartyPage = 5;
     private const int AlliancePage = 6;
     // (The MP cards come at the end of the Player page; MpPage is not a button of the picker.)
-    private static readonly string[] PickerNames = { "Player", "MP bar", "Target", "Target of target", "Focus", "Party List", "Alliance List" };
-    private static readonly string[] FrameNames = { "HP bar", "Player MP bar", "Target frame", "Target of target frame", "Focus frame" };
+    private static readonly string[] PickerNames = { "Player", "MP Bar", "Target", "Target of target", "Focus", "Party List", "Alliance List" };
+    private static readonly string[] FrameNames = { "HP Bar", "Player MP Bar", "Target frame", "Target of target frame", "Focus frame" };
 
     private readonly Plugin plugin;
 
@@ -134,25 +134,11 @@ internal sealed class HudBarEditor
             return;
         }
 
-        // The party list: the same cards as the other frames (their look), then the ones that are only about the party.
+        // The party list: Frame, Icons, MP bar, Enhancements and Enfeeblements, each one a page without cards.
         if (selectedFrame == PartyPage)
         {
             plugin.PartyListSystem.PreviewRequested = true;
-
-            var party = frames.Party;
-            DrawFrameTabs("party",
-                () =>
-                {
-                    DrawGeneral(party.Look, plugin.PartyListSystem.PartyElement, true);
-                    DrawPartyOptions(party);
-                    DrawName(party.Look);
-                    DrawHp(party.Look);
-                },
-                () =>
-                {
-                    DrawStatusRows("##card_pf_enhancements", "Enhancements", party.Enhancements, true, enhancementSearch);
-                    DrawStatusRows("##card_pf_enfeeblements", "Enfeeblements", party.Enfeeblements, false, enfeeblementSearch, canOnlyMine: false);
-                });
+            DrawPartyTabs(frames.Party);
             return;
         }
 
@@ -173,60 +159,176 @@ internal sealed class HudBarEditor
             return;
         }
 
-        // The target of target has no status icons: only its cards, without tabs.
+        // The target of target: one page, the frame (it has no status icons and no progress bar).
         if (selectedFrame == TargetOfTargetPage)
         {
-            DrawGeneral(settings, element, isPlayer);
-            DrawName(settings);
-            DrawHp(settings);
+            var tot = plugin.GameData.Current.TargetOfTarget;
+
+            DrawFrameBar("HP Bar", settings, element, tot?.Hp ?? 104071u, tot?.MaxHp ?? 140000u,
+                null, TargetRoleTip, () =>
+                {
+                    var showFrame = settings.ShowFrame;
+                    if (ImGui.Checkbox("Show the HP bar (off: only the name)", ref showFrame))
+                    {
+                        settings.ShowFrame = showFrame;
+                        plugin.RequestSave();
+                    }
+                });
             return;
         }
 
-        // The same order on every page: the frame (general, texts), then its status icons (enhancements and enfeeblements).
-        // The player has its own page for the statuses, "Status effects".
-        var frame = selectedFrame;
-        DrawFrameTabs($"frame{frame}",
-            () =>
-            {
-                DrawGeneral(settings, element, isPlayer);
-                DrawName(settings);
-                DrawHp(settings);
-            },
-            () =>
-            {
-                DrawFrameStatusOptions(settings);
-                DrawStatusRows($"##card_uf{frame}_enhancements", "Enhancements", settings.Enhancements, true, frameEnhancementSearch);
-                DrawStatusRows($"##card_uf{frame}_enfeeblements", "Enfeeblements", settings.Enfeeblements, false, frameEnfeeblementSearch);
-            },
-            frame == TargetPage ? plugin.ProgressBarEditorPage.DrawTarget : frame == FocusPage ? plugin.ProgressBarEditorPage.DrawFocus : null);
+        // The target and the focus: Frame, Enhancements, Enfeeblements and Progress Bar.
+        if (selectedFrame == TargetPage)
+            DrawUnitTabs("target", settings, element, plugin.GameData.Current.Target,
+                "It only works if the game's target info is set to separate parts in its HUD layout.", plugin.ProgressBarEditorPage.DrawTarget);
+        else
+            DrawUnitTabs("focus", settings, element, plugin.GameData.Current.Focus, null, plugin.ProgressBarEditorPage.DrawFocus);
     }
 
-    // The two sub-tabs of a frame (the same names as in the nameplates and the enmity list): the frame itself and its status icons.
-    private static void DrawFrameTabs(string id, Action frame, Action statusIcons, Action? progressBar = null)
+    private const string TargetRoleTip = "On: when the unit is a player, the bar is painted with the color of its role (tank, healer or damage), as set in Appearance.\nOff: the default color for frames, also set in Appearance (the light blue of the game).\nEnemies and NPCs keep their own colors.";
+
+    // The pages of a target or a focus: Frame, Enhancements, Enfeeblements and Progress Bar. Each one is a page without cards.
+    private void DrawUnitTabs(string key, HudBarSettings settings, LayoutElement element, UnitSnapshot? unit, string? enabledHint, Action progressBar)
     {
-        if (!ImGui.BeginTabBar($"##uf_sub_tabs_{id}"))
+        if (!ImGui.BeginTabBar($"##uf_{key}_tabs"))
             return;
 
-        if (ImGui.BeginTabItem("Frame"))
+        if (ImGui.BeginTabItem("HP Bar"))
         {
-            using (Widgets.TabBody($"##uf_body_{id}_frame"))
-                frame();
+            using (Widgets.TabBody($"##uf_body_{key}_frame"))
+                DrawFrameBar(null, settings, element, unit?.Hp ?? 104071u, unit?.MaxHp ?? 140000u, enabledHint, TargetRoleTip);
 
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Status icons"))
+        if (ImGui.BeginTabItem("Enhancements"))
         {
-            using (Widgets.TabBody($"##uf_body_{id}_status"))
-                statusIcons();
+            using (Widgets.TabBody($"##uf_body_{key}_enh"))
+                DrawStatusRows($"##uf_{key}_enhancements", "Enhancements", settings.Enhancements, true, frameEnhancementSearch, flat: true);
 
             ImGui.EndTabItem();
         }
 
-        if (progressBar is not null && ImGui.BeginTabItem("Progress bar"))
+        if (ImGui.BeginTabItem("Enfeeblements"))
         {
-            using (Widgets.TabBody($"##uf_body_{id}_progress"))
+            using (Widgets.TabBody($"##uf_body_{key}_enf"))
+                DrawStatusRows($"##uf_{key}_enfeeblements", "Enfeeblements", settings.Enfeeblements, false, frameEnfeeblementSearch, flat: true);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Progress Bar"))
+        {
+            using (Widgets.TabBody($"##uf_body_{key}_progress"))
                 progressBar();
+
+            ImGui.EndTabItem();
+        }
+
+        ImGui.EndTabBar();
+    }
+
+    // The pages of the party list: Frame (the same page as the other frames, plus the space between bars), Icons (the ones that only exist on the party),
+    // MP Bar, Enhancements, Enfeeblements and Progress Bar.
+    private void DrawPartyTabs(PartyListSettings party)
+    {
+        if (!ImGui.BeginTabBar("##uf_party_tabs"))
+            return;
+
+        if (ImGui.BeginTabItem("HP Bar"))
+        {
+            using (Widgets.TabBody("##uf_body_party_frame"))
+                DrawFrameBar(null, party.Look, plugin.PartyListSystem.PartyElement, 104071u, 140000u,
+                    "The game's Party List is the one hidden.",
+                    "On: the bar is painted with the color of the role of each member (tank, healer or damage), as set in Appearance.\nOff: the default color for frames, also set in Appearance (the light blue of the game).",
+                    () =>
+                    {
+                        var spacing = party.RowSpacingPx;
+                        if (ImGui.SliderInt("Space between bars (px)", ref spacing, 0, 30))
+                        {
+                            party.RowSpacingPx = spacing;
+                            plugin.RequestSave();
+                        }
+                    },
+                    () =>
+                    {
+                        var fromBottom = party.StartFromBottom;
+                        if (ImGui.Checkbox("Start from the bottom", ref fromBottom))
+                        {
+                            party.StartFromBottom = fromBottom;
+                            plugin.RequestSave();
+                        }
+
+                        if (ImGui.IsItemHovered())
+                            ImGui.SetTooltip("The bars sit at the bottom of the box of the list (the empty places are on top) instead of the top. The same option is in Unlock Mode.");
+                    });
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Icons"))
+        {
+            using (Widgets.TabBody("##uf_body_party_icons"))
+                DrawPartyIcons(party);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("MP Bar"))
+        {
+            using (Widgets.TabBody("##uf_body_party_mp"))
+                DrawPartyMp(party);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Enhancements"))
+        {
+            using (Widgets.TabBody("##uf_body_party_enh"))
+                DrawStatusRows("##uf_party_enhancements", "Enhancements", party.Enhancements, true, enhancementSearch, flat: true);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Enfeeblements"))
+        {
+            using (Widgets.TabBody("##uf_body_party_enf"))
+                DrawStatusRows("##uf_party_enfeeblements", "Enfeeblements", party.Enfeeblements, false, enfeeblementSearch, canOnlyMine: false, flat: true);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Progress Bar"))
+        {
+            using (Widgets.TabBody("##uf_body_party_progress"))
+            {
+                // While the tab is open, every bar shows a sample cast so it can be adjusted without anybody casting.
+                plugin.PartyListSystem.PreviewRequested = true;
+                plugin.ProgressBarEditorPage.DrawParty(party);
+            }
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Alliance Letter"))
+        {
+            using (Widgets.TabBody("##uf_body_party_letter"))
+            {
+                // While the tab is open, a sample letter is shown so it can be placed without being in an alliance.
+                plugin.PartyListSystem.PreviewRequested = true;
+
+                var show = party.ShowAllianceLetter;
+                if (ImGui.Checkbox("Enabled##party_letter", ref show))
+                {
+                    party.ShowAllianceLetter = show;
+                    plugin.RequestSave();
+                }
+
+                Widgets.Tip("The letter of your own party in the alliance (A, B, C...). The position is relative to the rows of the list that are drawn, so it follows a party that is not full.");
+
+                if (party.ShowAllianceLetter && TextControls(party.AllianceLetter))
+                    plugin.RequestSave();
+            }
 
             ImGui.EndTabItem();
         }
@@ -243,11 +345,7 @@ internal sealed class HudBarEditor
         if (ImGui.BeginTabItem("HP Bar"))
         {
             using (Widgets.TabBody("##uf_body_hp"))
-            {
-                DrawGeneral(settings, element, true);
-                DrawName(settings);
-                DrawHp(settings);
-            }
+                DrawPlayerHpBar(settings, element);
 
             ImGui.EndTabItem();
         }
@@ -255,7 +353,7 @@ internal sealed class HudBarEditor
         if (ImGui.BeginTabItem("MP Bar"))
         {
             using (Widgets.TabBody("##uf_body_mp"))
-                DrawMp(settings);
+                DrawPlayerMpBar(settings);
 
             ImGui.EndTabItem();
         }
@@ -273,356 +371,371 @@ internal sealed class HudBarEditor
 
     // ---------------------------------------------------------------- cards
 
-    private void DrawGeneral(HudBarSettings settings, LayoutElement element, bool isPlayer)
+    // The HP bar tab of the player: one continuous page (no cards): the bar, the name, the job icon, the level and the HP text.
+    private void DrawPlayerHpBar(HudBarSettings settings, LayoutElement element)
     {
-        Widgets.Card("##card_uf_general", selectedFrame == TargetOfTargetPage ? 26 : selectedFrame == HpPage ? 29 : 25, () =>
-        {
-            Widgets.SectionLabel(selectedFrame == PartyPage ? "Party List" : FrameNames[selectedFrame]);
+        var unit = plugin.GameData.Current.Player;
 
-            // The player's Enabled is the master switch of the whole Player page (HP and MP).
-            {
-                var enabled = settings.Enabled;
-                if (ImGui.Checkbox("Enabled", ref enabled))
-                {
-                    settings.Enabled = enabled;
-                    plugin.RequestSave();
-                }
-                Widgets.EnabledHint(selectedFrame == TargetPage ? "It only works if the game's target info is set to separate parts in its HUD layout."
-                    : selectedFrame == HpPage ? "Turns the whole Player frame on or off: the HP bar and the MP bar."
-                    : selectedFrame == PartyPage ? "The game's Party List is the one hidden."
-                    : null);
-            }
-
-            if (selectedFrame == TargetOfTargetPage)
-            {
-                var showFrame = settings.ShowFrame;
-                if (ImGui.Checkbox("Show the HP bar (off: only the name)", ref showFrame))
-                {
-                    settings.ShowFrame = showFrame;
-                    plugin.RequestSave();
-                }
-            }
-
-            ImGui.Spacing();
-
-            // The size belongs to the layout system, like the position.
-            var layout = element.Layout;
-
-            var width = layout.Width;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Width (px)", ref width, 1, 10))
-            {
-                layout.Width = Math.Clamp(width, 1, 4000);
-                plugin.RequestSave();
-            }
-
-            var height = layout.Height;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)", ref height, 1, 10))
-            {
-                layout.Height = Math.Clamp(height, 1, 1000);
-                plugin.RequestSave();
-            }
-
-            ImGui.Spacing();
-
-            // Only your own HP bar can be switched off on some jobs.
-            if (selectedFrame == HpPage)
-            {
-                ImGui.Spacing();
-
-                if (DrawJobsMenu("hp", "HP bar", settings.IsHpOn, settings.SetHpOn))
-                    plugin.RequestSave();
-            }
-        });
+        DrawFrameBar(null, settings, element, unit?.Hp ?? 104071u, unit?.MaxHp ?? 140000u,
+            "Turns the whole Player frame on or off: the HP bar and the MP bar.",
+            "On: the bar is painted with the color of your role (tank, healer or damage), as set in Appearance.\nOff: the default color for frames, also set in Appearance (the light blue of the game).");
     }
+
+    // The same page for the player's HP bar and the target's frame: the bar, the name, the job icon, the level and the HP text.
+    private void DrawFrameBar(string? title, HudBarSettings settings, LayoutElement element, uint hp, uint maxHp, string? enabledHint, string roleTip, Action? extra = null, Action? besideChecks = null)
+    {
+        // The title only where the page has no tabs (the target of target): in a tab, the tab already says it.
+        if (title is not null)
+            Widgets.SectionLabel(title);
+
+        var enabled = settings.Enabled;
+        if (ImGui.Checkbox("Enabled", ref enabled))
+        {
+            settings.Enabled = enabled;
+            plugin.RequestSave();
+        }
+        Widgets.EnabledHint(enabledHint);
+
+        ImGui.SameLine();
+
+        var roleColor = settings.RoleColor;
+        if (ImGui.Checkbox("Role color", ref roleColor))
+        {
+            settings.RoleColor = roleColor;
+            plugin.RequestSave();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(roleTip);
+
+        // A third check of this frame only, on the same line (the party list: where the rows start).
+        if (besideChecks is not null)
+        {
+            ImGui.SameLine();
+            ImGui.PushID("frame_beside");
+            besideChecks();
+            ImGui.PopID();
+        }
+
+        ImGui.Spacing();
+
+        // The size belongs to the layout system, like the position.
+        var layout = element.Layout;
+
+        var width = layout.Width;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Width (px)", ref width, 1, 10))
+        {
+            layout.Width = Math.Clamp(width, 1, 4000);
+            plugin.RequestSave();
+        }
+
+        var height = layout.Height;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)", ref height, 1, 10))
+        {
+            layout.Height = Math.Clamp(height, 1, 1000);
+            plugin.RequestSave();
+        }
+
+        // What only this frame has (the space between the bars of the party, the HP bar of the target of target).
+        if (extra is not null)
+        {
+            ImGui.PushID("frame_extra");
+            extra();
+            ImGui.PopID();
+        }
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        // One page, one window: the same labels of different sections (Position, Offset, Text size...) need their own id scope.
+        ImGui.PushID("hp_name");
+        DrawNameBody(settings);
+        ImGui.PopID();
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        ImGui.PushID("hp_icon");
+        DrawIconSection(settings.Icon);
+        ImGui.PopID();
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        ImGui.PushID("hp_level");
+        DrawLevelSection(settings.Level);
+        ImGui.PopID();
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        ImGui.PushID("hp_text");
+        DrawValueTextBody("HP", settings, settings.Hp, hp, maxHp);
+        ImGui.PopID();
+    }
+
+    // The job icon: shown or not, which set, where (next to the name or free over the bar) and how big.
+    private void DrawIconSection(FrameJobIconSettings icon)
+    {
+        Widgets.SectionLabel("Job icon");
+
+        var enabled = icon.Enabled;
+        if (ImGui.Checkbox("Show the job icon", ref enabled))
+        {
+            icon.Enabled = enabled;
+            plugin.RequestSave();
+        }
+
+        var style = icon.Style;
+        if (EnumCombo("Icon set", ref style, value => value == PartyJobIconStyle.Light ? "Light (frame with the color of the role)" : "Plain (gold outline)"))
+        {
+            icon.Style = style;
+            plugin.RequestSave();
+        }
+
+        var placement = icon.Placement;
+        if (EnumCombo("Where##icon", ref placement, PlacementLabel))
+        {
+            icon.Placement = placement;
+            plugin.RequestSave();
+        }
+
+        if (placement == NamePartPlacement.Free)
+        {
+            var anchor = icon.Anchor;
+            if (EnumCombo("Position##icon", ref anchor, point => point.Label()))
+            {
+                icon.Anchor = anchor;
+                plugin.RequestSave();
+            }
+
+            var x = icon.OffsetX;
+            if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)##icon", ref x, 1, 5))
+            {
+                icon.OffsetX = x;
+                plugin.RequestSave();
+            }
+
+            var y = -icon.OffsetY;
+            if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)##icon", ref y, 1, 5))
+            {
+                icon.OffsetY = -y;
+                plugin.RequestSave();
+            }
+        }
+
+        var size = icon.SizePx;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Size (px)##icon", ref size, 1, 2))
+        {
+            icon.SizePx = Math.Clamp(size, 8, 64);
+            plugin.RequestSave();
+        }
+    }
+
+    // The level: shown or not, with "Lv" or not, where (next to the name or free over the bar), and the look of its text.
+    private void DrawLevelSection(FrameLevelSettings level)
+    {
+        Widgets.SectionLabel("Level");
+
+        var enabled = level.Enabled;
+        if (ImGui.Checkbox("Show the level", ref enabled))
+        {
+            level.Enabled = enabled;
+            plugin.RequestSave();
+        }
+
+        var prefix = level.Prefix;
+        if (ImGui.Checkbox("Write \"Lv\" before the number", ref prefix))
+        {
+            level.Prefix = prefix;
+            plugin.RequestSave();
+        }
+
+        var placement = level.Placement;
+        if (EnumCombo("Where##level", ref placement, PlacementLabel))
+        {
+            level.Placement = placement;
+            plugin.RequestSave();
+        }
+
+        ImGui.TextColored(Theme.TextMuted, "Next to the name, the level is the part nearest to it and the icon goes beyond it.");
+
+        ImGui.Spacing();
+
+        if (TextControls(level.Text, GlobalColors.DefaultLevelText, placement == NamePartPlacement.Free))
+            plugin.RequestSave();
+    }
+
+    private static string PlacementLabel(NamePartPlacement placement) => placement switch
+    {
+        NamePartPlacement.BeforeName => "Before the name",
+        NamePartPlacement.AfterName => "After the name",
+        NamePartPlacement.Free => "Free (its own position)",
+        _ => placement.ToString()
+    };
 
     // What is only about the party: space between bars, MP bar, and how the targeted member is marked.
-    private void DrawPartyOptions(PartyListSettings party)
+    // The icons that only exist on the party list: cutscene, leader and raise. (The job icon and the level are the ones of every frame, in the Frame tab.)
+    private void DrawPartyIcons(PartyListSettings party)
     {
-        Widgets.Card("##card_pf_options", 40, () =>
+        Widgets.SectionLabel("Cutscene icon");
+
+        var showCutscene = party.ShowCutsceneIcon;
+        if (ImGui.Checkbox("Show an icon when a member is watching a cutscene", ref showCutscene))
         {
-            Widgets.SectionLabel("Party options");
+            party.ShowCutsceneIcon = showCutscene;
+            plugin.RequestSave();
+        }
 
-            var spacing = party.RowSpacingPx;
-            if (ImGui.SliderInt("Space between bars (px)", ref spacing, 0, 30))
-            {
-                party.RowSpacingPx = spacing;
-                plugin.RequestSave();
-            }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The game's own icon of the status \"Viewing Cutscene\", the one its party list shows. Nothing is shown when the game does not say it.");
 
-            var showJobIcon = party.ShowJobIcon;
-            if (ImGui.Checkbox("Show the job icon", ref showJobIcon))
-            {
-                party.ShowJobIcon = showJobIcon;
-                plugin.RequestSave();
-            }
-
-            if (party.ShowJobIcon)
-            {
-                var iconStyle = party.JobIconStyle;
-                if (EnumCombo("Icon set", ref iconStyle, style => style == PartyJobIconStyle.Plain ? "Plain" : "Light"))
-                {
-                    party.JobIconStyle = iconStyle;
-                    plugin.RequestSave();
-                }
-
-                var iconSize = party.JobIconSizePx;
-                if (ImGui.SliderInt("Icon size (px)", ref iconSize, 8, 64))
-                {
-                    party.JobIconSizePx = iconSize;
-                    plugin.RequestSave();
-                }
-
-                var iconBarAnchor = party.JobIconBarAnchor;
-                if (EnumCombo("Anchor on the bar", ref iconBarAnchor, point => point.Label()))
-                {
-                    party.JobIconBarAnchor = iconBarAnchor;
-                    plugin.RequestSave();
-                }
-
-                var iconSelfAnchor = party.JobIconSelfAnchor;
-                if (EnumCombo("Anchor of the icon", ref iconSelfAnchor, point => point.Label()))
-                {
-                    party.JobIconSelfAnchor = iconSelfAnchor;
-                    plugin.RequestSave();
-                }
-
-                var iconOffsetX = party.JobIconOffsetX;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)", ref iconOffsetX, 1, 5))
-                {
-                    party.JobIconOffsetX = Math.Clamp(iconOffsetX, -500, 500);
-                    plugin.RequestSave();
-                }
-
-                // Up is plus (the saved value counts downwards).
-                var iconOffsetY = -party.JobIconOffsetY;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)", ref iconOffsetY, 1, 5))
-                {
-                    party.JobIconOffsetY = -Math.Clamp(iconOffsetY, -500, 500);
-                    plugin.RequestSave();
-                }
-            }
-
-            // The icon of a member who is watching a cutscene, right after the job icon: it works the same way.
-            ImGui.Spacing();
-            var showCutscene = party.ShowCutsceneIcon;
-            if (ImGui.Checkbox("Show an icon when a member is watching a cutscene", ref showCutscene))
-            {
-                party.ShowCutsceneIcon = showCutscene;
-                plugin.RequestSave();
-            }
-
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("The game's own icon of the status \"Viewing Cutscene\", the one its party list shows. Nothing is shown when the game does not say it.");
-
-            if (party.ShowCutsceneIcon)
-            {
-                var cutsceneSize = party.CutsceneIconSizePx;
-                if (ImGui.SliderInt("Cutscene icon size (px)", ref cutsceneSize, 8, 64))
-                {
-                    party.CutsceneIconSizePx = cutsceneSize;
-                    plugin.RequestSave();
-                }
-
-                var cutsceneBarAnchor = party.CutsceneIconBarAnchor;
-                if (EnumCombo("Cutscene icon: anchor on the bar", ref cutsceneBarAnchor, point => point.Label()))
-                {
-                    party.CutsceneIconBarAnchor = cutsceneBarAnchor;
-                    plugin.RequestSave();
-                }
-
-                var cutsceneSelfAnchor = party.CutsceneIconSelfAnchor;
-                if (EnumCombo("Cutscene icon: anchor of the icon", ref cutsceneSelfAnchor, point => point.Label()))
-                {
-                    party.CutsceneIconSelfAnchor = cutsceneSelfAnchor;
-                    plugin.RequestSave();
-                }
-
-                var cutsceneOffsetX = party.CutsceneIconOffsetX;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Cutscene icon: offset X (px)", ref cutsceneOffsetX, 1, 5))
-                {
-                    party.CutsceneIconOffsetX = Math.Clamp(cutsceneOffsetX, -500, 500);
-                    plugin.RequestSave();
-                }
-
-                // Up is plus (the saved value counts downwards).
-                var cutsceneOffsetY = -party.CutsceneIconOffsetY;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Cutscene icon: offset Y (px)", ref cutsceneOffsetY, 1, 5))
-                {
-                    party.CutsceneIconOffsetY = -Math.Clamp(cutsceneOffsetY, -500, 500);
-                    plugin.RequestSave();
-                }
-            }
-
-            // The icon of the party leader: it works like the cutscene icon.
-            ImGui.Spacing();
-            var showLeader = party.ShowLeaderIcon;
-            if (ImGui.Checkbox("Show the leader icon", ref showLeader))
-            {
-                party.ShowLeaderIcon = showLeader;
-                plugin.RequestSave();
-            }
-
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("The game's own icon of the party leader (the \"Party Leader\" status). Nothing is shown when you are alone. The preview puts it on the first member.");
-
-            if (party.ShowLeaderIcon)
-            {
-                var leaderSize = party.LeaderIconSizePx;
-                if (ImGui.SliderInt("Leader icon size (px)", ref leaderSize, 8, 64))
-                {
-                    party.LeaderIconSizePx = leaderSize;
-                    plugin.RequestSave();
-                }
-
-                var leaderBarAnchor = party.LeaderIconBarAnchor;
-                if (EnumCombo("Leader icon: anchor on the bar", ref leaderBarAnchor, point => point.Label()))
-                {
-                    party.LeaderIconBarAnchor = leaderBarAnchor;
-                    plugin.RequestSave();
-                }
-
-                var leaderSelfAnchor = party.LeaderIconSelfAnchor;
-                if (EnumCombo("Leader icon: anchor of the icon", ref leaderSelfAnchor, point => point.Label()))
-                {
-                    party.LeaderIconSelfAnchor = leaderSelfAnchor;
-                    plugin.RequestSave();
-                }
-
-                var leaderOffsetX = party.LeaderIconOffsetX;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Leader icon: offset X (px)", ref leaderOffsetX, 1, 5))
-                {
-                    party.LeaderIconOffsetX = Math.Clamp(leaderOffsetX, -500, 500);
-                    plugin.RequestSave();
-                }
-
-                // Up is plus (the saved value counts downwards).
-                var leaderOffsetY = -party.LeaderIconOffsetY;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Leader icon: offset Y (px)", ref leaderOffsetY, 1, 5))
-                {
-                    party.LeaderIconOffsetY = -Math.Clamp(leaderOffsetY, -500, 500);
-                    plugin.RequestSave();
-                }
-            }
-
-            // The icon of the raise that is being cast on a dead member: it is placed like the cutscene icon but sits behind the text.
-            ImGui.Spacing();
-            var showRaise = party.ShowRaiseIcon;
-            if (ImGui.Checkbox("Show the raise that is being cast on a dead member", ref showRaise))
-            {
-                party.ShowRaiseIcon = showRaise;
-                plugin.RequestSave();
-            }
-
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("The text of a dead member changes from Dead to Raising and the icon of the action being cast (Raise, Resurrection, Ascend, Egeiro, Verraise) shows behind it. It only knows the casts of members of your party that the game has loaded near you.");
-
-            if (party.ShowRaiseIcon)
-            {
-                var raiseSize = party.RaiseIconSizePx;
-                if (ImGui.SliderInt("Raise icon size (px)", ref raiseSize, 8, 64))
-                {
-                    party.RaiseIconSizePx = raiseSize;
-                    plugin.RequestSave();
-                }
-
-                var raiseBarAnchor = party.RaiseIconBarAnchor;
-                if (EnumCombo("Raise icon: anchor on the bar", ref raiseBarAnchor, point => point.Label()))
-                {
-                    party.RaiseIconBarAnchor = raiseBarAnchor;
-                    plugin.RequestSave();
-                }
-
-                var raiseSelfAnchor = party.RaiseIconSelfAnchor;
-                if (EnumCombo("Raise icon: anchor of the icon", ref raiseSelfAnchor, point => point.Label()))
-                {
-                    party.RaiseIconSelfAnchor = raiseSelfAnchor;
-                    plugin.RequestSave();
-                }
-
-                var raiseOffsetX = party.RaiseIconOffsetX;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Raise icon: offset X (px)", ref raiseOffsetX, 1, 5))
-                {
-                    party.RaiseIconOffsetX = Math.Clamp(raiseOffsetX, -500, 500);
-                    plugin.RequestSave();
-                }
-
-                // Up is plus (the saved value counts downwards).
-                var raiseOffsetY = -party.RaiseIconOffsetY;
-                if (NahjaUI.Core.Ui.CommitInput.Int("Raise icon: offset Y (px)", ref raiseOffsetY, 1, 5))
-                {
-                    party.RaiseIconOffsetY = -Math.Clamp(raiseOffsetY, -500, 500);
-                    plugin.RequestSave();
-                }
-            }
-        });
-
-        Widgets.Card("##card_pf_mp", 16, () =>
+        if (party.ShowCutsceneIcon)
         {
-            Widgets.SectionLabel("MP bar");
+            ImGui.PushID("pf_cutscene");
+            DrawPlacedIcon(party.CutsceneIconSizePx, v => party.CutsceneIconSizePx = v, party.CutsceneIconBarAnchor, v => party.CutsceneIconBarAnchor = v,
+                party.CutsceneIconOffsetX, v => party.CutsceneIconOffsetX = v,
+                party.CutsceneIconOffsetY, v => party.CutsceneIconOffsetY = v);
+            ImGui.PopID();
+        }
 
-            var mpMode = party.MpMode;
-            if (EnumCombo("Show it for", ref mpMode, PartyMpLabel))
-            {
-                party.MpMode = mpMode;
-                plugin.RequestSave();
-            }
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
 
-            var mpWidth = party.MpWidthPx;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Width (px, 0 = same as the bar)", ref mpWidth, 1, 10))
-            {
-                party.MpWidthPx = Math.Clamp(mpWidth, 0, 500);
-                plugin.RequestSave();
-            }
+        Widgets.SectionLabel("Leader icon");
 
-            var mpHeight = party.Look.MpHeightPx;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)", ref mpHeight, 1, 10))
-            {
-                party.Look.MpHeightPx = Math.Clamp(mpHeight, 1, 1000);
-                plugin.RequestSave();
-            }
+        var showLeader = party.ShowLeaderIcon;
+        if (ImGui.Checkbox("Show the leader icon", ref showLeader))
+        {
+            party.ShowLeaderIcon = showLeader;
+            plugin.RequestSave();
+        }
 
-            var barAnchor = party.MpBarAnchor;
-            if (EnumCombo("Anchor on the bar", ref barAnchor, point => point.Label()))
-            {
-                party.MpBarAnchor = barAnchor;
-                plugin.RequestSave();
-            }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The game's own icon of the party leader (the \"Party Leader\" status). Nothing is shown when you are alone. The preview puts it on the first member.");
 
-            var selfAnchor = party.MpSelfAnchor;
-            if (EnumCombo("Anchor of the MP bar", ref selfAnchor, point => point.Label()))
-            {
-                party.MpSelfAnchor = selfAnchor;
-                plugin.RequestSave();
-            }
+        if (party.ShowLeaderIcon)
+        {
+            ImGui.PushID("pf_leader");
+            DrawPlacedIcon(party.LeaderIconSizePx, v => party.LeaderIconSizePx = v, party.LeaderIconBarAnchor, v => party.LeaderIconBarAnchor = v,
+                party.LeaderIconOffsetX, v => party.LeaderIconOffsetX = v,
+                party.LeaderIconOffsetY, v => party.LeaderIconOffsetY = v);
+            ImGui.PopID();
+        }
 
-            var offsetX = party.MpOffsetX;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)", ref offsetX, 1, 5))
-            {
-                party.MpOffsetX = Math.Clamp(offsetX, -500, 500);
-                plugin.RequestSave();
-            }
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
 
-            // Up is plus (the saved value counts downwards, so the sign is turned in the editors).
-            var offsetY = -party.MpOffsetY;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)", ref offsetY, 1, 5))
-            {
-                party.MpOffsetY = -Math.Clamp(offsetY, -500, 500);
-                plugin.RequestSave();
-            }
+        Widgets.SectionLabel("Raise icon");
 
-        });
+        var showRaise = party.ShowRaiseIcon;
+        if (ImGui.Checkbox("Show the raise that is being cast on a dead member", ref showRaise))
+        {
+            party.ShowRaiseIcon = showRaise;
+            plugin.RequestSave();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The text of a dead member changes from Dead to Raising and the icon of the action being cast (Raise, Resurrection, Ascend, Egeiro, Verraise) shows behind it. It only knows the casts of members of your party that the game has loaded near you.");
+
+        if (party.ShowRaiseIcon)
+        {
+            ImGui.PushID("pf_raise");
+            DrawPlacedIcon(party.RaiseIconSizePx, v => party.RaiseIconSizePx = v, party.RaiseIconBarAnchor, v => party.RaiseIconBarAnchor = v,
+                party.RaiseIconOffsetX, v => party.RaiseIconOffsetX = v,
+                party.RaiseIconOffsetY, v => party.RaiseIconOffsetY = v);
+            ImGui.PopID();
+        }
     }
 
-    // Options shared by the two rows of a frame.
-    private void DrawFrameStatusOptions(HudBarSettings settings)
+    // The place of an icon over a bar: its size, one position (the same point of the bar and of the icon), and the offsets (up is plus: the saved Y counts downwards).
+    private void DrawPlacedIcon(int sizePx, Action<int> setSize, AnchorPoint barAnchor, Action<AnchorPoint> setBar,
+        int offsetX, Action<int> setX, int offsetY, Action<int> setY)
     {
-        if (selectedFrame != TargetPage)
-            return;
+        var size = sizePx;
+        if (ImGui.SliderInt("Icon size (px)", ref size, 8, 64))
+        {
+            setSize(size);
+            plugin.RequestSave();
+        }
 
+        var bar = barAnchor;
+        if (EnumCombo("Position", ref bar, point => point.Label()))
+        {
+            setBar(bar);
+            plugin.RequestSave();
+        }
+
+        var x = offsetX;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)", ref x, 1, 5))
+        {
+            setX(Math.Clamp(x, -500, 500));
+            plugin.RequestSave();
+        }
+
+        var y = -offsetY;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)", ref y, 1, 5))
+        {
+            setY(-Math.Clamp(y, -500, 500));
+            plugin.RequestSave();
+        }
+    }
+
+    // The MP bar of each member of the party: for whom, its size and its place on the bar of the member.
+    private void DrawPartyMp(PartyListSettings party)
+    {
+        var mpMode = party.MpMode;
+        if (EnumCombo("Show it for", ref mpMode, PartyMpLabel))
+        {
+            party.MpMode = mpMode;
+            plugin.RequestSave();
+        }
+
+        var mpWidth = party.MpWidthPx;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Width (px, 0 = same as the bar)", ref mpWidth, 1, 10))
+        {
+            party.MpWidthPx = Math.Clamp(mpWidth, 0, 500);
+            plugin.RequestSave();
+        }
+
+        var mpHeight = party.Look.MpHeightPx;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)", ref mpHeight, 1, 10))
+        {
+            party.Look.MpHeightPx = Math.Clamp(mpHeight, 1, 1000);
+            plugin.RequestSave();
+        }
+
+        var barAnchor = party.MpBarAnchor;
+        if (EnumCombo("Position", ref barAnchor, point => point.Label()))
+        {
+            party.MpBarAnchor = barAnchor;
+            plugin.RequestSave();
+        }
+
+        var offsetX = party.MpOffsetX;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)", ref offsetX, 1, 5))
+        {
+            party.MpOffsetX = Math.Clamp(offsetX, -500, 500);
+            plugin.RequestSave();
+        }
+
+        // Up is plus (the saved value counts downwards, so the sign is turned in the editors).
+        var offsetY = -party.MpOffsetY;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)", ref offsetY, 1, 5))
+        {
+            party.MpOffsetY = -Math.Clamp(offsetY, -500, 500);
+            plugin.RequestSave();
+        }
     }
 
     // One row of icons of the party (enhancements or enfeeblements): what it shows, where it goes, how big the icons are.
-    private void DrawStatusRows(string cardId, string title, StatusRowSettings row, bool isEnhancement, StatusSearchState search, bool canAttach = true, bool canOnlyMine = true)
+    private void DrawStatusRows(string cardId, string title, StatusRowSettings row, bool isEnhancement, StatusSearchState search, bool canAttach = true, bool canOnlyMine = true, bool flat = false, string barName = "The HP bar")
     {
         var kind = isEnhancement ? "enhancement" : "enfeeblement";
 
@@ -646,9 +759,13 @@ internal sealed class HudBarEditor
                 : Array.Empty<StatusSearchResult>();
         }
 
-        Widgets.Card(cardId, 44 + plugin.Configuration.Filters.Filters.Count * 2 + row.StatusIds.Count + search.Results.Count + row.ExtraStatusIds.Count + extra.Results.Count, () =>
+        var lines = 44 + plugin.Configuration.Filters.Filters.Count * 2 + row.StatusIds.Count + search.Results.Count + row.ExtraStatusIds.Count + extra.Results.Count;
+
+        void Body()
         {
-            Widgets.SectionLabel(title);
+            // In a flat page the tab already says "Enhancements" or "Enfeeblements".
+            if (!flat)
+                Widgets.SectionLabel(title);
 
             var enabled = row.Enabled;
             if (ImGui.Checkbox($"Show {kind}s next to the bar", ref enabled))
@@ -657,7 +774,7 @@ internal sealed class HudBarEditor
                 plugin.RequestSave();
             }
 
-            // On the party list nobody applies enfeeblements to their friends: the option would only hide them all.
+            // Where nobody applies them (enfeeblements on friends, enhancements on enemies) the option would only hide them all.
             if (canOnlyMine)
             {
                 var onlyMine = row.OnlyMine;
@@ -688,9 +805,9 @@ internal sealed class HudBarEditor
             if (canAttach)
             {
                 var otherName = isEnhancement ? "The enfeeblements row" : "The enhancements row";
-                if (ImGui.BeginCombo("Attach to", row.AttachTo == StatusRowAttach.Frame ? "The frame" : otherName, ImGuiComboFlags.None))
+                if (ImGui.BeginCombo("Attach to", row.AttachTo == StatusRowAttach.Frame ? barName : otherName, ImGuiComboFlags.None))
                 {
-                    if (ImGui.Selectable("The frame", row.AttachTo == StatusRowAttach.Frame))
+                    if (ImGui.Selectable(barName, row.AttachTo == StatusRowAttach.Frame))
                     {
                         row.AttachTo = StatusRowAttach.Frame;
                         plugin.RequestSave();
@@ -708,16 +825,9 @@ internal sealed class HudBarEditor
 
             var attachedToRow = canAttach && row.AttachTo == StatusRowAttach.OtherRow;
             var barAnchor = row.BarAnchor;
-            if (EnumCombo(attachedToRow ? "Anchor on the other row" : "Anchor on the bar", ref barAnchor, point => point.Label()))
+            if (EnumCombo(attachedToRow ? "Position on the other row" : "Position", ref barAnchor, point => point.Label()))
             {
                 row.BarAnchor = barAnchor;
-                plugin.RequestSave();
-            }
-
-            var iconAnchor = row.IconAnchor;
-            if (EnumCombo("Anchor of the first icon", ref iconAnchor, point => point.Label()))
-            {
-                row.IconAnchor = iconAnchor;
                 plugin.RequestSave();
             }
 
@@ -825,7 +935,19 @@ internal sealed class HudBarEditor
             }
 
             DrawExtraStatusList(row, kind, cardId, extra);
-        });
+        }
+
+        // Flat: no card, one page of the tab. The id scope keeps the labels of this page apart from the ones of the other tabs.
+        if (flat)
+        {
+            ImGui.PushID(cardId);
+            Body();
+            ImGui.PopID();
+        }
+        else
+        {
+            Widgets.Card(cardId, lines, Body);
+        }
     }
 
     // Statuses that are always shown whoever applied them, even with "only the ones I applied" on.
@@ -873,12 +995,12 @@ internal sealed class HudBarEditor
     private readonly Dictionary<string, StatusSearchState> otherRowSearches = new();
 
     /// <summary>One row of status icons for another page (the nameplates): the same card as the one of the frames.</summary>
-    internal void DrawStatusRowCard(string cardId, string title, StatusRowSettings row, bool isEnhancement, bool canAttach = true)
+    internal void DrawStatusRowCard(string cardId, string title, StatusRowSettings row, bool isEnhancement, bool canAttach = true, string barName = "The nameplate", bool flat = false, bool canOnlyMine = true)
     {
         if (!otherRowSearches.TryGetValue(cardId, out var search))
             otherRowSearches[cardId] = search = new StatusSearchState();
 
-        DrawStatusRows(cardId, title, row, isEnhancement, search, canAttach);
+        DrawStatusRows(cardId, title, row, isEnhancement, search, canAttach, canOnlyMine: canOnlyMine, flat: flat, barName: barName);
     }
 
     // The filters of the Filters page: the statuses of a ticked filter count as part of the list. The ticked ones come first, in the order
@@ -1174,9 +1296,8 @@ internal sealed class HudBarEditor
         }
     }
 
-    private void DrawName(HudBarSettings settings)
+    private void DrawNameBody(HudBarSettings settings)
     {
-        Widgets.Card("##card_uf_name", selectedFrame == HpPage ? 13 : 14, () =>
         {
             Widgets.SectionLabel("Name");
 
@@ -1209,31 +1330,13 @@ internal sealed class HudBarEditor
 
             if (TextControls(settings.Name))
                 plugin.RequestSave();
-        });
+        }
     }
 
-    private void DrawHp(HudBarSettings settings)
-    {
-        // What it looks like right now, with the real HP of this frame's unit (or a sample one).
-        var snapshot = plugin.GameData.Current;
-        var unit = selectedFrame switch
-        {
-            TargetPage => snapshot.Target,
-            TargetOfTargetPage => snapshot.TargetOfTarget,
-            FocusPage => snapshot.Focus,
-            _ => snapshot.Player
-        };
-
-        DrawValueText("##card_uf_hp", "HP", settings, settings.Hp, unit?.Hp ?? 104071u, unit?.MaxHp ?? 140000u);
-    }
-
-    // The card of a number text (HP or MP): what it says, decimals, and the look of the text.
-    // Both bars use it, so they have exactly the same choices.
-    private void DrawValueText(string cardId, string name, IValueTextFormat format, FrameTextSettings text, uint current, uint max)
+    private void DrawValueTextBody(string name, IValueTextFormat format, FrameTextSettings text, uint current, uint max)
     {
         var custom = format.HpPreset == HpTextPreset.Custom;
 
-        Widgets.Card(cardId, custom ? 19 : 16, () =>
         {
             Widgets.SectionLabel($"{name} text");
 
@@ -1285,7 +1388,7 @@ internal sealed class HudBarEditor
 
             ImGui.Spacing();
             ImGui.TextColored(Theme.TextMuted, $"Now it reads: {UnitTextFormatter.FormatValue(format, current, max)}");
-        });
+        }
     }
 
     // The two kinds of settings (a frame and the MP text) keep the same properties; the editor writes them through these.
@@ -1296,40 +1399,39 @@ internal sealed class HudBarEditor
 
     // ---------------------------------------------------------------- HP bar and MP bar of the player
 
-    private void DrawMp(HudBarSettings settings)
+    // The MP bar tab: one continuous page, no cards, like the HP bar tab.
+    private void DrawPlayerMpBar(HudBarSettings settings)
     {
         var player = plugin.GameData.Current.Player;
-        DrawMpBarCard(settings);
-        DrawValueText("##card_uf_mp_text", "MP", settings.MpText, settings.MpText.Text, player?.Mp ?? 8400u, player?.MaxMp ?? 12000u);
-    }
 
-    private void DrawMpBarCard(HudBarSettings settings)
-    {
-        Widgets.Card("##card_uf_mp", 13, () =>
+        var boxLayout = plugin.HudBarSystem.MpElement.Layout;
+
+        var boxWidth = boxLayout.Width;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Width (px)", ref boxWidth, 1, 10))
         {
-            Widgets.SectionLabel("MP bar");
+            boxLayout.Width = Math.Clamp(boxWidth, 1, 4000);
+            plugin.RequestSave();
+        }
 
-            var boxLayout = plugin.HudBarSystem.MpElement.Layout;
+        var boxHeight = boxLayout.Height;
+        if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)", ref boxHeight, 1, 10))
+        {
+            boxLayout.Height = Math.Clamp(boxHeight, 1, 1000);
+            plugin.RequestSave();
+        }
 
-            var boxWidth = boxLayout.Width;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Width (px)", ref boxWidth, 1, 10))
-            {
-                boxLayout.Width = Math.Clamp(boxWidth, 1, 4000);
-                plugin.RequestSave();
-            }
+        ImGui.Spacing();
 
-            var boxHeight = boxLayout.Height;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Height (px)", ref boxHeight, 1, 10))
-            {
-                boxLayout.Height = Math.Clamp(boxHeight, 1, 1000);
-                plugin.RequestSave();
-            }
+        if (DrawJobsMenu("mp", "MP Bar", settings.IsMpOn, settings.SetMpOn, showCount: false))
+            plugin.RequestSave();
 
-            ImGui.Spacing();
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
 
-            if (DrawJobsMenu("mp", "MP bar", settings.IsMpOn, settings.SetMpOn, "Crafters show CP and gatherers GP."))
-                plugin.RequestSave();
-        });
+        ImGui.PushID("mp_text");
+        DrawValueTextBody("MP", settings.MpText, settings.MpText.Text, player?.Mp ?? 8400u, player?.MaxMp ?? 12000u);
+        ImGui.PopID();
     }
 
     // A color of the Appearance page, or its own when "Custom color" is on. Turning it on starts from the color in use, so nothing jumps.
@@ -1376,7 +1478,7 @@ internal sealed class HudBarEditor
     }
 
     // How many jobs have the bar on, and a button that opens the menu to choose them (the same menu as the trackers).
-    private bool DrawJobsMenu(string key, string name, Func<uint, bool> isOn, Action<uint, bool> setOn, string? note = null)
+    private bool DrawJobsMenu(string key, string name, Func<uint, bool> isOn, Action<uint, bool> setOn, string? note = null, bool showCount = true)
     {
         var total = 0;
         var on = 0;
@@ -1390,7 +1492,8 @@ internal sealed class HudBarEditor
             }
         }
 
-        ImGui.TextColored(Theme.TextMuted, on == total ? $"The {name} shows on every job." : $"The {name} shows on {on} of {total} jobs.");
+        if (showCount)
+            ImGui.TextColored(Theme.TextMuted, on == total ? $"The {name} shows on every job." : $"The {name} shows on {on} of {total} jobs.");
 
         if (note is not null)
             ImGui.TextColored(Theme.TextMuted, note);
@@ -1522,29 +1625,32 @@ internal sealed class HudBarEditor
 
     // The point of the bar, the two offsets, the size, the font and the colour of one text.
     // defaultColor: the color the text starts with when it has its own one (it gets a reset button back to it).
-    internal static bool TextControls(FrameTextSettings text, Vector4? defaultColor = null)
+    internal static bool TextControls(FrameTextSettings text, Vector4? defaultColor = null, bool withPlace = true)
     {
         var changed = false;
 
-        var anchor = text.Anchor;
-        if (EnumCombo("Position", ref anchor, point => point.Label()))
+        if (withPlace)
         {
-            text.Anchor = anchor;
-            changed = true;
-        }
+            var anchor = text.Anchor;
+            if (EnumCombo("Position", ref anchor, point => point.Label()))
+            {
+                text.Anchor = anchor;
+                changed = true;
+            }
 
-        var x = text.OffsetX;
-        if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)", ref x, 1, 5))
-        {
-            text.OffsetX = x;
-            changed = true;
-        }
+            var x = text.OffsetX;
+            if (NahjaUI.Core.Ui.CommitInput.Int("Offset X (px)", ref x, 1, 5))
+            {
+                text.OffsetX = x;
+                changed = true;
+            }
 
-        var y = -text.OffsetY;
-        if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)", ref y, 1, 5))
-        {
-            text.OffsetY = -y;
-            changed = true;
+            var y = -text.OffsetY;
+            if (NahjaUI.Core.Ui.CommitInput.Int("Offset Y (px)", ref y, 1, 5))
+            {
+                text.OffsetY = -y;
+                changed = true;
+            }
         }
 
         // Font sizes are fixed steps: each one is a real font, so the text is always sharp.

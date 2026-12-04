@@ -271,6 +271,38 @@ internal sealed class NamePlateModule : IDisposable
                 DrawListFade.FadeSince(drawList, fadeMark, Fade.Alpha);
             }
         }
+
+        DrawIconsWithoutPlate(drawList, scale, settings, snapshot);
+    }
+
+    // A member of the party the game draws no plate for at all (its name and bar are off or hidden by its own options): his class icon still
+    // floats over his head, so the party can be told apart without names. Members with a plate are drawn by the plate itself.
+    private void DrawIconsWithoutPlate(ImDrawListPtr drawList, float scale, NamePlateSettings settings, GameSnapshot snapshot)
+    {
+        var style = settings.Party;
+        if (!style.Active || !style.ShowClassIconAlone || snapshot.NamePlates is null)
+            return;
+
+        var withPlate = new HashSet<uint>(snapshot.NamePlates.Where(p => p.Relation == NamePlateRelation.Party).Select(p => p.EntityId));
+        var ownId = snapshot.Player?.EntityId ?? 0u;
+
+        foreach (var member in snapshot.Party)
+        {
+            if (member.EntityId == ownId || member.JobId == 0 || withPlate.Contains(member.EntityId))
+                continue;
+
+            if (Plugin.ObjectTable.SearchByEntityId(member.EntityId) is not { } gameObject)
+                continue;
+
+            // A bit over the head. The game's own plate sits about there.
+            if (!Plugin.GameGui.WorldToScreen(gameObject.Position + new Vector3(0f, 2.2f, 0f), out var screen))
+                continue;
+
+            var side = MathF.Max(MathF.Round(style.NameIconSizePx * scale), 4f);
+            var min = new Vector2(MathF.Round(screen.X - side / 2f), MathF.Round(screen.Y - side));
+            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(62100u + member.JobId)).GetWrapOrEmpty();
+            drawList.AddImage(texture.Handle, min, min + new Vector2(side, side), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
+        }
     }
 
     // One made-up plate of the kind whose tab is open, over a fixed place of the screen (a bit above the middle), with every piece it can have
@@ -381,6 +413,12 @@ internal sealed class NamePlateModule : IDisposable
             gameMarkerIcons.TryGetValue(plate.Key, out markerIconId);
         }
 
+        // In some contents (the Frontline, for example) the game puts another icon in the slot of the job icon of a party member (the
+        // gauge of the Frontline). The icon of a party member is always his job when we know it; the game's icon is only kept when it
+        // wants one (a zero or less means the game shows none, and that is respected).
+        if (plate.Relation == NamePlateRelation.Party && nameIconId > 0 && partyJobs.TryGetValue(plate.EntityId, out var knownJob) && knownJob != 0)
+            nameIconId = (int)(62100u + knownJob);
+
         var hasHp = plate.Relation != NamePlateRelation.Other;
 
         // The small icon belongs to enemies and players. On friendly battle NPCs (the turn-in NPCs of a FATE, for example) the value
@@ -443,7 +481,7 @@ internal sealed class NamePlateModule : IDisposable
         {
             var cutsceneSide = MathF.Max(MathF.Round(style.CutsceneIconSizePx * scale), 4f);
             var cutsceneAttach = min + (max - min) * style.CutsceneIconBarAnchor.Fraction() + new Vector2(style.CutsceneIconOffsetX, style.CutsceneIconOffsetY) * scale;
-            var cutsceneMin = cutsceneAttach - new Vector2(cutsceneSide, cutsceneSide) * style.CutsceneIconSelfAnchor.Fraction();
+            var cutsceneMin = cutsceneAttach - new Vector2(cutsceneSide, cutsceneSide) * style.CutsceneIconBarAnchor.Fraction();
             cutsceneMin = new Vector2(MathF.Round(cutsceneMin.X), MathF.Round(cutsceneMin.Y));
             var cutsceneTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(GameDataProvider.CutsceneIconId)).GetWrapOrEmpty();
             drawList.AddImage(cutsceneTexture.Handle, cutsceneMin, cutsceneMin + new Vector2(cutsceneSide, cutsceneSide), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
@@ -600,7 +638,7 @@ internal sealed class NamePlateModule : IDisposable
             // A point of the progress bar on a point of the HP bar, then moved by the offsets (plus Y is up in the page, saved downwards).
             var hpBarSize = max - min;
             var progressBarPos = min + hpBarSize * style.ProgressBarBarAnchor.Fraction()
-                                 - new Vector2(progressBarWidth, progressBarHeight) * style.ProgressBarSelfAnchor.Fraction();
+                                 - new Vector2(progressBarWidth, progressBarHeight) * style.ProgressBarBarAnchor.Fraction();
             progressBarPos = new Vector2(MathF.Round(progressBarPos.X), MathF.Round(progressBarPos.Y));
 
             progressBarPos += new Vector2(MathF.Round(style.ProgressBarOffsetX * scale), MathF.Round(style.ProgressBarOffsetY * scale));
