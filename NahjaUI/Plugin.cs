@@ -636,6 +636,15 @@ public sealed class Plugin : IDalamudPlugin
             return;
         }
 
+        // The hidden "Debug" page of the window (the icon and the text of a status or an action by name or id): shown until the game is closed.
+        if (argument == "debug")
+        {
+            NahjaUI.Windows.MainWindow.ShowDebugPage = !NahjaUI.Windows.MainWindow.ShowDebugPage;
+            Configuration.SelectedPage = NahjaUI.Windows.MainWindow.ShowDebugPage ? "Debug" : "General";
+            MainWindow.IsOpen = true;
+            return;
+        }
+
         // Shows the areas of the game's windows that NahjaUI cuts around (to find which window cuts a frame); use it again to hide them.
         if (argument == "covers")
         {

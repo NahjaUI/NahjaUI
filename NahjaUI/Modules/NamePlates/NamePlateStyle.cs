@@ -66,6 +66,9 @@ public class NamePlateStyle
 
     // Party plates only: when the game draws nothing at all for a member (no name, no bar), his class icon stays, centered over his head.
     public bool ShowClassIconAlone { get; set; } = true;
+
+    // Party plates: which of the game's job icons is the class icon of a member (plain with the gold outline, or light with the color of the role).
+    public PartyJobIconStyle JobIconStyle { get; set; } = PartyJobIconStyle.Plain;
     public int CutsceneIconSizePx { get; set; } = 24;
     public AnchorPoint CutsceneIconBarAnchor { get; set; } = AnchorPoint.Right;
     public int CutsceneIconOffsetX { get; set; } = 27; // one position: 3 px away from the bar, the icon is 24 px

@@ -328,26 +328,34 @@ public class ReaperGaugeSettings
     /// <summary>The color of the two pips while Enshrouded (the next button is Void Reaping or Cross Reaping). Pink magenta, like their icons and the Void Shroud.</summary>
     public Vector4 EnshroudColor { get; set; } = new(0.95f, 0.25f, 0.65f, 1f);
 
-    /// <summary>The arch above the character while Enhanced Harpe is on (Hell's Ingress and Hell's Egress give it; 10 seconds): the next Harpe is instant. The part in color is the time left.</summary>
-    public bool ShowEnhancedHarpeAura { get; set; } = true;
+    /// <summary>
+    /// The arch above the character while Enhanced Harpe is on (Hell's Ingress and Hell's Egress give it; 10 seconds): the next Harpe is instant. The part in color is the time left.
+    /// Off by default: it is not relevant enough to ask for the eyes of the player.
+    /// </summary>
+    public bool ShowEnhancedHarpeAura { get; set; } = false;
 
+    /// <summary>The opacity of every aura of the Reaper (the arch of Harpe and the side ones).</summary>
     public float EnhancedHarpeAuraOpacity { get; set; } = 1f;
 
     /// <summary>
-    /// The arch above the character while Plentiful Harvest can be used: Immortal Sacrifice is on and Bloodsown Circle is not (30 seconds). It shares the box of
-    /// Enhanced Harpe and takes its place while it lasts. The opacity is the one of Enhanced Harpe.
+    /// The side aura of Plentiful Harvest (the ability): Immortal Sacrifice is on and Bloodsown Circle is not (30 seconds, the life of Immortal Sacrifice). Outer lane.
     /// </summary>
     public bool ShowPlentifulHarvestAura { get; set; } = true;
 
     /// <summary>
-    /// The arch above the character while Ideal Host is on (Plentiful Harvest gives it; 30 seconds): the next Enshroud costs no Shroud. It shares the box
-    /// of Enhanced Harpe, goes after Plentiful Harvest and before Enhanced Harpe. The opacity is the one of Enhanced Harpe.
+    /// The side aura of Enshroud (the ability), tracked with Ideal Host, the buff that Plentiful Harvest gives (30 seconds): the next Enshroud costs no Shroud. Inner lane.
+    /// The name of the setting is the old one, kept so the saved profiles keep their choice.
     /// </summary>
     public bool ShowIdealHostAura { get; set; } = true;
 
     /// <summary>
-    /// The arch above the character while Perfectio Parata is on (30 seconds): after Communio, Perfectio can be used. Perfectio Occulta (hidden, from Plentiful Harvest) is not tracked: its only effect is this buff. It shares the box of Enhanced Harpe and
-    /// goes first of all. The opacity is the one of Enhanced Harpe.
+    /// The side aura of Sacrificium (the ability), tracked with Oblatio, the buff that Enshroud gives from level 92 (30 seconds). Inner lane.
+    /// </summary>
+    public bool ShowSacrificiumAura { get; set; } = true;
+
+    /// <summary>
+    /// The side aura of Perfectio (the ability), tracked with Perfectio Parata (30 seconds): Communio gives it if Perfectio Occulta, the hidden buff of Plentiful Harvest, is on.
+    /// Inner lane. The name of the setting is the old one, kept so the saved profiles keep their choice.
     /// </summary>
     public bool ShowPerfectioParataAura { get; set; } = true;
 }
@@ -749,6 +757,14 @@ public class ExtraGaugesSettings
     }
 }
 
+/// <summary>How the Rattling Coil stacks of the Viper are shown when the Serpent Offering bar is there.</summary>
+public enum VprCoilMode
+{
+    Number,
+    Pips,
+    Both
+}
+
 /// <summary>What the user can change in one row of a generic gauge: to show it, its colours (the ones that were not changed follow the default) and its look.</summary>
 [Serializable]
 public class ExtraPartSettings
@@ -757,6 +773,12 @@ public class ExtraPartSettings
 
     /// <summary>The numbers and seconds written on the row: place, offsets, size, font and colour (same controls as every other text).</summary>
     public FrameTextSettings Text { get; set; } = new() { Anchor = AnchorPoint.Center, TextSize = 9 };
+
+    /// <summary>A second text on the row (the seconds of Ready to Reawaken on the Serpent Offering bar): its own place, size, font and colour.</summary>
+    public FrameTextSettings Text2 { get; set; } = new() { Anchor = AnchorPoint.Right, OffsetX = -6, TextSize = 9 };
+
+    /// <summary>A third text on the row (the Rattling Coil stacks on the Serpent Offering bar), on the left.</summary>
+    public FrameTextSettings Text3 { get; set; } = new() { Anchor = AnchorPoint.Left, OffsetX = 6, TextSize = 9 };
 
     private Vector4 backgroundColorValue = NahjaUI.Core.Ui.Theme.BarBackground;
     public bool CustomBackground { get; set; }
@@ -785,6 +807,23 @@ public class ExtraPartSettings
 
     /// <summary>The DoT bars of the Bard: the seconds left from which a bar changes colour (time to refresh). Null: 6.</summary>
     public float? WarnSeconds { get; set; }
+
+    /// <summary>The Vipersight of the Viper: the two pips of every pair change places (Steel Fangs on the right, Reaving Fangs on the left), as some players have their game's gauge.</summary>
+    public bool SwapSides { get; set; }
+
+    /// <summary>The number of Rattling Coil stacks changes colour when they are at their maximum (on by default), to the colour below (yellow by default).</summary>
+    public bool ColorAtMax { get; set; } = true;
+
+    public Vector4 MaxColor { get; set; } = DefaultMaxColor;
+
+    /// <summary>The yellow of the number at the maximum stacks.</summary>
+    public static readonly Vector4 DefaultMaxColor = new(1f, 0.82f, 0.30f, 1f);
+
+    /// <summary>The Rattling Coil of the Viper, once the Serpent Offering bar is there: a number on that bar (default), the row of pips only, or both. Before that level it is always the pips.</summary>
+    public VprCoilMode CoilMode { get; set; } = VprCoilMode.Number;
+
+    /// <summary>The Serpent Offering row of the Viper: no number for the Rattling Coil stacks while there are none.</summary>
+    public bool HideCoilZero { get; set; }
 
     /// <summary>The colours the user changed, by index of the row's list of colours.</summary>
     public System.Collections.Generic.Dictionary<int, Vector4> Colors { get; set; } = new();

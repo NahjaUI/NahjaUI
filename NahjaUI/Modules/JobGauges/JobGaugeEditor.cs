@@ -436,6 +436,33 @@ internal sealed class JobGaugeEditor
     }
 
     // The page of a job with a generic gauge (melee, physical ranged and casters): the same controls for all of them, one block for each row.
+    /// <summary>The only switch of the Rattling Coil row of the Viper (the Jobs page draws it where the Show of the other rows is): hidden, the pips, a number on the Serpent Offering bar, or both.
+    /// The number and the pips only differ from the level of the Serpent Offering bar; before it the pips are what there is.</summary>
+    internal void DrawCoilMode()
+    {
+        var partSettings = plugin.Configuration.JobGauges.Extra.For("VPR").Part("coil");
+        string[] names = { "Hidden", "Pips", "Number on the Serpent Offering bar", "Pips and number" };
+        var current = !partSettings.Show ? 0 : partSettings.CoilMode switch { VprCoilMode.Pips => 1, VprCoilMode.Number => 2, _ => 3 };
+
+        ImGui.SetNextItemWidth(320f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo("Show Rattling Coil as##vpr_coil_mode", names[current]))
+        {
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (!ImGui.Selectable(names[i], i == current))
+                    continue;
+
+                partSettings.Show = i != 0;
+                if (i != 0)
+                    partSettings.CoilMode = i == 1 ? VprCoilMode.Pips : i == 2 ? VprCoilMode.Number : VprCoilMode.Both;
+
+                plugin.RequestSave();
+            }
+
+            ImGui.EndCombo();
+        }
+    }
+
     /// <summary>The settings of ONE row of a generic gauge (size, space between pips and colours), for the Jobs page. Its switch is on the list.</summary>
     internal void DrawGaugePart(uint jobId, string partId)
     {
@@ -454,13 +481,21 @@ internal sealed class JobGaugeEditor
         var id = def.Abbr.ToLowerInvariant();
         var element = plugin.JobGaugeSystem.ElementsOf(def.Abbr)[index];
 
-        Widgets.Card($"##card_part_{id}{part.Id}", 30 + part.Colors.Length * 2, () =>
+        Widgets.Card($"##card_part_{id}{part.Id}", 30 + part.Colors.Length * 2 + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0), () =>
         {
             SizeControls(part.Label, element.Layout);
 
             // Only the rows of pips or slots have space between their parts (the bars do not).
             if (def.Sample.FirstOrDefault(p => p.Id == part.Id)?.Kind != GaugePartKind.Bar)
                 Slider($"Space between pips (px)##{id}{part.Id}gap", partSettings.GapPx ?? settings.GapPx, 20, v => partSettings.GapPx = v);
+
+            // The Vipersight: swap the places of the two pips of every pair.
+            if (part.Id == "sight")
+                Check($"Swap left and right##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);
+
+            // The Viper's row of coils: reverse the order of Serpent's Tail, Twinfang and Twinblood when they light up.
+            if (part.Id == "ogcd" && def.Abbr == "VPR")
+                Check($"Reverse the order of Serpent's Tail, Twinfang and Twinblood##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);
 
             // A row with a refresh warning (the DoTs): from how many seconds left the bar changes colour (and where its mark is).
             if (part.WarnSeconds > 0f)
@@ -479,12 +514,38 @@ internal sealed class JobGaugeEditor
                 Color($"{part.ColorNames[c]} color##{id}{part.Id}{c}", settings.ColorOf(part, c), false, v => partSettings.Colors[colorIndex] = v, part.Colors[c]);
             }
 
-            // The look of this row alone: the writing on it, its background and its border (and the marks, if it has any).
+            // The look of this row alone: the writing on it (only the rows that have some: the bars), its background and its border (and the marks, if it has any).
             ImGui.Spacing();
-            ImGui.PushID($"{id}{part.Id}Text");
-            if (HudBarEditor.TextControls(partSettings.Text))
-                plugin.RequestSave();
-            ImGui.PopID();
+            var sample = def.Sample.FirstOrDefault(p => p.Id == part.Id);
+            if (sample is null || sample.Kind == GaugePartKind.Bar || sample.Text is not null)
+            {
+                ImGui.PushID($"{id}{part.Id}Text");
+                if (HudBarEditor.TextControls(partSettings.Text))
+                    plugin.RequestSave();
+                ImGui.PopID();
+            }
+
+            // The Serpent Offering bar has a second text: the seconds of Ready to Reawaken.
+            if (part.Id == "offering" && def.Abbr == "VPR")
+            {
+                ImGui.Spacing();
+                Widgets.SectionLabel("Ready to Reawaken (seconds left)");
+                ImGui.PushID($"{id}{part.Id}Text2");
+                if (HudBarEditor.TextControls(partSettings.Text2))
+                    plugin.RequestSave();
+                ImGui.PopID();
+
+                ImGui.Spacing();
+                Widgets.SectionLabel("Rattling Coil (stacks)");
+                Check($"Hide the number while there are no stacks##{id}{part.Id}hidecoil0", partSettings.HideCoilZero, v => partSettings.HideCoilZero = v);
+                Check($"Change the color at the maximum stacks##{id}{part.Id}maxcoil", partSettings.ColorAtMax, v => partSettings.ColorAtMax = v);
+                if (partSettings.ColorAtMax)
+                    Color($"Maximum stacks color##{id}{part.Id}maxcolor", partSettings.MaxColor, false, v => partSettings.MaxColor = v, ExtraPartSettings.DefaultMaxColor);
+                ImGui.PushID($"{id}{part.Id}Text3");
+                if (HudBarEditor.TextControls(partSettings.Text3))
+                    plugin.RequestSave();
+                ImGui.PopID();
+            }
 
             ImGui.Spacing();
             if (HudBarEditor.BackgroundAndBorder($"bgbd7_{id}{part.Id}", "Background color", "Border color",

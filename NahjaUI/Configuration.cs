@@ -47,6 +47,12 @@ public class Configuration : IPluginConfiguration
     /// <summary>Which set of invented names streamer mode gives. A new number (the "Change names" button) gives everyone a different name.</summary>
     public int StreamerSeed { get; set; }
 
+    /// <summary>
+    /// Something that hangs from a piece that is hidden (switched off, or of a job that does not have it yet) takes that piece's anchor, so the column closes the gap.
+    /// Turned off, the gap stays where the saved positions put it.
+    /// </summary>
+    public bool CollapseHiddenAnchors { get; set; } = true;
+
     // Page selected in the sidebar of the main window.
     public string SelectedPage { get; set; } = "General";
 

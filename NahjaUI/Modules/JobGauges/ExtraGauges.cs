@@ -89,12 +89,18 @@ internal static class ExtraGauges
 
         new(41, "VPR", "Viper", new GaugePartDef[]
         {
-            new("coil", "Rattling Coil", 6, new[] { C(0.35f, 0.85f, 0.55f) }, new[] { "Rattling Coil" }),
-            new("offering", "Serpent Offering", 6, new[] { C(0.30f, 0.75f, 0.50f), C(1f, 0.70f, 0.30f) }, new[] { "Serpent Offering", "Anguine Tribute (reawakened)" }, Half)
+            // The two blades of the game's Vipersight as two pips: the side the game's gauge lights is lit. The colour says the step: yellow for the starter (the game's Honed glow),
+            // the finisher step says the direction: flank green, rear red.
+            new("sight", "Vipersight", 6, new[] { C(1f, 0.82f, 0.30f), C(0.35f, 0.90f, 0.35f), C(0.92f, 0.25f, 0.30f), C(0.55f, 0.90f, 1f), C(1f, 0.55f, 0.15f), C(0.55f, 0.95f, 0.70f), C(1f, 0.58f, 0.58f), C(0.62f, 0.55f, 1f) }, new[] { "Starter and middle step", "Flank finisher (Hunter's)", "Rear finisher (Swiftskin's)", "Reawaken (generations left)", "AoE combo", "Vicewinder: Hunter's Coil (flank)", "Vicewinder: Swiftskin's Coil (rear)", "Vicepit (AoE twinblade)" }),
+            new("ogcd", "Serpent's Tail / Twinfang / Twinblood", 6, new[] { C(0.65f, 0.48f, 0.92f) }, new[] { "Ready to use" }, Level: 55),
+            new("coil", "Rattling Coil", 6, new[] { C(0.96f, 0.45f, 0.50f) }, new[] { "Rattling Coil" }, Level: 82),
+            new("offering", "Serpent Offering", 6, new[] { C(0.95f, 0.35f, 0.15f), C(0.35f, 0.65f, 1f) }, new[] { "Serpent Offering (below 50)", "Serpent Offering (50 or more, Reawaken ready)" }, Half, Level: 90)
         }, new[] { "JobHudRDB0", "JobHudRDB1" }, new GaugePartSnapshot[]
         {
+            new("sight", GaugePartKind.Slots, 0, 2, SlotColors: new[] { 1, 1 }, Highlights: 1 << 1),
+            new("ogcd", GaugePartKind.Slots, 0, 3, SlotColors: new[] { 0, 0, 0 }, Highlights: 5),
             new("coil", GaugePartKind.Pips, 2, 3),
-            new("offering", GaugePartKind.Bar, 60, 100, Text: "60")
+            new("offering", GaugePartKind.Bar, 60, 100, Text: "60", Text3: "2")
         }),
 
         new(23, "BRD", "Bard", new GaugePartDef[]

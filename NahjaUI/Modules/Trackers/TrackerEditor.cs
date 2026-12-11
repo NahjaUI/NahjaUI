@@ -2296,6 +2296,13 @@ internal sealed class TrackerEditor
             changed = true;
         }
 
+        var target = definition.Load.Target;
+        if (EnumCombo("Target", ref target, TargetLabel))
+        {
+            definition.Load.Target = target;
+            changed = true;
+        }
+
         var party = definition.Load.Party;
         if (EnumCombo("Party", ref party, PartyLabel))
         {
@@ -2420,6 +2427,13 @@ internal sealed class TrackerEditor
         TrackerPartyMode.InPartyOnly => "Only in a party",
         TrackerPartyMode.OutOfPartyOnly => "Only out of a party",
         _ => "In and out of a party"
+    };
+
+    private static string TargetLabel(TrackerTargetMode mode) => mode switch
+    {
+        TrackerTargetMode.EnemyTargetedOnly => "Only with an enemy targeted",
+        TrackerTargetMode.EnemyTargetedOrInCombat => "With an enemy targeted or in combat",
+        _ => "With or without a target"
     };
 
     private static string CombatLabel(TrackerCombatMode mode) => mode switch

@@ -936,6 +936,7 @@ internal sealed class TrackerEngine
             // must not show up on other jobs. A group with no trackers at all has no job, so it is always offered.
             var hasTrackers = false;
             var anyApplies = false;
+            var anyLearned = false;
             foreach (var runtime in runtimes)
             {
                 if (!ReferenceEquals(FindGroup(runtime.Definition.GroupId), group))
@@ -943,10 +944,21 @@ internal sealed class TrackerEngine
 
                 hasTrackers = true;
                 if (AppliesToJob(runtime.Definition, currentJob, viewPvp))
+                {
                     anyApplies = true;
+
+                    // A tracker that is on and has an ability the player has learned (or no ability to learn) keeps the group in its place.
+                    if (runtime.Definition.Enabled && snapshot.Player is { } learner && CanEverShow(runtime.Definition, learner))
+                        anyLearned = true;
+                }
             }
 
             group.Element.IsHidden = hasTrackers && !anyApplies;
+
+            // A group of this job with nothing to show at this level (no ability learned yet, every tracker off or the group off) gives its place back:
+            // what hangs from it takes its anchor, so the column closes the gap. Not in unlock mode (everything stays so it can be placed), and
+            // not while a tracker is only waiting for its moment (a cooldown that is ready, a proc that has not come): that would make the column jump.
+            group.Element.Collapsed = !unlock && snapshot.IsLoggedIn && snapshot.Player is not null && hasTrackers && anyApplies && (!group.Definition.Enabled || !anyLearned);
             group.Element.PositionGroup = group.Definition.PositionGroup;
 
             // In unlock mode every enabled member is drawn as a ghost, so the group can be placed
@@ -1142,13 +1154,29 @@ internal sealed class TrackerEngine
         return GameNames.ActionUsableBy(player.JobId, actionId);
     }
 
+    // Could the tracker ever show for this player, whatever happens in the fight? Only if one of its triggers is not an ability, or its ability is available
+    // (learned: the level the game uses, a role action once learned, the job unlocked). A tracker without triggers counts as available.
+    private static bool CanEverShow(TrackerDefinition tracker, UnitSnapshot player)
+    {
+        if (tracker.Rules.Count == 0)
+            return true;
+
+        foreach (var rule in tracker.Rules)
+        {
+            if (!rule.IsAbility || rule.ActionId == 0 || ActionAvailable(rule.ActionId, player))
+                return true;
+        }
+
+        return false;
+    }
+
     private static TrackerState Evaluate(TrackerDefinition tracker, GameSnapshot snapshot)
     {
         var player = snapshot.Player;
         if (!snapshot.IsLoggedIn || player is null)
             return TrackerState.Hidden;
 
-        if (!IsLoaded(tracker.Load, player, snapshot.Context))
+        if (!IsLoaded(tracker.Load, player, snapshot.Context, snapshot.Target))
             return TrackerState.Hidden;
 
         // Some trackers only make sense in a party (Closed Position needs someone to dance with): nobody else in the party, nothing to show.
@@ -1388,8 +1416,18 @@ internal sealed class TrackerEngine
         return job is null || tracker.Load.JobIds.Count == 0 || tracker.Load.JobIds.Any(id => GameNames.JobMatches(job.Value, id));
     }
 
-    private static bool IsLoaded(TrackerLoadConditions load, UnitSnapshot player, ContextSnapshot context)
+    // An enemy is targeted (a friend, or nobody, is not).
+    private static bool HasEnemyTarget(UnitSnapshot? target)
+        => target is { } targeted && (targeted.IsHostile || ReachCheck.IsEnemy(targeted.EntityId));
+
+    private static bool IsLoaded(TrackerLoadConditions load, UnitSnapshot player, ContextSnapshot context, UnitSnapshot? target)
     {
+        if (load.Target == TrackerTargetMode.EnemyTargetedOnly && !HasEnemyTarget(target))
+            return false;
+
+        if (load.Target == TrackerTargetMode.EnemyTargetedOrInCombat && !context.InCombat && !HasEnemyTarget(target))
+            return false;
+
         if (load.JobIds.Count > 0 && !load.JobIds.Any(id => GameNames.JobMatches(player.JobId, id)))
             return false;
 
@@ -1676,11 +1714,13 @@ internal sealed class TrackerEngine
     {
         var scale = UiScale.Overlay;
 
-        // The path runs just outside the border of the icon.
-        var grow = MathF.Max(1f, MathF.Round(scale));
-        var min = pos - new Vector2(grow);
-        var max = pos + size + new Vector2(grow);
-        var radius = MathF.Min(rounding + grow, MathF.Min(max.X - min.X, max.Y - min.Y) / 2f);
+        // The path runs inside the border of the icon, so the glow never gets out of it (icons that sit 3 px apart do not overlap).
+        // The inset is half of the widest line (the dark one under each dash), so its outer edge stays on the border.
+        var lineWidth = MathF.Max(2f, MathF.Round(2f * scale));
+        var inset = (lineWidth + 2f) * 0.5f;
+        var min = pos + new Vector2(inset);
+        var max = pos + size - new Vector2(inset);
+        var radius = MathF.Max(1f, MathF.Min(rounding - inset, MathF.Min(max.X - min.X, max.Y - min.Y) / 2f));
 
         BuildRoundedPath(min, max, radius);
 

@@ -20,7 +20,7 @@ namespace NahjaUI.Modules.Jobs;
 /// </summary>
 internal sealed class JobsEditor
 {
-    private sealed record Item(string Key, string Label, Func<bool>? Get, Action<bool>? Set, Action? Draw = null, bool NeedsGauge = true, string? Tip = null);
+    private sealed record Item(string Key, string Label, Func<bool>? Get, Action<bool>? Set, Action? Draw = null, bool NeedsGauge = true, string? Tip = null, Action? Extra = null, bool ExtraReplacesShow = false);
 
     // An aura: only its switch, named like the aura. The tip, when it is needed, shows over the switch.
     private sealed record AuraSwitch(string Label, Func<bool> Get, Action<bool> Set, string? Tip = null);
@@ -279,7 +279,12 @@ internal sealed class JobsEditor
         ImGui.Spacing();
 
         // The switch of the row (hide a row of the gauge) sits with its settings, not as a tick in a list.
-        if (selected.Get is not null && selected.Set is not null)
+        if (selected.ExtraReplacesShow)
+        {
+            selected.Extra?.Invoke();
+            ImGui.Spacing();
+        }
+        else if (selected.Get is not null && selected.Set is not null)
         {
             var on = selected.Get();
             if (ImGui.Checkbox($"{(selected.Key.StartsWith("g:", StringComparison.Ordinal) ? "Show" : "Active")}##jobs_on_{selected.Key}", ref on))
@@ -290,6 +295,8 @@ internal sealed class JobsEditor
 
             if (selected.Tip is not null && ImGui.IsItemHovered())
                 ImGui.SetTooltip(selected.Tip);
+
+            selected.Extra?.Invoke();
 
             ImGui.Spacing();
         }
@@ -346,7 +353,9 @@ internal sealed class JobsEditor
             {
                 var partSettings = job.Part(part.Id);
                 var partId = part.Id;
-                gauge.Add(new Item($"g:{partId}", part.Label, () => partSettings.Show, value => partSettings.Show = value, () => editor.DrawGaugePart(jobId, partId)));
+                // The Rattling Coil of the Viper has one list instead of the Show: hidden, pips, number on the Serpent Offering bar, or both.
+                Action? extra = jobId == 41 && partId == "coil" ? () => editor.DrawCoilMode() : null;
+                gauge.Add(new Item($"g:{partId}", part.Label, () => partSettings.Show, value => partSettings.Show = value, () => editor.DrawGaugePart(jobId, partId), Extra: extra, ExtraReplacesShow: extra is not null));
             }
         }
         else if (jobId == 19)
@@ -448,10 +457,12 @@ internal sealed class JobsEditor
                 break;
             case 39:
                 var reaper = settings.Reaper;
-                auras.Add(new AuraSwitch("Enhanced Harpe", () => reaper.ShowEnhancedHarpeAura, value => reaper.ShowEnhancedHarpeAura = value, "Hell's Ingress and Hell's Egress make the next Harpe instant"));
-                auras.Add(new AuraSwitch("Plentiful Harvest", () => reaper.ShowPlentifulHarvestAura, value => reaper.ShowPlentifulHarvestAura = value, "Immortal Sacrifice without Bloodsown Circle: Plentiful Harvest can be used (30 s). It takes the place of Enhanced Harpe while it lasts"));
-                auras.Add(new AuraSwitch("Ideal Host", () => reaper.ShowIdealHostAura, value => reaper.ShowIdealHostAura = value, "Plentiful Harvest gives it (30 s): the next Enshroud costs no Shroud. It comes with Plentiful Harvest"));
-                auras.Add(new AuraSwitch("Perfectio Parata", () => reaper.ShowPerfectioParataAura, value => reaper.ShowPerfectioParataAura = value, "After Communio (30 s): Perfectio can be used."));
+                // In the order the Reaper learns them: Harpe (15), Plentiful Harvest and Ideal Host (88, together), Sacrificium (92) and Perfectio (100).
+                auras.Add(new AuraSwitch("Enhanced Harpe", () => reaper.ShowEnhancedHarpeAura, value => reaper.ShowEnhancedHarpeAura = value, "Hell's Ingress and Hell's Egress make the next Harpe instant (10 s)"));
+                auras.Add(new AuraSwitch("Plentiful Harvest", () => reaper.ShowPlentifulHarvestAura, value => reaper.ShowPlentifulHarvestAura = value, "Immortal Sacrifice without Bloodsown Circle: Plentiful Harvest can be used (30 s)"));
+                auras.Add(new AuraSwitch("Ideal Host", () => reaper.ShowIdealHostAura, value => reaper.ShowIdealHostAura = value, "Plentiful Harvest gives it (30 s): the next Enshroud costs no Shroud"));
+                auras.Add(new AuraSwitch("Sacrificium", () => reaper.ShowSacrificiumAura, value => reaper.ShowSacrificiumAura = value, "Enshroud gives it from level 92 (30 s)"));
+                auras.Add(new AuraSwitch("Perfectio", () => reaper.ShowPerfectioParataAura, value => reaper.ShowPerfectioParataAura = value, "After Communio (30 s): Perfectio can be used"));
                 break;
         }
     }

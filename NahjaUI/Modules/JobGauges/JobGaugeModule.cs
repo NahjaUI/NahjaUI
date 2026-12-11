@@ -598,6 +598,7 @@ internal sealed partial class JobGaugeModule : IDisposable
             PaladinComboElement.IsHidden = true;
             ReaperComboElement.IsHidden = true;
             EnhancedHarpeElement.IsHidden = true;
+            ReaperInnerAuraElement.IsHidden = true;
             GoringBladeElement.IsHidden = true;
             DivineMightElement.IsHidden = true;
             AtonementElement.IsHidden = true;
@@ -616,6 +617,14 @@ internal sealed partial class JobGaugeModule : IDisposable
             RedBlackElement.IsHidden = true;
             RedStackElement.IsHidden = true;
             HideExtraGauges();
+
+            // In PvP nothing of the PvE gauge is placed: nothing gives its place back.
+            foreach (var element in plugin.Layout.Elements)
+            {
+                if (element.Id.StartsWith("gauge.", StringComparison.Ordinal))
+                    element.Collapsed = false;
+            }
+
             return;
         }
 
@@ -658,7 +667,9 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         var isReaper = player is null || player.JobId == ReaperJobId;
         ReaperComboElement.IsHidden = !isReaper || !plugin.Configuration.JobGauges.Reaper.ShowCombo;
-        EnhancedHarpeElement.IsHidden = !isReaper || !(plugin.Configuration.JobGauges.Reaper.ShowEnhancedHarpeAura || plugin.Configuration.JobGauges.Reaper.ShowPlentifulHarvestAura || plugin.Configuration.JobGauges.Reaper.ShowIdealHostAura || plugin.Configuration.JobGauges.Reaper.ShowPerfectioParataAura);
+        var reaperAuras = plugin.Configuration.JobGauges.Reaper;
+        EnhancedHarpeElement.IsHidden = !isReaper || !reaperAuras.ShowEnhancedHarpeAura;
+        ReaperInnerAuraElement.IsHidden = !isReaper || !(reaperAuras.ShowIdealHostAura || reaperAuras.ShowSacrificiumAura || reaperAuras.ShowPerfectioParataAura || reaperAuras.ShowPlentifulHarvestAura);
 
         var isDarkKnight = player is null || player.JobId == DarkKnightJobId;
         DarkBloodElement.IsHidden = !isDarkKnight;
@@ -768,6 +779,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         }
 
         DrawEnhancedHarpeAura(plugin.Configuration.JobGauges.Reaper, player, previewJob, unlock, isReaper);
+        DrawReaperSideAuras(plugin.Configuration.JobGauges.Reaper, player, previewJob, unlock, isReaper);
         DrawReaperComboPips(snapshot, player, previewJob, unlock, isReaper);
 
         var darkKnight = plugin.Configuration.JobGauges.DarkKnight;
@@ -826,7 +838,25 @@ internal sealed partial class JobGaugeModule : IDisposable
                 Cover(snapshot.RedMage is null, () => DrawRedMage(redMage, gauge, snapshot.RedMage is null || unlock ? 100 : player?.Level ?? 100), RedWhiteElement, RedBlackElement, RedStackElement);
         }
 
+        CollapseHiddenGaugeElements(unlock);
         DrawExtraGauges(snapshot, player, previewJob, unlock);
+    }
+
+    // A piece of the gauge that is hidden (switched off in its page, or of another job) gives its place back: what hangs from it takes its anchor, so the column
+    // closes the gap. The rows of the generic gauge do it themselves (DrawExtraGauges). Not in unlock mode, so everything can be placed.
+    private void CollapseHiddenGaugeElements(bool unlock)
+    {
+        var rows = new HashSet<LayoutElement>();
+        foreach (var elements in extraElements.Values)
+            rows.UnionWith(elements);
+
+        foreach (var element in plugin.Layout.Elements)
+        {
+            if (!element.Id.StartsWith("gauge.", StringComparison.Ordinal) || rows.Contains(element))
+                continue;
+
+            element.Collapsed = !unlock && element.IsHidden;
+        }
     }
 
     // Draws a gauge so that the game's windows stay over it: the box around its elements is cut around those windows.

@@ -6,6 +6,7 @@ using NahjaUI.Core.Layout;
 using NahjaUI.Core.Ui;
 using NahjaUI.Game;
 using NahjaUI.Modules.HudBars;
+using NahjaUI.Modules.PartyListBar;
 
 namespace NahjaUI.Modules.NamePlates;
 
@@ -170,24 +171,31 @@ internal sealed class NamePlateEditor
                 plugin.RequestSave();
             }
 
-            if (Check("Show the game's icon next to the name", settings.ShowNameIcon, out var showIcon))
+            if (Check("Small icon at the left of the name (job, hostile, hunt rank)", settings.ShowNameIcon, out var showIcon))
                 settings.ShowNameIcon = showIcon;
 
-            settings.NameIconSizePx = Slide("Icon size (px)", settings.NameIconSizePx, 8, 64);
-            settings.NameIconGapPx = Number("Space icon - name (px)", settings.NameIconGapPx, 0, 30, 1, 5);
+            settings.NameIconSizePx = Slide("Name icon size (px)", settings.NameIconSizePx, 8, 64);
+            settings.NameIconGapPx = Number("Space between icon and name (px)", settings.NameIconGapPx, 0, 30, 1, 5);
 
-            if (Check("Show the game's icon above the plate", settings.ShowMarkerIcon, out var showMarker))
+            if (Check("Big marker above the plate (quest and similar marks)", settings.ShowMarkerIcon, out var showMarker))
                 settings.ShowMarkerIcon = showMarker;
 
-            settings.MarkerIconSizePx = Slide("Top icon size (px)", settings.MarkerIconSizePx, 12, 128);
-            settings.MarkerOffsetX = Number("Top icon offset X (px)", settings.MarkerOffsetX, -500, 500, 1, 5);
-            settings.MarkerOffsetY = -Number("Top icon offset Y (px)", -settings.MarkerOffsetY, -500, 500, 1, 5);
+            settings.MarkerIconSizePx = Slide("Marker size (px)", settings.MarkerIconSizePx, 12, 128);
+            settings.MarkerOffsetX = Number("Marker offset X (px)", settings.MarkerOffsetX, -500, 500, 1, 5);
+            settings.MarkerOffsetY = -Number("Marker offset Y (px)", -settings.MarkerOffsetY, -500, 500, 1, 5);
 
             // Players of the party: the game's icon of someone who is watching a cutscene.
             if (kind == NamePlateRelation.Party)
             {
                 if (Check("Always show the class icon of a member over his head when the name does not show", settings.ShowClassIconAlone, out var showClassAlone))
                     settings.ShowClassIconAlone = showClassAlone;
+
+                var jobIconStyle = settings.JobIconStyle;
+                if (EnumCombo("Job icon set", ref jobIconStyle, value => value == PartyJobIconStyle.Light ? "Light (frame with the color of the role)" : "Plain (gold outline)"))
+                {
+                    settings.JobIconStyle = jobIconStyle;
+                    plugin.RequestSave();
+                }
 
                 if (Check("Show an icon when a party member is watching a cutscene", settings.ShowCutsceneIcon, out var showCutscene))
                     settings.ShowCutsceneIcon = showCutscene;

@@ -35,6 +35,9 @@ internal static class JobSetups
     // The space between two bars (gauges, MP bar and progress bar) one under the other. Everything else in the column is 6 px apart.
     private const int BarGap = 1;
 
+    // The vertical space between any two pieces of the column (rows, gauge parts, MP bar, progress bar): 3 px everywhere.
+    private const int ColumnGap = 3;
+
     // A movement ability without damage: it goes next to Sprint in the group "General". Charges are read from the game too.
     private sealed record Move(string Name, bool Charges = false, string? Effect = null, bool ShowWhenReady = true);
 
@@ -62,12 +65,12 @@ internal static class JobSetups
     // The gauge elements go from the top one to the bottom one. What the job learns first goes at the bottom and what it learns later goes above it
     // (the White Mage learns the lilies before the blood lilies: lilies at the bottom, blood lilies on top, hung from the Rotation row).
     // The rows that are learned at the same level keep the order they have in the settings of the job. Single-row jobs (PLD, WAR, GNB) have no order.
-    //   SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
+    //   DRK: Blood (62), Darkside (30). DNC: Esprit, Feathers, Standard Finish, Steps. VPR: Vipersight, Serpent's Tail / Twinfang / Twinblood, Serpent Offering, Rattling Coil (by importance, the most watched nearest the centre). SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
     private static readonly Dictionary<string, Job> Jobs = new()
     {
         ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinElement, p.JobGaugeSystem.PaladinComboElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
         ["Warrior"] = new Job(21, "WAR", p => new[] { p.JobGaugeSystem.WarriorReleaseElement, p.JobGaugeSystem.WarriorTempestElement, p.JobGaugeSystem.WarriorElement, p.JobGaugeSystem.WarriorComboElement }, WarriorRotation, WarriorCooldowns, WarriorDefensives, Stance: "Defiance"),
-        ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarksideElement, p.JobGaugeSystem.DarkBloodElement }, DarkKnightRotation, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
+        ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarkBloodElement, p.JobGaugeSystem.DarksideElement }, DarkKnightRotation, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
         ["Gunbreaker"] = new Job(37, "GNB", p => new[] { p.JobGaugeSystem.GunbreakerElement }, GunbreakerRotation, GunbreakerCooldowns, GunbreakerDefensives, Moves: new[] { new Move("Trajectory", true) }, Stance: "Royal Guard"),
         ["White Mage"] = new Job(24, "WHM", p => new[] { p.JobGaugeSystem.BloodLilyElement, p.JobGaugeSystem.LilyElement }.Concat(p.JobGaugeSystem.ElementsOf("WHM")).ToArray(), WhiteMageRotation, WhiteMageCooldowns, WhiteMageDefensives, Moves: new[] { new Move("Aetherial Shift") }),
         ["Scholar"] = new Job(28, "SCH", p => new[] { p.JobGaugeSystem.AetherflowElement, p.JobGaugeSystem.FaerieElement }, ScholarRotation, ScholarCooldowns, ScholarDefensives),
@@ -77,11 +80,11 @@ internal static class JobSetups
         ["Dragoon"] = new Job(22, "DRG", p => BottomUp(p.JobGaugeSystem.ElementsOf("DRG")), DragoonRotation, DragoonCooldowns, NoAbilities, Moves: new[] { new Move("Winged Glide", true), new Move("Elusive Jump") }),
         ["Ninja"] = new Job(30, "NIN", p => BottomUp(p.JobGaugeSystem.ElementsOf("NIN")), NinjaRotation, NinjaCooldowns, NinjaDefensives, Moves: new[] { new Move("Shukuchi", true) }),
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
-        ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")).Append(p.JobGaugeSystem.ReaperComboElement).ToArray(), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress", Effect: "Threshold") }, Stance: "Soulsow", BarGapPx: 6),
-        ["Viper"] = new Job(41, "VPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("VPR")), ViperRotation, ViperCooldowns, NoAbilities, Moves: new[] { new Move("Slither", true) }),
+        ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")).Append(p.JobGaugeSystem.ReaperComboElement).ToArray(), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress", Effect: "Threshold") }, Stance: "Soulsow"),
+        ["Viper"] = new Job(41, "VPR", p => Pick(p.JobGaugeSystem.ElementsOf("VPR"), 0, 1, 3, 2), ViperRotation, ViperCooldowns, NoAbilities, Moves: new[] { new Move("Slither", true) }),
         ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 2, 0, 3), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Repelling Shot") }),
         ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
-        ["Dancer"] = new Job(38, "DNC", p => BottomUp(p.JobGaugeSystem.ElementsOf("DNC")), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
+        ["Dancer"] = new Job(38, "DNC", p => Pick(p.JobGaugeSystem.ElementsOf("DNC"), 3, 2, 0, 1), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
         ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Aetherial Manipulation") }),
         ["Summoner"] = new Job(27, "SMN", p => BottomUp(p.JobGaugeSystem.ElementsOf("SMN")), SummonerRotation, SummonerCooldowns, SummonerDefensives),
         ["Red Mage"] = new Job(35, "RDM", p => new[] { p.JobGaugeSystem.RedStackElement, p.JobGaugeSystem.RedWhiteElement, p.JobGaugeSystem.RedBlackElement }, RedMageRotation, RedMageCooldowns, RedMageDefensives),
@@ -459,7 +462,7 @@ internal static class JobSetups
         };
 
         LayoutElement? above = rotation?.Element;
-        var gap = 3;
+        var gap = ColumnGap;
 
         foreach (var (element, height) in column)
         {
@@ -488,13 +491,12 @@ internal static class JobSetups
 
             plugin.Layout.PlaceForJob(element, job.Id, true, PlacePvp, PlacePvp, force);
             above = element;
-            gap = 0;
+            gap = ColumnGap;
         }
     }
 
     // The standard column of every job, from the top, each piece hung from the one above (the user can still move any of them):
-    //   Rotation (fixed: the middle of the screen, 180 px up) / the parts of the job gauge (3 px under the Rotation row, 0 px between them, or the
-    //   job's own BarGapPx: the Reaper leaves 6) / the MP bar, if the job shows it (the same gap) / the progress bar (the same gap) / CDs (3 px) /
+    //   Rotation (fixed: the middle of the screen, 180 px up) / the parts of the job gauge (3 px under the Rotation row and 3 px between them) / the MP bar, if the job shows it (the same gap) / the progress bar (the same gap) / CDs (3 px) /
     //   Defensive CDs (3 px) / Role Actions (3 px).
     // A job without gauge parts or MP bar hangs the next piece from the Rotation row (3 px). A job without defensives hangs the role row from the CDs.
     // The rows are shared by every job (one common place); what is different in a job (the progress bar and the MP bar hang from other bars) is saved for that job.
@@ -543,13 +545,12 @@ internal static class JobSetups
 
         // Crafters and gatherers have no Rotation row: their bars start at the top of the column.
         var above = job.Hand ? null : rotation?.Element;
-        var aboveIsBar = false;
 
         // The parts of the job gauge, from the top one down.
         foreach (var part in job.Gauge(plugin))
         {
             var partAbove = above;
-            var partGap = aboveIsBar ? job.BarGapPx : 3;
+            var partGap = ColumnGap;
             layouts.PlaceOnlyForJob(part, job.Id, layout =>
             {
                 Under(layout, partAbove, partGap);
@@ -558,13 +559,12 @@ internal static class JobSetups
             });
 
             above = part;
-            aboveIsBar = true;
         }
 
         if (showsMp)
         {
             var mpAbove = above;
-            var mpGap = aboveIsBar ? job.BarGapPx : 3;
+            var mpGap = ColumnGap;
             layouts.PlaceOnlyForJob(plugin.HudBarSystem.MpElement, job.Id, layout =>
             {
                 Under(layout, mpAbove, mpGap);
@@ -573,11 +573,10 @@ internal static class JobSetups
             });
 
             above = plugin.HudBarSystem.MpElement;
-            aboveIsBar = true;
         }
 
         var castAbove = above;
-        var castGap = aboveIsBar ? job.BarGapPx : 3;
+        var castGap = ColumnGap;
         var cast = plugin.ProgressBarSystem.PlayerElement;
         layouts.PlaceOnlyForJob(cast, job.Id, layout =>
         {
@@ -595,7 +594,7 @@ internal static class JobSetups
                 return;
 
             var rowAbove = above;
-            void Place(ElementLayout layout) => Under(layout, rowAbove, 3);
+            void Place(ElementLayout layout) => Under(layout, rowAbove, ColumnGap);
 
             if (rowAbove == commonAbove)
                 layouts.PlaceForAllJobs(row.Element, job.Id, Place, force);
@@ -1346,21 +1345,10 @@ internal static class JobSetups
 
     private static void ViperRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Hunter's Instinct and Swiftscaled always up, then Reawaken, then the Vicewinder/Vicepit buttons (single target, then AoE),
-        // their Twinfang/Twinblood follow-ups and the finishers of the combos (single target, then AoE).
-        b.Upkeep(row, "Hunter's Instinct");
-        b.Upkeep(row, "Swiftscaled");
-        b.Enhancement(row, "Reawakened");
-        b.Enhancement(row, "Ready to Reawaken");
-
-        foreach (var step in new[] { "Swiftskin's Coil", "Hunter's Coil", "Swiftskin's Den", "Hunter's Den" })
-            b.Step(row, step);
-
-        b.Enhancement(row, "Poised for Twinblood");
-        b.Enhancement(row, "Poised for Twinfang");
-
-        foreach (var step in new[] { "Hindsbane Fang", "Hindsting Strike", "Flankbane Fang", "Flanksting Strike", "Bloodied Maw", "Jagged Maw" })
-            b.Step(row, step);
+        // Only the two buffs to keep up (damage and speed). The rest of the rotation is on the gauge: the Vipersight follows the combos and Reawaken,
+        // the next row lights Serpent's Tail, Twinfang and Twinblood, and the Serpent Offering bar pulses with Ready to Reawaken.
+        b.QuietUpkeep(row, "Hunter's Instinct");
+        b.QuietUpkeep(row, "Swiftscaled");
     }
 
     private static void ViperCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)

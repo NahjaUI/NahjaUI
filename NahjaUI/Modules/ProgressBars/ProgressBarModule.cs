@@ -127,6 +127,12 @@ internal sealed class ProgressBarModule : IDisposable
 
         var settings = plugin.Configuration.ProgressBars;
 
+        // A bar that is switched off gives its place back: what hangs from it takes its anchor, so there is no gap. Not in unlock mode, so it can be placed.
+        var unlock = plugin.Layout.UnlockMode;
+        PlayerElement.Collapsed = !unlock && !settings.Player.Enabled;
+        TargetElement.Collapsed = !unlock && !settings.Target.Enabled;
+        FocusElement.Collapsed = !unlock && !settings.Focus.Enabled;
+
         var (playerPos, playerSize) = LayoutManager.GetRect(PlayerElement.Layout);
         plugin.GameCover.Draw(playerPos, playerSize, 80f * UiScale.Overlay, () => DrawBar(settings.Player, PlayerElement, snapshot.Player?.Cast, preview, false, true));
 

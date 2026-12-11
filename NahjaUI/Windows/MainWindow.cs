@@ -20,6 +20,11 @@ public class MainWindow : Window, IDisposable
 
     private static readonly string[] Pages = { "General", "Jobs", "Frames", "Status effects", "Nameplates", "Enmity list", "Others", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
 
+    /// <summary>The "Debug" page is hidden: "/nui debug" shows it until the game is closed (never saved).</summary>
+    internal static bool ShowDebugPage { get; set; }
+
+    private readonly DebugPage debugPage = new();
+
     private readonly Plugin plugin;
     private readonly ProfilesPage profilesPage;
     private ThemeScope? themeScope;
@@ -331,7 +336,7 @@ public class MainWindow : Window, IDisposable
         ImGui.Dummy(new Vector2(0f, 10f * scale));
 
         ImGui.Indent(10f * scale);
-        foreach (var page in Pages)
+        foreach (var page in ShowDebugPage ? Pages.Append("Debug") : Pages)
         {
             if (SidebarItem(page, plugin.Configuration.SelectedPage == page, scale))
             {
@@ -438,6 +443,9 @@ public class MainWindow : Window, IDisposable
             case "Profiles":
                 profilesPage.Draw();
                 break;
+            case "Debug":
+                debugPage.Draw();
+                break;
             case "Layout":
                 DrawLayout();
                 break;
@@ -462,6 +470,7 @@ public class MainWindow : Window, IDisposable
         "Appearance" => "General settings of the interface",
         "Profiles" => "Export, import and back up your settings",
         "Layout" => "Position and size of every element",
+        "Debug" => "The icon and the text of any enhancement, enfeeblement or ability",
         _ => "Overview and status"
     };
 
@@ -787,6 +796,16 @@ public class MainWindow : Window, IDisposable
 
         ImGui.SameLine();
         ResizeControls.Draw(plugin, "main");
+        ImGui.Spacing();
+
+        var collapse = plugin.Configuration.CollapseHiddenAnchors;
+        if (ImGui.Checkbox("Close the gap when something is off or not learned yet", ref collapse))
+        {
+            plugin.Configuration.CollapseHiddenAnchors = collapse;
+            plugin.RequestSave();
+        }
+
+        Widgets.Tip("What is anchored to a bar, a row of a gauge or a group of trackers that is switched off, or that your job does not have yet (an ability you have not learned), moves up to take its place, so nothing is left with a hole. With this off, everything stays where its saved position puts it.");
         ImGui.Spacing();
 
         using (Widgets.TabBody("##layout_body"))

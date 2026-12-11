@@ -206,6 +206,9 @@ internal sealed class GameDataProvider : IDisposable
 
     private byte lastChocoboStain = byte.MaxValue;
 
+    /// <summary>The seconds that your chocobo companion has left out (the game's own timer), or 0 when the game does not say.</summary>
+    public float ChocoboSecondsLeft { get; private set; }
+
     private unsafe void ReadChocoboColor()
     {
         byte stain;
@@ -216,6 +219,7 @@ internal sealed class GameDataProvider : IDisposable
                 return;
 
             stain = state->Buddy.CompanionInfo.CurrentColorStainId;
+            ChocoboSecondsLeft = Math.Max(0f, state->Buddy.CompanionInfo.TimeLeft);
         }
         catch
         {
@@ -638,7 +642,7 @@ internal sealed class GameDataProvider : IDisposable
             30 => BuildNinja(),
             34 => BuildSamurai(),
             39 => BuildReaper(),
-            41 => BuildViper(),
+            41 => BuildViper(player),
             23 or 5 => BuildBard(player, target),
             24 or 6 => BuildWhiteMage(player, target),    // the Conjurer has Aero too
             31 => BuildMachinist(),
@@ -764,18 +768,216 @@ internal sealed class GameDataProvider : IDisposable
         };
     }
 
-    private static GaugePartSnapshot[] BuildViper()
+    // ---- Viper: the Vipersight row (the two blades of the game's gauge, as pairs of pips: starter, middle, finisher).
+    // Which blade is lit comes from the game's own gauge (the addon of the Viper's job HUD keeps LeftGlow and RightGlow, the ones that light the swords);
+    // the step of the combo comes from the last combo action; the colour is yellow until the third step, where it says the finisher
+    // (Hunter's = flank, green; Swiftskin's = rear, red), because each middle button always opens the same side.
+    private static uint steelFangsId, reavingFangsId, steelMawId, reavingMawId, huntersStingId, swiftskinsStingId, huntersBiteId, swiftskinsBiteId;
+    private static bool viperIdsFound;
+
+    // The colours of the row (see ExtraGauges): 0 starter / middle (yellow), 1 flank (green), 2 rear (red).
+    // Two pips like the blades of the game's gauge: the lit side is the one the game lights; the colour changes with the step (the change back to yellow
+    // after a finisher is what says the combo is over).
+    private static GaugePartSnapshot BuildVipersight(UnitSnapshot player)
+    {
+        if (!viperIdsFound)
+        {
+            steelFangsId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Steel Fangs", 41);
+            reavingFangsId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Reaving Fangs", 41);
+            steelMawId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Steel Maw", 41);
+            reavingMawId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Reaving Maw", 41);
+            huntersStingId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Hunter's Sting", 41);
+            swiftskinsStingId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Swiftskin's Sting", 41);
+            huntersBiteId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Hunter's Bite", 41);
+            swiftskinsBiteId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Swiftskin's Bite", 41);
+
+            viperIdsFound = true;
+        }
+
+        var combo = BuildCombo();
+        var action = combo.Timer > 0f ? combo.Action : 0u;
+        var (left, right, _, read) = ReadVipersight();
+
+        bool Is(uint id) => id != 0 && action == id;
+        var afterMiddle = Is(huntersStingId) || Is(swiftskinsStingId) || Is(huntersBiteId) || Is(swiftskinsBiteId);
+        var afterStarter = !afterMiddle && (Is(steelFangsId) || Is(reavingFangsId) || Is(steelMawId) || Is(reavingMawId));
+        var stage = afterMiddle ? 2 : afterStarter ? 1 : 0;
+
+        // The finisher side is known when the middle step is pressed: Hunter's = flank (green), Swiftskin's = rear (red). Before that, yellow.
+        // The AoE combo (Maw, Bite) has no positionals: it is orange all along (colour 4).
+        var inAoE = Is(steelMawId) || Is(reavingMawId) || Is(huntersBiteId) || Is(swiftskinsBiteId);
+        var finishColour = Is(huntersStingId) ? 1 : Is(swiftskinsStingId) ? 2 : 0;
+
+        // The blade the game lights: left = the first pip, right = the second. Both lit when the game lights none or both (or cannot be read).
+        var highlights = !read || left == right ? 3 : left ? 1 : 2;
+
+        // Two pips, like the blades of the game: yellow for the first two steps, green or red only on the third (the change back to yellow says the combo is over).
+        var colour = inAoE ? 4 : stage == 2 ? finishColour : 0;
+
+        // The combo of Vicewinder / Vicepit (the game's blades do not light for it, the log showed it): the left pip is the Hunter's side (Steel Fangs side, flank, green)
+        // and the right pip the Swiftskin's side (Reaving Fangs side, rear, red). The state of the gauge says the coil that was used last: the other one is next.
+        var vprGauge = Plugin.JobGauges.Get<VPRGauge>();
+
+        // Reawaken: the pips become one per generation (the four Generations and Ouroboros, as many as the gauge started with); the ones left stay lit.
+        var tribute = (int)vprGauge.AnguineTribute;
+        if (tribute > 0)
+        {
+            if (tribute > anguineMax)
+                anguineMax = tribute;
+
+            var total = Math.Clamp(anguineMax, 1, 5);
+            var slotColours = new int[total];
+            Array.Fill(slotColours, 3);
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, total, 0f, null, 0, slotColours, (1 << Math.Min(tribute, total)) - 1);
+        }
+
+        anguineMax = 0;
+
+        // Single target (Vicewinder): the coils have a positional, so the sides are light green (Hunter's, flank: colour 5) and light red (Swiftskin's, rear: colour 6),
+        // lighter than the finishers of the normal combo so that both can be told apart. AoE (Vicepit): the Dens have no positional: violet (colour 7).
+        // Left: Hunter's side; right: Swiftskin's side.
+        var dread = vprGauge.DreadCombo;
+        if (dread == DreadCombo.Dreadwinder)
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { 5, 6 }, 3);
+        if (dread == DreadCombo.PitOfDread)
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { 7, 7 }, 3);
+        if (dread == DreadCombo.HuntersCoil)
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { 5, 6 }, 2);
+        if (dread == DreadCombo.SwiftskinsCoil)
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { 5, 6 }, 1);
+        if (dread == DreadCombo.HuntersDen)
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { 7, 7 }, 2);
+        if (dread == DreadCombo.SwiftskinsDen)
+            return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { 7, 7 }, 1);
+
+        return new GaugePartSnapshot("sight", GaugePartKind.Slots, 0f, 2, 0f, null, 0, new[] { colour, colour }, highlights);
+    }
+
+    // The two blades of the game's own Vipersight: the glows and the step it keeps in the addon of the Viper's job HUD. The addon may be hidden: its data is read anyway.
+    private static unsafe (bool Left, bool Right, int Step, bool Read) ReadVipersight()
+    {
+        try
+        {
+            var pointer = Plugin.GameGui.GetAddonByName("JobHudRDB0");
+            if (pointer.IsNull)
+                return (false, false, -1, false);
+
+            var addon = (FFXIVClientStructs.FFXIV.Client.UI.AddonJobHudRDB0*)pointer.Address;
+            var data = addon->DataCurrent;
+            return (data.LeftGlow, data.RightGlow, data.ComboStep, true);
+        }
+        catch
+        {
+            return (false, false, -1, false);
+        }
+    }
+
+    private static string viperDumpLast = string.Empty;
+
+    private static uint readyToReawakenId;
+    private static bool readyToReawakenFound;
+
+    // The Serpent Offering bar: blue (Reawaken ready) with 50 or more, or while Ready to Reawaken (the free Reawaken that Serpent's Ire gives) is on, whatever the bar says.
+    // While that buff is on the bar pulses in white and a second text counts its seconds down.
+    private static GaugePartSnapshot BuildSerpentOffering(UnitSnapshot player, int offering, int coils = -1)
+    {
+        if (!readyToReawakenFound)
+        {
+            readyToReawakenId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Ready to Reawaken");
+            readyToReawakenFound = true;
+        }
+
+        var seconds = 0f;
+        if (readyToReawakenId != 0)
+        {
+            foreach (var status in player.Statuses)
+            {
+                if (status.Id == readyToReawakenId)
+                {
+                    seconds = Math.Max(seconds, status.RemainingTime);
+                }
+            }
+        }
+
+        var ready = offering >= 50 || seconds > 0f;
+        var pulse = seconds > 0f ? 0.35f * (0.5f + 0.5f * MathF.Sin((float)(Environment.TickCount64 / 1000.0) * 4f)) : 0f;
+        var text2 = seconds > 0f ? MathF.Ceiling(seconds).ToString() : null;
+
+        return new GaugePartSnapshot("offering", GaugePartKind.Bar, offering, 100f, 0f, offering.ToString(), ready ? 1 : 0, Text2: text2, Flash: pulse, Text3: coils >= 0 ? coils.ToString() : null, Text3AtMax: coils >= (player.Level >= 88 ? 3 : 2));
+    }
+    private static int anguineMax;
+    private static uint serpentTailId, twinfangId, twinbloodId;
+    private static bool serpentActionsFound;
+
+    // The game's own highlight ("the ants") of a button that changes with the combo: the highlight is asked for the form it has now and for the base one.
+    private static unsafe bool IsHighlighted(uint baseId)
+    {
+        if (baseId == 0)
+            return false;
+
+        var manager = ActionManager.Instance();
+        if (manager == null)
+            return false;
+
+        var current = manager->GetAdjustedActionId(baseId);
+        return manager->IsActionHighlighted(ActionType.Action, current) || (current != baseId && manager->IsActionHighlighted(ActionType.Action, baseId));
+    }
+
+    // The button has turned into one of its follow-up forms (Twinfang into Twinfang Bite, Serpent's Tail into Death Rattle...): it can be used, with the ants or without them.
+    private static unsafe bool IsActive(uint baseId)
+    {
+        if (baseId == 0)
+            return false;
+
+        var manager = ActionManager.Instance();
+        return manager != null && manager->GetAdjustedActionId(baseId) != baseId;
+    }
+
+    // The row of the follow-up abilities: one slot each for Serpent's Tail, Twinfang and Twinblood, in that order.
+    // The ones with the ants (the game's highlight) are the only ones lit; when none has the ants (the order of the Vicewinder combo was not the best one)
+    // the ones that can be used are lit anyway; and when none can be used, no slot is lit.
+    private static GaugePartSnapshot BuildSerpentActions()
+    {
+        if (!serpentActionsFound)
+        {
+            serpentTailId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Serpent's Tail", 41);
+            twinfangId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Twinfang", 41);
+            twinbloodId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Twinblood", 41);
+            serpentActionsFound = true;
+        }
+
+        var lit = (IsHighlighted(serpentTailId) ? 1 : 0) | (IsHighlighted(twinfangId) ? 2 : 0) | (IsHighlighted(twinbloodId) ? 4 : 0);
+        if (lit == 0)
+            lit = (IsActive(serpentTailId) ? 1 : 0) | (IsActive(twinfangId) ? 2 : 0) | (IsActive(twinbloodId) ? 4 : 0);
+
+        return new GaugePartSnapshot("ogcd", GaugePartKind.Slots, 0f, 3, 0f, null, 0, new[] { 0, 0, 0 }, lit);
+    }
+
+    private static GaugePartSnapshot[] BuildViper(UnitSnapshot player)
     {
         var gauge = Plugin.JobGauges.Get<VPRGauge>();
 
-        // While Reawakened the second row shows the Anguine Tribute (the generations left); otherwise the Serpent Offering.
-        var reawakened = gauge.AnguineTribute > 0;
+        // TEMPORARY: logs (only when something changes) what the game's Vipersight and the gauge say, to see how the Vicewinder combo is read. To be removed.
+        {
+            var (dl, dr, ds, dread) = ReadVipersight();
+            var dcombo = BuildCombo();
+            var line = $"dread={gauge.DreadCombo} serpent={gauge.SerpentCombo} anguine={gauge.AnguineTribute} glowL={dl} glowR={dr} step={ds} read={dread} lastAction={dcombo.Action} timer={(dcombo.Timer > 0f ? "on" : "off")}";
+            if (line != viperDumpLast)
+            {
+                viperDumpLast = line;
+                Plugin.Log.Information("NahjaUI viper: " + line);
+            }
+        }
+
+        // The Reawaken generations are in the Vipersight; the Serpent's Tail / Twinfang / Twinblood that can be used have their own row.
+        // Rattling Coil holds 2 stacks until the trait Enhanced Viper's Rattle (level 88) makes it 3.
+        // Both the pips row and the number on the Serpent Offering bar are given; the gauge draws one or the other (an option of the Serpent Offering row).
         return new[]
         {
-            Pips("coil", gauge.RattlingCoilStacks, 3),
-            reawakened
-                ? Pips("offering", gauge.AnguineTribute, 5, 0f, null, 1)
-                : Bar("offering", gauge.SerpentOffering, 100f, gauge.SerpentOffering.ToString())
+            BuildVipersight(player),
+            BuildSerpentActions(),
+            Pips("coil", gauge.RattlingCoilStacks, player.Level >= 88 ? 3 : 2),
+            BuildSerpentOffering(player, gauge.SerpentOffering, gauge.RattlingCoilStacks)
         };
     }
 
@@ -1182,6 +1384,11 @@ internal sealed class GameDataProvider : IDisposable
         [(38, "feathers")] = "Fan Dance",
         [(38, "esprit")] = "Saber Dance",
         [(27, "aetherflow")] = "Energy Drain",
+        [(39, "soul")] = "Blood Stalk",
+        [(39, "shroud")] = "Enshroud",
+        [(41, "ogcd")] = "Serpent's Tail",
+        [(41, "coil")] = "Uncoiled Fury",
+        [(41, "offering")] = "Reawaken",
     };
 
     private static readonly Dictionary<string, uint> GaugeActionIds = new();
@@ -1654,8 +1861,10 @@ internal sealed class GameDataProvider : IDisposable
         return slots;
     }
 
-    // The letter of each party shown in the alliance list, in the order of the groups of the list (for example "BC": the first group of
-    // the list is party B, the second one C). The game numbers the groups from 0 (A). Null when you are not in an alliance.
+    // The letter of each party shown in the alliance list, in the order of the groups of the list (for example "AB": the first group of
+    // the list is party A, the second one B). The game numbers the groups from 0 (A). Null when you are not in an alliance.
+    // Checked in game: the slots of the game's group table start with YOUR party (slot 0), then come the other ones in the order the list
+    // shows them (starting after yours and wrapping round: from C you get A, then B). Unused slots hold 255.
     private unsafe string? BuildAllianceLetters()
     {
         if (!Plugin.PartyList.IsAlliance)
@@ -1671,7 +1880,7 @@ internal sealed class GameDataProvider : IDisposable
 
         for (var i = 0; i < blocks; i++)
         {
-            var index = group->MainGroup.GetAllianceGroupIndexBySlot(i);
+            var index = group->MainGroup.GetAllianceGroupIndexBySlot(i + 1);
             if (index < 0 || index > 25)
                 return null;
 
@@ -1681,24 +1890,18 @@ internal sealed class GameDataProvider : IDisposable
         return new string(letters);
     }
 
-    // The letter of your own party: the one of the alliance (A, B, C... up to F in the small group alliances) that is not shown in the list.
+    // The letter of your own party: the game's first slot (see above). '\0' when it is not known.
     private unsafe char BuildOwnAllianceLetter()
     {
-        var letters = BuildAllianceLetters();
-        if (letters is null)
+        if (!Plugin.PartyList.IsAlliance)
             return '\0';
 
         var group = FFXIVClientStructs.FFXIV.Client.Game.Group.GroupManager.Instance();
-        var total = (group->MainGroup.AllianceFlags & 2) != 0 ? 6 : 3;
+        if (group == null)
+            return '\0';
 
-        for (var i = 0; i < total; i++)
-        {
-            var letter = (char)('A' + i);
-            if (letters.IndexOf(letter) < 0)
-                return letter;
-        }
-
-        return '\0';
+        var index = group->MainGroup.GetAllianceGroupIndexBySlot(0);
+        return index is < 0 or > 25 ? '\0' : (char)('A' + index);
     }
 
     private IReadOnlyList<UnitSnapshot> BuildParty()

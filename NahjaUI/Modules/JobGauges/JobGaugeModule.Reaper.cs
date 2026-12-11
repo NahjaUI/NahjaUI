@@ -43,34 +43,40 @@ internal sealed partial class JobGaugeModule
     private bool enhancedHarpeTimeKnown;
     private float enhancedHarpeLastRemaining;
 
-    // Ideal Host (Plentiful Harvest gives it; the next Enshroud costs no Shroud): 30 seconds. It goes after Plentiful Harvest and before Enhanced Harpe.
-    private const float IdealHostSeconds = 30f;
+    // The side auras (two arcs, one at each side of the character; the images are 360 x 768). Each one is the ABILITY that is ready to press, not the buff that is tracked:
+    // Enshroud (Ideal Host, 30 s), Plentiful Harvest (Immortal Sacrifice without Bloodsown Circle, 30 s), Sacrificium (Oblatio, 30 s) and Perfectio (Perfectio Parata, 30 s).
+    // There are never more than two at once and they share two lanes that hang from the same point (the box of the element): the first one that is on takes the inner lane
+    // (the width of the box) and, if there is already one, the next one takes the outer lane, 90 pixels wider. They work as a timer, like the Paladin's.
+    private const float ReaperSideAspect = 360f / 768f;
+    private const float ReaperSideSeconds = 30f;
+    private const float ReaperOuterLaneExtra = 90f;
+
+    // The slots: 0 Enshroud, 1 Sacrificium, 2 Perfectio, 3 Plentiful Harvest.
+    private static readonly string[] ReaperSideArt = { "enshroud", "sacrificium", "perfectio", "plentiful_harvest" };
+
+    // When more than two are on, the ones that matter most stay: the end of the chain first (Perfectio, Sacrificium), then Plentiful Harvest and, last, Enshroud.
+    private static readonly int[] ReaperSidePriority = { 2, 1, 3, 0 };
 
     private static HashSet<uint>? idealHostIds;
-    private long idealHostFirstSeen;
-    private bool idealHostTimeKnown;
-    private float idealHostLastRemaining;
-
-    // Perfectio Parata (Communio gives it only if Perfectio Occulta, the hidden buff of Plentiful Harvest, is on; it lets you use Perfectio): 30 seconds. It goes first of all.
-    private const float PerfectioParataSeconds = 30f;
-
+    private static HashSet<uint>? oblatioIds;
     private static HashSet<uint>? perfectioParataIds;
-    private long perfectioParataFirstSeen;
-    private bool perfectioParataTimeKnown;
-    private float perfectioParataLastRemaining;
-
-    // Plentiful Harvest can be used (Immortal Sacrifice on, Bloodsown Circle off): 30 seconds, the life of Immortal Sacrifice. It has the box of Enhanced Harpe and goes first.
-    private const float PlentifulHarvestSeconds = 30f;
-
     private static HashSet<uint>? immortalSacrificeIds;
     private static HashSet<uint>? bloodsownCircleIds;
-    private long plentifulHarvestFirstSeen;
-    private bool plentifulHarvestTimeKnown;
-    private float plentifulHarvestLastRemaining;
+
+    // The state of the timer of each aura: 0 Enshroud, 1 Sacrificium, 2 Perfectio, 3 Plentiful Harvest.
+    private readonly long[] reaperFirstSeen = new long[4];
+    private readonly bool[] reaperTimeKnown = new bool[4];
+    private readonly float[] reaperLastRemaining = new float[4];
+
+    // The lane each slot has now (0 inner, 1 outer, -1 off). It is kept while the aura lasts, so it does not jump when another one comes and goes.
+    private readonly int[] reaperLane = { -1, -1, -1, -1 };
 
     public LayoutElement ReaperComboElement { get; private set; } = null!;
 
     public LayoutElement EnhancedHarpeElement { get; private set; } = null!;
+
+    // The box of the side auras (the inner lane): the outer lane hangs from the same point and is 90 pixels wider.
+    public LayoutElement ReaperInnerAuraElement { get; private set; } = null!;
 
     private void RegisterReaperComboElement()
     {
@@ -85,7 +91,7 @@ internal sealed partial class JobGaugeModule
         });
 
         // Above the character, like the arch of Thunderhead (the two jobs never meet).
-        EnhancedHarpeElement = plugin.Layout.Register("gauge.rpr.enhancedharpe", "Reaper aura (Perfectio Parata / Plentiful Harvest / Ideal Host / Enhanced Harpe)", new ElementLayout
+        EnhancedHarpeElement = plugin.Layout.Register("gauge.rpr.enhancedharpe", "Reaper aura (Enhanced Harpe)", new ElementLayout
         {
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
@@ -93,6 +99,17 @@ internal sealed partial class JobGaugeModule
             OffsetY = 0,
             Width = 150,
             Height = 90
+        });
+
+        // The side auras: one box, 390 wide (the inner lane); the outer lane is drawn from the same point, 90 pixels wider.
+        ReaperInnerAuraElement = plugin.Layout.Register("gauge.rpr.aura1", "Reaper side auras (Plentiful Harvest / Ideal Host / Sacrificium / Perfectio)", new ElementLayout
+        {
+            ScreenAnchor = AnchorPoint.Center,
+            SelfAnchor = AnchorPoint.Center,
+            OffsetX = 0,
+            OffsetY = 120,
+            Width = 390,
+            Height = 180
         });
     }
 
@@ -127,12 +144,10 @@ internal sealed partial class JobGaugeModule
         return (0, 0);
     }
 
-    // The aura above the character: Perfectio Parata goes first, then Ideal Host (the buff that Plentiful Harvest gives), then Plentiful Harvest (Immortal Sacrifice on and Bloodsown Circle off,
-    // so the ability can be used), then Enhanced Harpe: the reverse of the order of the menu (the order of learning). All of them are timers, like Last Dance. A sample while the page is open or the elements are unlocked, so it can be placed
-    // (with several on, it shows one after the other).
+    // The aura above the character: only Enhanced Harpe now (the next Harpe is instant). A timer, like Last Dance. A sample while the page is open or the elements are unlocked, so it can be placed.
     private void DrawEnhancedHarpeAura(ReaperGaugeSettings settings, UnitSnapshot? player, uint previewJob, bool unlock, bool isReaper)
     {
-        if (!settings.ShowEnhancedHarpeAura && !settings.ShowPlentifulHarvestAura && !settings.ShowIdealHostAura && !settings.ShowPerfectioParataAura)
+        if (!settings.ShowEnhancedHarpeAura)
             return;
 
         var shown = previewJob == ReaperJobId || (isReaper && (unlock || player is not null));
@@ -141,126 +156,227 @@ internal sealed partial class JobGaugeModule
 
         var sample = previewJob == ReaperJobId || unlock || player is null;
         var fraction = 1f;
-        var art = "enhanced_harpe";
         var on = sample;
 
-        if (sample)
+        if (!sample)
         {
-            var arts = new List<string>(4);
-            if (settings.ShowEnhancedHarpeAura)
-                arts.Add("enhanced_harpe");
-            if (settings.ShowPlentifulHarvestAura)
-                arts.Add("plentiful_harvest");
-            if (settings.ShowIdealHostAura)
-                arts.Add("ideal_host");
-            if (settings.ShowPerfectioParataAura)
-                arts.Add("perfectio_parata");
+            enhancedHarpeIds ??= StatusIdsNamed("Enhanced Harpe");
 
-            art = arts[(int)(Environment.TickCount64 / 4000 % arts.Count)];
-        }
-        else
-        {
-            // Perfectio Parata: the buff of Communio.
-            if (settings.ShowPerfectioParataAura)
+            foreach (var status in player!.Statuses)
             {
-                perfectioParataIds ??= StatusIdsNamed("Perfectio Parata");
-
-                foreach (var status in player!.Statuses)
+                if (enhancedHarpeIds.Contains(status.Id))
                 {
-                    if (perfectioParataIds.Contains(status.Id))
-                    {
-                        fraction = TimedFraction(status.RemainingTime, PerfectioParataSeconds, ref perfectioParataFirstSeen, ref perfectioParataTimeKnown, ref perfectioParataLastRemaining);
-                        art = "perfectio_parata";
-                        on = true;
-                        break;
-                    }
-                }
-
-                if (!on)
-                {
-                    perfectioParataFirstSeen = 0;
-                    perfectioParataTimeKnown = false;
-                    perfectioParataLastRemaining = 0f;
+                    fraction = TimedFraction(status.RemainingTime, EnhancedHarpeSeconds, ref enhancedHarpeFirstSeen, ref enhancedHarpeTimeKnown, ref enhancedHarpeLastRemaining);
+                    on = true;
+                    break;
                 }
             }
 
-            // Ideal Host: the buff of Plentiful Harvest.
-            if (!on && settings.ShowIdealHostAura)
+            if (!on)
             {
-                idealHostIds ??= StatusIdsNamed("Ideal Host");
-
-                foreach (var status in player!.Statuses)
-                {
-                    if (idealHostIds.Contains(status.Id))
-                    {
-                        fraction = TimedFraction(status.RemainingTime, IdealHostSeconds, ref idealHostFirstSeen, ref idealHostTimeKnown, ref idealHostLastRemaining);
-                        art = "ideal_host";
-                        on = true;
-                        break;
-                    }
-                }
-
-                if (!on)
-                {
-                    idealHostFirstSeen = 0;
-                    idealHostTimeKnown = false;
-                    idealHostLastRemaining = 0f;
-                }
-            }
-
-            // Plentiful Harvest: Immortal Sacrifice is on and Bloodsown Circle is not.
-            if (!on && settings.ShowPlentifulHarvestAura)
-            {
-                immortalSacrificeIds ??= StatusIdsNamed("Immortal Sacrifice");
-                bloodsownCircleIds ??= StatusIdsNamed("Bloodsown Circle");
-
-                if (!HasAnyStatus(player!, bloodsownCircleIds))
-                {
-                    foreach (var status in player!.Statuses)
-                    {
-                        if (immortalSacrificeIds.Contains(status.Id))
-                        {
-                            fraction = TimedFraction(status.RemainingTime, PlentifulHarvestSeconds, ref plentifulHarvestFirstSeen, ref plentifulHarvestTimeKnown, ref plentifulHarvestLastRemaining);
-                            art = "plentiful_harvest";
-                            on = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (!on)
-                {
-                    plentifulHarvestFirstSeen = 0;
-                    plentifulHarvestTimeKnown = false;
-                    plentifulHarvestLastRemaining = 0f;
-                }
-            }
-
-            if (!on && settings.ShowEnhancedHarpeAura)
-            {
-                enhancedHarpeIds ??= StatusIdsNamed("Enhanced Harpe");
-
-                foreach (var status in player!.Statuses)
-                {
-                    if (enhancedHarpeIds.Contains(status.Id))
-                    {
-                        fraction = TimedFraction(status.RemainingTime, EnhancedHarpeSeconds, ref enhancedHarpeFirstSeen, ref enhancedHarpeTimeKnown, ref enhancedHarpeLastRemaining);
-                        on = true;
-                        break;
-                    }
-                }
-
-                if (!on)
-                {
-                    enhancedHarpeFirstSeen = 0;
-                    enhancedHarpeTimeKnown = false;
-                    enhancedHarpeLastRemaining = 0f;
-                }
+                enhancedHarpeFirstSeen = 0;
+                enhancedHarpeTimeKnown = false;
+                enhancedHarpeLastRemaining = 0f;
             }
         }
 
         if (on)
-            Cover(sample, () => DrawEnhancedHarpeArch(settings, art, fraction), EnhancedHarpeElement);
+            Cover(sample, () => DrawEnhancedHarpeArch(settings, "harpe", fraction), EnhancedHarpeElement);
+    }
+
+    // The side auras of the Reaper, at most two at once: the first one that is on takes the inner lane and the next one the outer lane. The art is the ability to press,
+    // the buff is only what is tracked. With more than two on, the ones that matter most stay (ReaperSidePriority).
+    private void DrawReaperSideAuras(ReaperGaugeSettings settings, UnitSnapshot? player, uint previewJob, bool unlock, bool isReaper)
+    {
+        var enabled = new[] { settings.ShowIdealHostAura, settings.ShowSacrificiumAura, settings.ShowPerfectioParataAura, settings.ShowPlentifulHarvestAura };
+        if (!enabled[0] && !enabled[1] && !enabled[2] && !enabled[3])
+            return;
+
+        var shown = previewJob == ReaperJobId || (isReaper && (unlock || player is not null));
+        if (!shown)
+            return;
+
+        var sample = previewJob == ReaperJobId || unlock || player is null;
+        var active = new bool[4];
+        var fractions = new[] { 1f, 1f, 1f, 1f };
+
+        if (sample)
+        {
+            // The preview shows two at a time (one in each lane) and changes them every four seconds, so both lanes can be placed.
+            var arts = new List<int>(4);
+            for (var i = 0; i < 4; i++)
+            {
+                if (enabled[i])
+                    arts.Add(i);
+            }
+
+            var first = (int)(Environment.TickCount64 / 4000 % arts.Count);
+            active[arts[first]] = true;
+            if (arts.Count > 1)
+                active[arts[(first + 1) % arts.Count]] = true;
+
+            for (var i = 0; i < 4; i++)
+                reaperLane[i] = -1;
+
+            // The lane of the sample: the first one in the list order is the inner one.
+            var lane = 0;
+            for (var i = 0; i < 4; i++)
+            {
+                if (active[i])
+                    reaperLane[i] = lane++;
+            }
+        }
+        else
+        {
+            idealHostIds ??= StatusIdsNamed("Ideal Host");
+            oblatioIds ??= StatusIdsNamed("Oblatio");
+            perfectioParataIds ??= StatusIdsNamed("Perfectio Parata");
+            immortalSacrificeIds ??= StatusIdsNamed("Immortal Sacrifice");
+            bloodsownCircleIds ??= StatusIdsNamed("Bloodsown Circle");
+
+            var ids = new[] { idealHostIds, oblatioIds, perfectioParataIds, immortalSacrificeIds };
+            var times = new float[4];
+
+            for (var i = 0; i < 4; i++)
+                active[i] = enabled[i] && TryStatusTime(player!, ids[i], out times[i]);
+
+            // Plentiful Harvest can be used: Immortal Sacrifice is on and Bloodsown Circle is not.
+            if (active[3] && HasAnyStatus(player!, bloodsownCircleIds))
+                active[3] = false;
+
+            // At most two: the ones that matter most.
+            var kept = 0;
+            foreach (var slot in ReaperSidePriority)
+            {
+                if (!active[slot])
+                    continue;
+
+                if (kept >= 2)
+                    active[slot] = false;
+                else
+                    kept++;
+            }
+
+            // The lanes: the ones that are on keep theirs; a new one takes the first free lane; alone, an aura is always the inner one.
+            var used = new bool[2];
+            for (var i = 0; i < 4; i++)
+            {
+                if (!active[i])
+                {
+                    reaperLane[i] = -1;
+                    ResetReaperTimer(i);
+                }
+                else if (kept == 1)
+                {
+                    reaperLane[i] = 0;
+                }
+            }
+
+            if (kept == 2)
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    if (active[i] && reaperLane[i] >= 0)
+                        used[reaperLane[i]] = true;
+                }
+
+                for (var i = 0; i < 4; i++)
+                {
+                    if (!active[i] || reaperLane[i] >= 0)
+                        continue;
+
+                    reaperLane[i] = used[0] ? 1 : 0;
+                    used[reaperLane[i]] = true;
+                }
+            }
+
+            for (var i = 0; i < 4; i++)
+            {
+                if (active[i])
+                    fractions[i] = ReaperTimer(i, times[i]);
+            }
+        }
+
+        for (var i = 0; i < 4; i++)
+        {
+            if (!active[i] || reaperLane[i] < 0)
+                continue;
+
+            var art = ReaperSideArt[i];
+            var fraction = fractions[i];
+            var outer = reaperLane[i] == 1;
+            Cover(sample, () => DrawReaperSide(settings, art, fraction, outer), ReaperInnerAuraElement);
+        }
+    }
+
+    // The time of the status in the list of the player, if it is on.
+    private static bool TryStatusTime(UnitSnapshot player, HashSet<uint> ids, out float remaining)
+    {
+        foreach (var status in player.Statuses)
+        {
+            if (ids.Contains(status.Id))
+            {
+                remaining = status.RemainingTime;
+                return true;
+            }
+        }
+
+        remaining = 0f;
+        return false;
+    }
+
+    private float ReaperTimer(int slot, float remaining)
+        => TimedFraction(remaining, ReaperSideSeconds, ref reaperFirstSeen[slot], ref reaperTimeKnown[slot], ref reaperLastRemaining[slot]);
+
+    private void ResetReaperTimer(int slot)
+    {
+        reaperFirstSeen[slot] = 0;
+        reaperTimeKnown[slot] = false;
+        reaperLastRemaining[slot] = 0f;
+    }
+
+    // Two arcs, one at each side of the character: the desaturated arcs are always there and the arcs in color shrink from the top down while the seconds run out.
+    // The outer lane is the same box, 45 pixels wider at each side.
+    private void DrawReaperSide(ReaperGaugeSettings settings, string art, float fraction, bool outer)
+    {
+        if (!LayoutManager.IsShownNow(ReaperInnerAuraElement)
+            || !auraTextures.TryGetValue($"{art}_left", out var left)
+            || !auraTextures.TryGetValue($"{art}_right", out var right)
+            || !auraTextures.TryGetValue($"{art}_left_gray", out var leftGray)
+            || !auraTextures.TryGetValue($"{art}_right_gray", out var rightGray))
+            return;
+
+        var (pos, size) = LayoutManager.GetRect(ReaperInnerAuraElement.Layout);
+        if (size.X < 2f || size.Y < 2f)
+            return;
+
+        if (outer)
+        {
+            pos.X -= ReaperOuterLaneExtra / 2f;
+            size.X += ReaperOuterLaneExtra;
+        }
+
+        var width = MathF.Min(MathF.Round(size.Y * ReaperSideAspect), MathF.Round(size.X / 2f));
+        var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.EnhancedHarpeAuraOpacity, 0f, 1f)));
+        var end = pos + size;
+        var drawList = ImGui.GetBackgroundDrawList();
+
+        var leftMax = new Vector2(pos.X + width, end.Y);
+        var rightMin = new Vector2(end.X - width, pos.Y);
+
+        drawList.AddImage(leftGray.Handle, pos, leftMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(rightGray.Handle, rightMin, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+
+        // The part in color is what is left of the time: its top edge goes down as the seconds run out.
+        var top = end.Y - size.Y * Math.Clamp(fraction, 0f, 1f);
+
+        drawList.PushClipRect(new Vector2(pos.X, top), leftMax, true);
+        drawList.AddImage(left.Handle, pos, leftMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.PopClipRect();
+
+        drawList.PushClipRect(new Vector2(rightMin.X, top), end, true);
+        drawList.AddImage(right.Handle, rightMin, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.PopClipRect();
     }
 
     // The desaturated arch is always there and the arch in color is cut from the right toward the left while the seconds run out. Both arches have the same size.

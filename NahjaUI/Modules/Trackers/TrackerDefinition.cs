@@ -175,6 +175,14 @@ public enum TrackerCombatMode
     OutOfCombatOnly
 }
 
+/// <summary>Whether a tracker loads always, only while an enemy is targeted, or while an enemy is targeted or you are in combat (so that it does not vanish when the target dies in a fight).</summary>
+public enum TrackerTargetMode
+{
+    Always,
+    EnemyTargetedOnly,
+    EnemyTargetedOrInCombat
+}
+
 /// <summary>Whether a tracker loads while you are in a party (someone else in it), while you are not, or always.</summary>
 public enum TrackerPartyMode
 {
@@ -211,6 +219,9 @@ public class TrackerLoadConditions
 
     /// <summary>Loads always by default; or only while you are in combat, or only while you are out of it.</summary>
     public TrackerCombatMode Combat { get; set; } = TrackerCombatMode.Always;
+
+    /// <summary>Loads always by default; or only while an enemy is targeted; or while an enemy is targeted or you are in combat (for the buffs to keep up: quiet when you are not fighting).</summary>
+    public TrackerTargetMode Target { get; set; } = TrackerTargetMode.Always;
 }
 
 /// <summary>
@@ -244,6 +255,7 @@ public class TrackerDefinition
         {
             Where = other.Load.Where,
             Combat = other.Load.Combat,
+            Target = other.Load.Target,
             Party = other.Load.Party,
             JobIds = new List<uint>(other.Load.JobIds)
         };

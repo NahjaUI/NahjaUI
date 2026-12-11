@@ -346,6 +346,10 @@ internal sealed class PartyListModule : IDisposable
                 // A member whose name is replaced by Dead, Offline, Other area... shows it in a small box while the mouse is over his bar.
                 if (AwayTag(member) is not null && IsHovered(rowPos, size))
                     plugin.StatusRows.ShowTextTooltip(member.Name);
+
+                // Your chocobo shows the time it has left out while the mouse is over its bar.
+                else if (member.IsCompanion && plugin.GameData.ChocoboSecondsLeft > 0f && IsHovered(rowPos, size))
+                    plugin.StatusRows.ShowTextTooltip($"Time left: {FormatTimeLeft(plugin.GameData.ChocoboSecondsLeft)}");
             }
         }
 
@@ -480,6 +484,13 @@ internal sealed class PartyListModule : IDisposable
             previewRaiseActionId = TrackerPresets.FindAction("Raise", 24);
 
         return previewRaiseActionId;
+    }
+
+    // The time left of the chocobo as minutes and seconds (with hours when there are some): 45:12, 1:05:00.
+    private static string FormatTimeLeft(float seconds)
+    {
+        var span = TimeSpan.FromSeconds(Math.Ceiling(seconds));
+        return span.TotalHours >= 1d ? $"{(int)span.TotalHours}:{span.Minutes:00}:{span.Seconds:00}" : $"{span.Minutes}:{span.Seconds:00}";
     }
 
     private bool IsHovered(Vector2 pos, Vector2 size)

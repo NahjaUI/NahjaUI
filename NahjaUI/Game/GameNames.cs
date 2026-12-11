@@ -56,6 +56,31 @@ internal static class GameNames
         return text;
     }
 
+    private static readonly Dictionary<uint, string> ActionDescriptions = new();
+
+    /// <summary>The description of an action as the game shows it in its tooltip (plain text). Empty if it has none.</summary>
+    public static string ActionDescription(uint actionId)
+    {
+        if (ActionDescriptions.TryGetValue(actionId, out var cached))
+            return cached;
+
+        var text = string.Empty;
+        if (Plugin.DataManager.GetExcelSheet<ActionTransient>().TryGetRow(actionId, out var row))
+        {
+            try
+            {
+                text = Plugin.SeStringEvaluator.Evaluate(row.Description).ExtractText();
+            }
+            catch
+            {
+                text = row.Description.ExtractText();
+            }
+        }
+
+        ActionDescriptions[actionId] = text;
+        return text;
+    }
+
     public static string StatusName(uint statusId)
     {
         if (StatusNames.TryGetValue(statusId, out var cached))

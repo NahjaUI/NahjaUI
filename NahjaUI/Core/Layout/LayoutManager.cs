@@ -38,6 +38,12 @@ internal sealed class LayoutElement
     public bool IsHidden { get; set; }
 
     /// <summary>
+    /// Set every frame by a module that does not draw this element at the moment (a gauge row the job has not learned yet) so the column keeps its shape:
+    /// whatever hangs from a collapsed element takes the place of its parent (it is attached where the parent was attached, with the same anchors and offsets).
+    /// </summary>
+    public bool Collapsed { get; set; }
+
+    /// <summary>
     /// Set every frame by a module whose drawn area is not the same as its layout box (a tracker group: the box that
     /// unlock mode shows is the whole area covered by its icons). Physical pixels. Null means "use the layout".
     /// </summary>
@@ -677,6 +683,33 @@ internal sealed class LayoutManager
     /// Final position and size in physical screen pixels, rounded to whole pixels
     /// so edges and text stay sharp.
     /// </summary>
+    /// <summary>
+    /// A layout attached to a collapsed element (not drawn right now) is attached where that element was: it takes its anchors and offsets, so the
+    /// column closes the gap. It goes up the chain while the parents are collapsed. The saved layout is not changed.
+    /// </summary>
+    private static ElementLayout InheritFromCollapsed(ElementLayout layout)
+    {
+        if (Current is null || !Current.config.CollapseHiddenAnchors || string.IsNullOrEmpty(layout.AttachTo))
+            return layout;
+
+        for (var step = 0; step < 8 && !string.IsNullOrEmpty(layout.AttachTo); step++)
+        {
+            var parent = Current.elements.Find(e => e.Id == layout.AttachTo);
+            if (parent is null || !parent.Collapsed || ReferenceEquals(parent.Layout, layout))
+                break;
+
+            var inherited = layout.Clone();
+            inherited.AttachTo = parent.Layout.AttachTo;
+            inherited.ScreenAnchor = parent.Layout.ScreenAnchor;
+            inherited.SelfAnchor = parent.Layout.SelfAnchor;
+            inherited.OffsetX = parent.Layout.OffsetX;
+            inherited.OffsetY = parent.Layout.OffsetY;
+            layout = inherited;
+        }
+
+        return layout;
+    }
+
     /// <summary>The point of the screen (or of the element it is attached to) the anchors of a layout are measured from, in physical pixels.</summary>
     private static Vector2 AnchorScreenPoint(ElementLayout layout)
     {
@@ -713,6 +746,7 @@ internal sealed class LayoutManager
     /// </summary>
     public static Vector2 GetBoxPos(ElementLayout layout, Vector2 boxSize)
     {
+        layout = InheritFromCollapsed(layout);
         var pos = AnchorScreenPoint(layout) + new Vector2(layout.OffsetX, layout.OffsetY) * UiScale.Overlay - boxSize * layout.SelfAnchor.Fraction();
         return new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
     }
@@ -872,6 +906,7 @@ internal sealed class LayoutManager
 
     public static (Vector2 Pos, Vector2 Size) GetRect(ElementLayout layout)
     {
+        layout = InheritFromCollapsed(layout);
         var scale = UiScale.Overlay;
         var screenPoint = AnchorScreenPoint(layout);
 

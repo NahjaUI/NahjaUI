@@ -64,7 +64,12 @@ internal sealed partial class JobGaugeModule
             // The Thaumaturge (7) has the gauge of the Black Mage (25).
             var isJob = player is null || player.JobId == def.JobId || (def.JobId == 25 && player.JobId == 7) || (def.JobId == 23 && player.JobId == 5) || (def.JobId == 24 && player.JobId == 6);
             for (var i = 0; i < elements.Length; i++)
+            {
                 elements[i].IsHidden = !isJob || !def.Parts[i].Listed || !settings.Part(def.Parts[i].Id).Show;
+
+                // A row that is switched off (or the whole gauge) gives its place back too; the rows that the job has not got right now are handled below.
+                elements[i].Collapsed = isJob && !unlock && (!settings.Enabled || !def.Parts[i].Listed || !settings.Part(def.Parts[i].Id).Show);
+            }
 
             if (!settings.Enabled)
                 continue;
@@ -81,10 +86,30 @@ internal sealed partial class JobGaugeModule
                 for (var i = 0; i < elements.Length; i++)
                 {
                     var id = def.Parts[i].Id;
-                    if (!live.Any(p => p.Id == id))
+                    if (!live.Any(p => p.Id == id) || (def.Abbr == "VPR" && id == "coil" && settings.Part("coil").CoilMode == VprCoilMode.Number && settings.Part("offering").Show && live.Any(p => p.Id == "offering")))
+                    {
                         elements[i].IsHidden = true;
+
+                        // What hangs from this row takes its place (no gap in the column).
+                        elements[i].Collapsed = isJob;
+                    }
                 }
             }
+
+            // The preview (the sample rows) follows the same option, so the Jobs page shows what the gauge will look like; the unlock mode keeps every row to place it.
+            if (live is null && !unlock && def.Abbr == "VPR" && settings.Part("coil").CoilMode == VprCoilMode.Number && settings.Part("offering").Show && parts.Any(p => p.Id == "offering"))
+            {
+                var coilIndex = Array.FindIndex(def.Parts, p => p.Id == "coil");
+                if (coilIndex >= 0)
+                {
+                    elements[coilIndex].IsHidden = true;
+                    elements[coilIndex].Collapsed = isJob;
+                }
+            }
+
+            // The row is not only given back its place: its pips are taken out of what is drawn (the row is in the data of the game, so nothing else leaves it out).
+            if (def.Abbr == "VPR" && !unlock && settings.Part("coil").CoilMode == VprCoilMode.Number && settings.Part("offering").Show && parts.Any(p => p.Id == "offering"))
+                parts = parts.Where(p => p.Id != "coil").ToArray();
 
             var shown = elements.Where((_, i) => def.Parts[i].Listed && settings.Part(def.Parts[i].Id).Show).ToArray();
             if (shown.Length == 0)
@@ -143,8 +168,31 @@ internal sealed partial class JobGaugeModule
                 }
 
                 default:
-                    DrawExtraSlots(drawList, settings, partDef, pos, size, SlotsShown(part), -1, 0f, 0, part.Text, part.Dim);
+                {
+                    var shown = SlotsShown(part);
+                    var dim = part.Dim;
+
+                    // The Vipersight with its sides swapped: its two pips change places (only while it has two; in Reawaken it has more and keeps its order).
+                    if (partDef.Id == "sight" && settings.Part(partDef.Id).SwapSides && shown.Length == 2)
+                    {
+                        (shown[0], shown[1]) = (shown[1], shown[0]);
+                        var a = dim & 1;
+                        var b = (dim >> 1) & 1;
+                        dim = (dim & ~3) | (b) | (a << 1);
+                    }
+                    // The Serpent's Tail, Twinfang and Twinblood row with its order reversed.
+                    else if (partDef.Id == "ogcd" && settings.Part(partDef.Id).SwapSides && shown.Length > 1)
+                    {
+                        Array.Reverse(shown);
+                        var reversed = 0;
+                        for (var s = 0; s < shown.Length; s++)
+                            reversed |= ((dim >> s) & 1) << (shown.Length - 1 - s);
+                        dim = reversed;
+                    }
+
+                    DrawExtraSlots(drawList, settings, partDef, pos, size, shown, -1, 0f, 0, part.Text, dim);
                     break;
+                }
             }
         }
 
@@ -235,6 +283,34 @@ internal sealed partial class JobGaugeModule
         if (part.Value2 < 0f)
         {
             DrawOneBar(drawList, settings, def, pos, size, part.Value, part.Max, Warned(part.Value, part.Variant), part.Alert, part.Text, marks, part.Flash);
+
+            // A second text over the same bar (its own place and look).
+            if (!string.IsNullOrEmpty(part.Text2))
+                QueueText(drawList, part.Text2, settings.Part(def.Id).Text2, pos, size);
+
+            if (!string.IsNullOrEmpty(part.Text3) && settings.Part("coil").CoilMode != VprCoilMode.Pips && settings.Part("coil").Show && !(part.Text3 == "0" && settings.Part(def.Id).HideCoilZero))
+            {
+                var own = settings.Part(def.Id);
+                var look = own.Text3;
+
+                // At the maximum the number takes the colour of the option (a copy: the look the user set is not touched).
+                if (part.Text3AtMax && own.ColorAtMax)
+                {
+                    look = new NahjaUI.Modules.HudBars.FrameTextSettings
+                    {
+                        Enabled = look.Enabled,
+                        Anchor = look.Anchor,
+                        OffsetX = look.OffsetX,
+                        OffsetY = look.OffsetY,
+                        TextSize = look.TextSize,
+                        CustomColor = true,
+                        Color = own.MaxColor
+                    };
+                }
+
+                QueueText(drawList, part.Text3, look, pos, size);
+            }
+
             return;
         }
 

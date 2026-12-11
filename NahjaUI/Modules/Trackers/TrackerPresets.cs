@@ -224,6 +224,15 @@ internal static class TrackerPresets
             AddUpkeepRules(tracker, TrackerUnit.Player, statusNames);
         }
 
+        // A buff of yours to keep up, quiet like a DoT: washed out with its time small while it has time left, in full colour with the time big when
+        // few seconds are left (time to renew). It is only there while an enemy is targeted or you are in combat: out of a fight, with nobody (or a friend) targeted, nothing shown.
+        public void QuietUpkeep(TrackerGroupRuntime group, params string[] statusNames)
+        {
+            var tracker = NewTracker(group, statusNames[0]);
+            AddUpkeepRules(tracker, TrackerUnit.Player, statusNames, quiet: true);
+            tracker.Load.Target = TrackerTargetMode.EnemyTargetedOrInCombat;
+        }
+
         // The same, made switched off or on (enabled false: the tracker is there but off, for a job whose gauge already follows the status).
         public void Upkeep(TrackerGroupRuntime group, bool enabled, params string[] statusNames)
         {
@@ -234,7 +243,7 @@ internal static class TrackerPresets
 
         // One name: a single rule that is always shown. Several names: one rule for each while it is on (the icon is the one of the status
         // that is there), and a last one that is red while none of them is on, with the icon of the newest.
-        private void AddUpkeepRules(TrackerDefinition tracker, TrackerUnit unit, string[] statusNames)
+        private void AddUpkeepRules(TrackerDefinition tracker, TrackerUnit unit, string[] statusNames, bool quiet = false)
         {
             var ids = new uint[statusNames.Length];
             for (var i = 0; i < statusNames.Length; i++)
@@ -260,12 +269,12 @@ internal static class TrackerPresets
             // color with the time big in the center (time to refresh); with more, the icon dimmed and washed out with the time small; and the red warning
             // while it is missing. The engine skips the triggers whose ability is not available yet (Dia at level 72, Aero II at 46...), so below the newest
             // level the ones of the version of the DoT that the player has are the ones that count.
-            if (unit == TrackerUnit.Target)
+            if (unit == TrackerUnit.Target || quiet)
             {
                 foreach (var id in ids)
                 {
                     var refresh = Make(ConditionKind.StatusPresent, id);
-                    refresh.MaxRemaining = RefreshWindowSeconds;
+                    refresh.MaxRemaining = quiet ? QuietRefreshWindowSeconds : RefreshWindowSeconds;
                     refresh.Texts.Add(TimeText());
                     tracker.Rules.Add(refresh);
 
@@ -562,6 +571,9 @@ internal static class TrackerPresets
         // 12 px, centred, no offset: the time (status time or cooldown of the active trigger).
         // The seconds left at which a status of the target that is kept up (a DoT) turns into the full color "refresh it now" look.
         private const float RefreshWindowSeconds = 6f;
+
+        // The buffs to keep up (Hunter's Instinct, Swiftscaled) call for attention earlier: the Vicewinder combo takes several GCDs and Reawaken does not let them be renewed.
+        private const float QuietRefreshWindowSeconds = 12f;
 
         // The time of a status that is not urgent yet: the same size as the urgent one (12 px), in the center, so the number does not jump in size.
         private static TrackerTextDefinition SmallTimeText() => new()

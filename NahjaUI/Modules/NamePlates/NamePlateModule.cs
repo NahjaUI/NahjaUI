@@ -13,6 +13,7 @@ using Dalamud.Interface.Utility;
 using NahjaUI.Core.Layout;
 using NahjaUI.Core.Ui;
 using NahjaUI.Modules.HudBars;
+using NahjaUI.Modules.PartyListBar;
 using NahjaUI.Game;
 
 namespace NahjaUI.Modules.NamePlates;
@@ -257,19 +258,27 @@ internal sealed class NamePlateModule : IDisposable
         DrawPreview(drawList, scale, settings, snapshot);
 
         // The plates overlap like the game's own; the target is drawn last, so it is over the rest.
+        var viewportSize = ImGuiHelpers.MainViewport.Size;
         foreach (var plate in plates.OrderBy(p => p.IsTarget))
         {
-            // The plates are part of the world, like the game's own: windows of the game never cut them.
-            // A plate of an enemy, a party member or a friendly fighter that is out of reach (the game's own range and sight check) is as faded as in the
+            // The plates are drawn under the windows of the game (the map, the menus, the character screen): around a window that is near they are
+            // cut like the frames. A plate of an enemy, a party member or a friendly fighter that is out of reach (the game's own range and sight check) is as faded as in the
             // frames. Other players, NPCs and objects are left alone (a city full of players would mean a check for every one of them).
-            var fadeMark = DrawListFade.Mark(drawList);
-            DrawPlate(drawList, scale, settings, settings.StyleOf(plate.Relation), plate, plate.IsTarget, snapshot.Player?.Level ?? 0);
+            // The check is made once per plate, not once for each part that the windows leave of it.
+            var style = settings.StyleOf(plate.Relation);
+            var playerLevel = snapshot.Player?.Level ?? 0;
+            var fade = plugin.Configuration.HudBars.FadeNameplates && plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer or NamePlateRelation.Party or NamePlateRelation.Friendly &&
+                ReachCheck.IsOutOfReach(plate.EntityId, plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer);
 
-            if (plugin.Configuration.HudBars.FadeNameplates && plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer or NamePlateRelation.Party or NamePlateRelation.Friendly &&
-                ReachCheck.IsOutOfReach(plate.EntityId, plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer))
+            var point = new Vector2((plate.Ndc.X + 1f) * 0.5f * viewportSize.X, (1f - plate.Ndc.Y) * 0.5f * viewportSize.Y);
+            plugin.GameCover.Draw(point, Vector2.Zero, 400f * scale, () =>
             {
-                DrawListFade.FadeSince(drawList, fadeMark, Fade.Alpha);
-            }
+                var fadeMark = DrawListFade.Mark(drawList);
+                DrawPlate(drawList, scale, settings, style, plate, plate.IsTarget, playerLevel);
+
+                if (fade)
+                    DrawListFade.FadeSince(drawList, fadeMark, Fade.Alpha);
+            });
         }
 
         DrawIconsWithoutPlate(drawList, scale, settings, snapshot);
@@ -277,6 +286,10 @@ internal sealed class NamePlateModule : IDisposable
 
     // A member of the party the game draws no plate for at all (its name and bar are off or hidden by its own options): his class icon still
     // floats over his head, so the party can be told apart without names. Members with a plate are drawn by the plate itself.
+    // The game's own job icons: 62000 + job (plain, gold outline) or 62100 + job (light, frame with the color of the role).
+    private static uint JobIconOf(PartyJobIconStyle iconStyle, uint jobId) =>
+        (iconStyle == PartyJobIconStyle.Light ? 62100u : 62000u) + jobId;
+
     private void DrawIconsWithoutPlate(ImDrawListPtr drawList, float scale, NamePlateSettings settings, GameSnapshot snapshot)
     {
         var style = settings.Party;
@@ -300,8 +313,9 @@ internal sealed class NamePlateModule : IDisposable
 
             var side = MathF.Max(MathF.Round(style.NameIconSizePx * scale), 4f);
             var min = new Vector2(MathF.Round(screen.X - side / 2f), MathF.Round(screen.Y - side));
-            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(62100u + member.JobId)).GetWrapOrEmpty();
-            drawList.AddImage(texture.Handle, min, min + new Vector2(side, side), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
+            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(JobIconOf(style.JobIconStyle, member.JobId))).GetWrapOrEmpty();
+            // Under the windows of the game, like the plates.
+            plugin.GameCover.Draw(min, new Vector2(side, side), 100f * scale, () => drawList.AddImage(texture.Handle, min, min + new Vector2(side, side), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu));
         }
     }
 
@@ -417,7 +431,7 @@ internal sealed class NamePlateModule : IDisposable
         // gauge of the Frontline). The icon of a party member is always his job when we know it; the game's icon is only kept when it
         // wants one (a zero or less means the game shows none, and that is respected).
         if (plate.Relation == NamePlateRelation.Party && nameIconId > 0 && partyJobs.TryGetValue(plate.EntityId, out var knownJob) && knownJob != 0)
-            nameIconId = (int)(62100u + knownJob);
+            nameIconId = (int)JobIconOf(style.JobIconStyle, knownJob);
 
         var hasHp = plate.Relation != NamePlateRelation.Other;
 
@@ -590,7 +604,7 @@ internal sealed class NamePlateModule : IDisposable
         // this one is not drawn (never twice). It is the icon the game puts next to the name when it has one, else the icon of his job.
         if (plate.Relation == NamePlateRelation.Party && style.ShowClassIconAlone && !drawName)
         {
-            var classIconId = nameIconId > 0 ? (uint)nameIconId : partyJobs.TryGetValue(plate.EntityId, out var partyJob) && partyJob != 0 ? 62100u + partyJob : 0u;
+            var classIconId = nameIconId > 0 ? (uint)nameIconId : partyJobs.TryGetValue(plate.EntityId, out var partyJob) && partyJob != 0 ? JobIconOf(style.JobIconStyle, partyJob) : 0u;
             if (classIconId != 0)
             {
                 var classSide = MathF.Max(MathF.Round(style.NameIconSizePx * scale), 4f);

@@ -1436,7 +1436,7 @@ internal sealed class HudBarEditor
 
     // A color of the Appearance page, or its own when "Custom color" is on. Turning it on starts from the color in use, so nothing jumps.
     // Returns true when something changed (the caller saves).
-    internal static bool SharedColor(string id, string label, bool custom, Vector4 effective, bool alpha, Action<bool> setCustom, Action<Vector4> setColor, Vector4? original = null)
+    internal static bool SharedColor(string id, string label, bool custom, Vector4 effective, bool alpha, Action<bool> setCustom, Action<Vector4> setColor, Vector4? original = null, string? tip = null)
     {
         var changed = false;
         var on = custom;
@@ -1450,7 +1450,7 @@ internal sealed class HudBarEditor
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Off: it uses the color of the Appearance page, the same one for the whole interface.");
+            ImGui.SetTooltip(tip ?? "Off: it uses the color of the Appearance page, the same one for the whole interface.");
 
         if (!custom)
             return changed;

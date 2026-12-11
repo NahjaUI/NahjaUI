@@ -568,6 +568,7 @@ internal sealed class UnlockOverlay
             ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Round((markSize - ImGui.GetTextLineHeight()) * 0.5f));
             ImGui.TextColored(Theme.Accent, "Unlock mode");
             ImGui.TextColored(Theme.TextMuted, "Point at a box to see its name and position. Click it to keep its panel open, drag it to move it, or type exact values. Right click lets go. Where boxes overlap, the smallest is picked; the mouse wheel changes it.");
+            ImGui.TextColored(Theme.TextMuted, "Everything is shown here. In the game, what is anchored to a piece that is off or not learned yet takes its place (Layout page).");
             ImGui.Spacing();
 
             if (layout.ConfirmExitPending)
