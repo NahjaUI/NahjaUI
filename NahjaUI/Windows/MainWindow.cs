@@ -433,6 +433,14 @@ public class MainWindow : Window, IDisposable
                         ImGui.EndTabItem();
                     }
 
+                    if (ImGui.BeginTabItem("Duty actions"))
+                    {
+                        using (Widgets.TabBody("##others_body_duty"))
+                            plugin.DutyActionsSystem.DrawSettings();
+
+                        ImGui.EndTabItem();
+                    }
+
                     ImGui.EndTabBar();
                 }
 
@@ -466,7 +474,7 @@ public class MainWindow : Window, IDisposable
         "Enmity list" => "The enemies fighting you: HP, enmity, progress bars and status icons",
         "Tooltip" => "The box that describes an enhancement or enfeeblement when you hover over its icon",
         "Jobs" => "Gauges, auras and trackers of each job",
-        "Others" => "Limit Break, the mouse and other special bars",
+        "Others" => "Limit Break, the mouse, duty actions and other special bars",
         "Appearance" => "General settings of the interface",
         "Profiles" => "Export, import and back up your settings",
         "Layout" => "Position and size of every element",

@@ -103,7 +103,8 @@ internal sealed record WarriorGaugeSnapshot(byte BeastGauge);
 internal sealed record PaladinGaugeSnapshot(byte OathGauge);
 
 /// <summary>The Dark Knight job gauge: Blood (0 to 100), the Darkside time left (milliseconds, up to 60 seconds) and whether Dark Arts is active. Only present while the player is a Dark Knight.</summary>
-internal sealed record DarkKnightGaugeSnapshot(byte Blood, ushort DarksideMs, bool DarkArts, ushort LivingShadowMs);
+/// <summary>BloodLearned: the Blood Gauge is only worth showing once Bloodspiller can be used (before that the game's gauge only tells whether Grit is on). DarksideLearned: Flood of Darkness is learned.</summary>
+internal sealed record DarkKnightGaugeSnapshot(byte Blood, ushort DarksideMs, bool DarkArts, ushort LivingShadowMs, bool BloodLearned = true, bool DarksideLearned = true);
 
 /// <summary>The Gunbreaker job gauge: Cartridges (0 to 3). Only present while the player is a Gunbreaker.</summary>
 internal sealed record GunbreakerGaugeSnapshot(byte Cartridges);
@@ -120,8 +121,13 @@ internal sealed record AstrologianGaugeSnapshot(bool Card1, bool Card2, bool Car
 /// <summary>The Sage job gauge: Addersgall stacks (0 to 3), the time towards the next one (milliseconds, counts up to 20 seconds) and Addersting stacks (0 to 3).</summary>
 internal sealed record SageGaugeSnapshot(byte Addersgall, short AddersgallMs, byte Addersting);
 
-/// <summary>The Red Mage job gauge: White Mana and Black Mana (0 to 100 each) and the Mana Stacks (0 to 3). Only present while the player is a Red Mage.</summary>
-internal sealed record RedMageGaugeSnapshot(byte WhiteMana, byte BlackMana, byte ManaStacks);
+/// <summary>
+/// The Red Mage job gauge: White Mana and Black Mana (0 to 100 each) and the Mana Stacks (0 to 3). Only present while the player is a Red Mage.
+/// CountdownPips is the pips of the countdown while the game makes Scorch glow (2) or Resolution glow (1), 0 when there is none (the game spends all the Mana
+/// Stacks at once with Verflare / Verholy; the countdown is made up from the glow of the follow-ups). CountdownBlack is true when the one that was cast was
+/// Verflare (the Black Mana side), false for Verholy (the White Mana side). VerflareReady and VerholyReady: the game makes that button glow.
+/// </summary>
+internal sealed record RedMageGaugeSnapshot(byte WhiteMana, byte BlackMana, byte ManaStacks, byte CountdownPips = 0, bool CountdownBlack = false, bool VerflareReady = false, bool VerholyReady = false, byte SwordplayStacks = 0);
 
 /// <summary>How a part of a generic job gauge is drawn: a bar (Value out of Max), pips (Value filled out of Max, the next one filled by Partial) or slots (each one empty or in the colour of SlotColors).</summary>
 internal enum GaugePartKind

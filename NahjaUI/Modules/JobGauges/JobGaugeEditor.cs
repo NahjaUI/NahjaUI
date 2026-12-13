@@ -45,7 +45,9 @@ internal sealed class JobGaugeEditor
                 DrawDarkKnight(plugin.Configuration.JobGauges.DarkKnight);
                 break;
             case 35:
-                DrawRedMage(plugin.Configuration.JobGauges.RedMage);
+                DrawRedMageMpPage();
+                DrawRedMageBarsPage();
+                DrawRedMageStacksPage();
                 break;
             case 28:
                 DrawScholar(plugin.Configuration.JobGauges.Scholar);
@@ -57,7 +59,7 @@ internal sealed class JobGaugeEditor
                 DrawSage(plugin.Configuration.JobGauges.Sage);
                 break;
             case 21:
-                DrawBarGauge("Warrior", "war", plugin.Configuration.JobGauges.Warrior, plugin.JobGaugeSystem.WarriorElement, "Beast Gauge", extra: () => DrawWarriorBeastExtras(plugin.Configuration.JobGauges.Warrior));
+                DrawBarGauge("Warrior", "war", plugin.Configuration.JobGauges.Warrior, plugin.JobGaugeSystem.WarriorElement, "Beast Gauge", extra: () => DrawWarriorBeastExtras(plugin.Configuration.JobGauges.Warrior), extraRows: 11);
                 DrawWarriorExtras(plugin.Configuration.JobGauges.Warrior);
                 break;
             default:
@@ -96,7 +98,7 @@ internal sealed class JobGaugeEditor
         (25, "Black Mage"), (27, "Summoner"), (35, "Red Mage"), (42, "Pictomancer")
     };
 
-    // The two rows of the lily gauge of the White Mage on the Jobs page, one tab each (the Dia bar is a row of the generic gauge, see DrawGaugePart).
+    // The two rows of the lily gauge of the White Mage on the Jobs page, one tab each.
     // Their switches are in the tabs: "Active" of the lilies (off: the game's own gauge is shown) and the one of the blood lilies.
     internal void DrawWhiteMageLiliesPage()
     {
@@ -141,6 +143,41 @@ internal sealed class JobGaugeEditor
                 plugin.RequestSave();
             }
 
+            // The lilies say what to do with their colour: red with the three blood lilies (Afflatus Misery), yellow with three lilies (the next would be wasted).
+            var colorBlood = settings.ColorLiliesWhenBloodFull;
+            if (ImGui.Checkbox("Change the color with three blood lilies##whm_color_blood", ref colorBlood))
+            {
+                settings.ColorLiliesWhenBloodFull = colorBlood;
+                plugin.RequestSave();
+            }
+
+            if (colorBlood)
+            {
+                var bloodFull = settings.LilyBloodFullColor;
+                if (Widgets.ColorSetting("Color with three blood lilies", ref bloodFull, Widgets.Default(settings).LilyBloodFullColor))
+                {
+                    settings.LilyBloodFullColor = bloodFull;
+                    plugin.RequestSave();
+                }
+            }
+
+            var colorFull = settings.ColorFullLilies;
+            if (ImGui.Checkbox("Change the color with three lilies##whm_color_full", ref colorFull))
+            {
+                settings.ColorFullLilies = colorFull;
+                plugin.RequestSave();
+            }
+
+            if (colorFull)
+            {
+                var full = settings.LilyFullColor;
+                if (Widgets.ColorSetting("Color with three lilies", ref full, Widgets.Default(settings).LilyFullColor))
+                {
+                    settings.LilyFullColor = full;
+                    plugin.RequestSave();
+                }
+            }
+
             // The background and the border are the same for the lilies and the blood lilies.
             if (HudBarEditor.BackgroundAndBorder("bgbd1", "Background color (lilies and blood lilies)", "Border color (lilies and blood lilies)",
                 settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
@@ -154,25 +191,78 @@ internal sealed class JobGaugeEditor
         plugin.JobGaugeSystem.PreviewJobId = 24;
         var settings = plugin.Configuration.JobGauges.WhiteMage;
 
-        Widgets.Card("##card_gauge_whm_blood", 9, () =>
+        Widgets.Card("##card_gauge_whm_blood", 14, () =>
         {
             Widgets.SectionLabel("Blood lilies");
 
-            SizeControls("Blood lilies", plugin.JobGaugeSystem.BloodLilyElement.Layout);
-            var bloodGap = settings.BloodLilyGapPx ?? settings.GapPx;
-            if (ImGui.SliderInt("Space between blood lilies (px)", ref bloodGap, -1, 30))
+            // One list instead of switches that contradict each other: the number on the lilies (the default), their own row of pips, or both.
+            var mode = settings.BloodLilyMode;
+            ImGui.SetNextItemWidth(320f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+            if (HudBarEditor.EnumCombo("Show blood lilies as", ref mode, value => value switch
             {
-                settings.BloodLilyGapPx = bloodGap;
+                WhiteMageBloodMode.Number => "Number on the lilies",
+                WhiteMageBloodMode.Pips => "Pips",
+                _ => "Pips and number"
+            }))
+            {
+                settings.BloodLilyMode = mode;
                 plugin.RequestSave();
             }
 
-            ImGui.Spacing();
-
-            var blood = settings.BloodLilyColor;
-            if (Widgets.ColorSetting("Blood lily color", ref blood, Widgets.Default(settings).BloodLilyColor))
+            if (mode != WhiteMageBloodMode.Pips)
             {
-                settings.BloodLilyColor = blood;
-                plugin.RequestSave();
+                ImGui.Spacing();
+
+                var hideZero = settings.HideBloodZero;
+                if (ImGui.Checkbox("Hide the number while there are no blood lilies##whm_hide_zero", ref hideZero))
+                {
+                    settings.HideBloodZero = hideZero;
+                    plugin.RequestSave();
+                }
+
+                var colorMax = settings.ColorBloodNumberAtMax;
+                if (ImGui.Checkbox("Change the color at the maximum stacks##whm_blood_max", ref colorMax))
+                {
+                    settings.ColorBloodNumberAtMax = colorMax;
+                    plugin.RequestSave();
+                }
+
+                if (colorMax)
+                {
+                    var maxColor = settings.BloodNumberMaxColor;
+                    if (Widgets.ColorSetting("Maximum stacks color", ref maxColor, ExtraPartSettings.DefaultMaxColor))
+                    {
+                        settings.BloodNumberMaxColor = maxColor;
+                        plugin.RequestSave();
+                    }
+                }
+
+                ImGui.PushID("bloodText");
+                if (HudBarEditor.TextControls(settings.BloodText))
+                    plugin.RequestSave();
+                ImGui.PopID();
+            }
+
+            if (mode != WhiteMageBloodMode.Number)
+            {
+                ImGui.Spacing();
+
+                SizeControls("Blood lilies", plugin.JobGaugeSystem.BloodLilyElement.Layout);
+                var bloodGap = settings.BloodLilyGapPx ?? settings.GapPx;
+                if (ImGui.SliderInt("Space between blood lilies (px)", ref bloodGap, -1, 30))
+                {
+                    settings.BloodLilyGapPx = bloodGap;
+                    plugin.RequestSave();
+                }
+
+                ImGui.Spacing();
+
+                var blood = settings.BloodLilyColor;
+                if (Widgets.ColorSetting("Blood lily color", ref blood, Widgets.Default(settings).BloodLilyColor))
+                {
+                    settings.BloodLilyColor = blood;
+                    plugin.RequestSave();
+                }
             }
         });
     }
@@ -279,11 +369,12 @@ internal sealed class JobGaugeEditor
     {
         var original = Widgets.Default(settings);
 
-        Widgets.Card("##card_gauge_rpr_combo", 11, () =>
+        Widgets.Card("##card_gauge_rpr_combo", 12, () =>
         {
             Widgets.SectionLabel("Combo");
             Check("Show the combo pips (3 after Slice, 2 after Spinning Scythe, 2 with Soul Reaver or in Enshroud)", settings.ShowCombo, v => settings.ShowCombo = v);
             Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            Check("Start the combo pips from the right: the first step is the one on the right (all combos)", plugin.Configuration.JobGauges.ComboFromRight, v => plugin.Configuration.JobGauges.ComboFromRight = v);
             ImGui.Spacing();
             SizeControls("Combo pips", plugin.JobGaugeSystem.ReaperComboElement.Layout);
             Slider("Space between the combo pips (px)", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
@@ -327,22 +418,19 @@ internal sealed class JobGaugeEditor
     {
         var original = Widgets.Default(settings);
 
-        Widgets.Card("##card_gauge_pld_combo", 11, () =>
+        Widgets.Card("##card_gauge_pld_combo", 13, () =>
         {
             Widgets.SectionLabel("Combo");
             Check("Show the combo pips (3 after Fast Blade, 2 after Total Eclipse)", settings.ShowCombo, v => settings.ShowCombo = v);
             Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            Check("Start the combo pips from the right: the first step is the one on the right (all combos)", plugin.Configuration.JobGauges.ComboFromRight, v => plugin.Configuration.JobGauges.ComboFromRight = v);
             ImGui.Spacing();
             SizeControls("Combo pips", plugin.JobGaugeSystem.PaladinComboElement.Layout);
             Slider("Space between the combo pips (px)", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
             ImGui.Spacing();
 
-            var color = settings.ComboColor;
-            if (Widgets.ColorSetting("Pip color##pld_combo", ref color, original.ComboColor))
-            {
-                settings.ComboColor = color;
-                plugin.RequestSave();
-            }
+            Color("Pip color (Fast Blade combo)##pld_combo", settings.ComboPipColor, false, v => settings.ComboPipColor = v, original.ComboPipColor);
+            Color("Area combo pip color (Total Eclipse, Prominence)##pld_aoe", settings.AoeColor, false, v => settings.AoeColor = v, original.AoeColor);
         });
     }
 
@@ -635,55 +723,128 @@ internal sealed class JobGaugeEditor
         });
     }
 
+    // The Dark Knight: one page each (combo, MP bar, Darkside bar, Blood Gauge) on the Jobs page; the old Gauge page shows them in the same order.
     private void DrawDarkKnight(DarkKnightGaugeSettings settings)
     {
-        const string id = "drk";
-        Widgets.Card("##card_gauge_drk", 30, () =>
+        DrawDarkKnightCombo(settings);
+        DrawDarkKnightMpPage();
+        DrawDarkKnightDarkside(settings);
+        DrawDarkKnightBlood(settings);
+    }
+
+    internal void DrawDarkKnightComboPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 32;
+        DrawDarkKnightCombo(plugin.Configuration.JobGauges.DarkKnight);
+    }
+
+    internal void DrawDarkKnightBloodPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 32;
+        DrawDarkKnightBlood(plugin.Configuration.JobGauges.DarkKnight);
+    }
+
+    internal void DrawDarkKnightDarksidePage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 32;
+        DrawDarkKnightDarkside(plugin.Configuration.JobGauges.DarkKnight);
+    }
+
+    // The MP bar of the Dark Knight: marks every 3000 MP and a color while there is less than that (the bar itself is on the Frames page).
+    internal void DrawDarkKnightMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 32;
+        var settings = plugin.Configuration.JobGauges.DarkKnight;
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_drk_mp", 8, () =>
         {
-            Widgets.SectionLabel("Blood, Darkside");
+            Widgets.SectionLabel("MP bar");
+            Check("Marks on the MP bar every 3000 MP (what Edge of Shadow, Flood of Shadow and The Blackest Night cost)##drk_mpmarks", settings.ShowMpMarks, v => settings.ShowMpMarks = v);
+            Check("Color the MP bar while there is less than 3000 MP##drk_mpcolor", settings.ColorMpBar, v => settings.ColorMpBar = v);
+            Check("Color the MP bar from 9000 MP up (about to cap)##drk_mpovercap", settings.ColorMpOvercap, v => settings.ColorMpOvercap = v);
 
-            void Check(string label, bool value, Action<bool> set)
-            {
-                if (ImGui.Checkbox($"{label}##{id}", ref value))
-                {
-                    set(value);
-                    plugin.RequestSave();
-                }
-            }
+            ImGui.Spacing();
+            Color("Less than 3000 MP##drk_mplow", settings.MpLowColor, false, v => settings.MpLowColor = v, original.MpLowColor);
+            Color("9000 MP or more##drk_mpovercapcolor", settings.MpOvercapColor, false, v => settings.MpOvercapColor = v, original.MpOvercapColor);
+        });
+    }
 
-            void Pick(string label, Vector4 value, bool alpha, Action<Vector4> set, Vector4 original)
-            {
-                if (Widgets.ColorSetting($"{label}##{id}", ref value, original, alpha))
-                {
-                    set(value);
-                    plugin.RequestSave();
-                }
-            }
+    // The combo pips of the Dark Knight (like the Paladin's): 3 after Hard Slash, 2 after Unleash.
+    private void DrawDarkKnightCombo(DarkKnightGaugeSettings settings)
+    {
+        var original = Widgets.Default(settings);
 
-            Check("Enabled", settings.Enabled, v => settings.Enabled = v);
+        Widgets.Card("##card_gauge_drk_combo", 13, () =>
+        {
+            Widgets.SectionLabel("Combo");
+            Check("Show the combo pips (3 after Hard Slash, 2 after Unleash)##drk_combo", settings.ShowCombo, v => settings.ShowCombo = v);
+            Check("Show empty combo pips while there is no combo##drk_combo_outline", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            Check("Start the combo pips from the right: the first step is the one on the right (all combos)##drk_combo_right", plugin.Configuration.JobGauges.ComboFromRight, v => plugin.Configuration.JobGauges.ComboFromRight = v);
+            ImGui.Spacing();
+            SizeControls("Combo pips", plugin.JobGaugeSystem.DarkComboElement.Layout);
+            Slider("Space between the combo pips (px)##drk_combo_gap", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
+            ImGui.Spacing();
+
+            Color("Pip color (Hard Slash combo)##drk_combo_color", settings.ComboPipColor, false, v => settings.ComboPipColor = v, original.ComboPipColor);
+            Color("Area combo pip color (Unleash, Stalwart Soul)##drk_aoe_color", settings.AoeColor, false, v => settings.AoeColor = v, original.AoeColor);
+        });
+    }
+
+    // The Blood Gauge: a bar (Bloodspiller and Quietus cost 50 and 50; it appears once Bloodspiller is learned).
+    private void DrawDarkKnightBlood(DarkKnightGaugeSettings settings)
+    {
+        const string id = "drk";
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_drk_blood", 20, () =>
+        {
+            Widgets.SectionLabel("Blood Gauge");
+
+            Check("Enabled##drk_on", settings.Enabled, v => settings.Enabled = v);
             Widgets.EnabledHint();
-            Check("Show the number on the Blood bar", settings.ShowNumber, v => settings.ShowNumber = v);
-            Check("Show a mark at 50", settings.ShowThreshold, v => settings.ShowThreshold = v);
-            Check("Change color from 50 up (a spender is ready)", settings.HighlightWhenReady, v => settings.HighlightWhenReady = v);
-            Check("Show the Darkside bar", settings.ShowDarkside, v => settings.ShowDarkside = v);
-            Check("Show the seconds on the Darkside bar", settings.ShowDarksideSeconds, v => settings.ShowDarksideSeconds = v);
-            Check("Frame the Darkside bar while Dark Arts is active", settings.ShowDarkArts, v => settings.ShowDarkArts = v);
-            Check("Show the seconds of Living Shadow on the Darkside bar", settings.ShowLivingShadow, v => settings.ShowLivingShadow = v);
+            Check("Show the number on the Blood bar##drk_number", settings.ShowNumber, v => settings.ShowNumber = v);
+            Check("Show a mark at 50##drk_mark", settings.ShowThreshold, v => settings.ShowThreshold = v);
+            Check("Change color from 50 up (a spender is ready)##drk_ready", settings.HighlightWhenReady, v => settings.HighlightWhenReady = v);
 
             ImGui.Spacing();
-
             SizeControls("Blood bar", plugin.JobGaugeSystem.DarkBloodElement.Layout);
-            SizeControls("Darkside bar", plugin.JobGaugeSystem.DarksideElement.Layout);
 
             ImGui.Spacing();
-
-            ImGui.Spacing();
-
             ImGui.TextColored(Theme.TextMuted, "Blood bar number");
             ImGui.PushID("gaugeText");
             if (HudBarEditor.TextControls(settings.Text))
                 plugin.RequestSave();
             ImGui.PopID();
+
+            ImGui.Spacing();
+
+            Color("Blood color##drk_bar", settings.BarColor, false, v => settings.BarColor = v, original.BarColor);
+            Color("Blood color from 50 up##drk_barready", settings.ReadyColor, false, v => settings.ReadyColor = v, original.ReadyColor);
+            if (HudBarEditor.BackgroundAndBorder($"bgbd9_{id}", "Empty bar color", "Border color",
+                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
+                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
+                plugin.RequestSave();
+            Color("Mark color##drk_markcolor", settings.ThresholdColor, true, v => settings.ThresholdColor = v, original.ThresholdColor);
+        });
+    }
+
+    // The Darkside bar: the time left of Darkside, with Dark Arts as its frame and the seconds of Living Shadow.
+    private void DrawDarkKnightDarkside(DarkKnightGaugeSettings settings)
+    {
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_drk_darkside", 22, () =>
+        {
+            Widgets.SectionLabel("Darkside");
+
+            Check("Show the Darkside bar (the Darkside is tracked in the Rotation row by default)##drk_darkside", settings.ShowDarksideBar, v => settings.ShowDarksideBar = v);
+            Check("Show the seconds on the Darkside bar##drk_darkside_secs", settings.ShowDarksideSeconds, v => settings.ShowDarksideSeconds = v);
+            Check("Frame the Darkside bar while Dark Arts is active##drk_darkarts", settings.ShowDarkArts, v => settings.ShowDarkArts = v);
+            Check("Show the seconds of Living Shadow on the Darkside bar##drk_shadow", settings.ShowLivingShadow, v => settings.ShowLivingShadow = v);
+
+            ImGui.Spacing();
+            SizeControls("Darkside bar", plugin.JobGaugeSystem.DarksideElement.Layout);
 
             if (settings.ShowDarksideSeconds)
             {
@@ -700,67 +861,137 @@ internal sealed class JobGaugeEditor
                 ImGui.Spacing();
                 ImGui.TextColored(Theme.TextMuted, "Living Shadow seconds");
                 ImGui.PushID("livingShadowText");
-                if (HudBarEditor.TextControls(settings.LivingShadowText, Widgets.Default(settings).LivingShadowText.Color))
+                if (HudBarEditor.TextControls(settings.LivingShadowText, original.LivingShadowText.Color))
                     plugin.RequestSave();
                 ImGui.PopID();
             }
 
             ImGui.Spacing();
 
-            Pick("Blood color", settings.BarColor, false, v => settings.BarColor = v, Widgets.Default(settings).BarColor);
-            Pick("Blood color from 50 up", settings.ReadyColor, false, v => settings.ReadyColor = v, Widgets.Default(settings).ReadyColor);
-            Pick("Darkside color", settings.DarksideColor, false, v => settings.DarksideColor = v, Widgets.Default(settings).DarksideColor);
-            Pick("Dark Arts frame color", settings.DarkArtsColor, false, v => settings.DarkArtsColor = v, Widgets.Default(settings).DarkArtsColor);
-            if (HudBarEditor.BackgroundAndBorder($"bgbd9_{id}", "Empty bar color", "Border color",
-                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
-                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
-                plugin.RequestSave();
-            Pick("Mark color", settings.ThresholdColor, true, v => settings.ThresholdColor = v, Widgets.Default(settings).ThresholdColor);
+            Color("Darkside color##drk_darksidecolor", settings.DarksideColor, false, v => settings.DarksideColor = v, original.DarksideColor);
+            Color("Dark Arts frame color##drk_darkartscolor", settings.DarkArtsColor, false, v => settings.DarkArtsColor = v, original.DarkArtsColor);
         });
     }
 
-    private void DrawRedMage(RedMageGaugeSettings settings)
+    // The Red Mage is one tab each on the Jobs page (see JobsEditor.BuildItems): the mana bars (what they share, then the Black Mana bar and the White Mana bar) and the Mana Stacks.
+    private void RedMageCheck(string label, bool value, Action<bool> set)
     {
-        const string id = "rdm";
-        Widgets.Card("##card_gauge_rdm", 26, () =>
+        if (ImGui.Checkbox($"{label}##rdm", ref value))
         {
-            Widgets.SectionLabel("White Mana, Black Mana, Mana Stacks");
+            set(value);
+            plugin.RequestSave();
+        }
+    }
 
-            void Check(string label, bool value, Action<bool> set)
-            {
-                if (ImGui.Checkbox($"{label}##{id}", ref value))
-                {
-                    set(value);
-                    plugin.RequestSave();
-                }
-            }
+    private void RedMagePick(string label, Vector4 value, bool alpha, Action<Vector4> set, Vector4 original)
+    {
+        if (Widgets.ColorSetting($"{label}##rdm", ref value, original, alpha))
+        {
+            set(value);
+            plugin.RequestSave();
+        }
+    }
 
-            void Pick(string label, Vector4 value, bool alpha, Action<Vector4> set, Vector4 original)
-            {
-                if (Widgets.ColorSetting($"{label}##{id}", ref value, original, alpha))
-                {
-                    set(value);
-                    plugin.RequestSave();
-                }
-            }
+    // Each mana bar has its own number (place, size, color). The first time, the Black Mana one is a copy of the White Mana one, so nothing moves.
+    private void RedMageSeparateBlackText(RedMageGaugeSettings settings)
+    {
+        if (settings.SeparateBlackText)
+            return;
 
-            Check("Enabled", settings.Enabled, v => settings.Enabled = v);
-            Widgets.EnabledHint();
-            Check("Show the number on the bar", settings.ShowNumbers, v => settings.ShowNumbers = v);
-            Check("Show a mark where the combo can be done", settings.ShowThreshold, v => settings.ShowThreshold = v);
-            Check("Show the Mana Stacks", settings.ShowStacks, v => settings.ShowStacks = v);
-            Check("Glow the bars when the melee combo can be used", settings.FrameWhenReady, v => settings.FrameWhenReady = v);
+        var from = settings.Text;
+        var to = settings.BlackText;
+        to.Enabled = from.Enabled;
+        to.Anchor = from.Anchor;
+        to.OffsetX = from.OffsetX;
+        to.OffsetY = from.OffsetY;
+        to.TextSize = from.TextSize;
+        to.CustomColor = from.CustomColor;
+        to.Color = from.Color;
+        settings.SeparateBlackText = true;
+        plugin.RequestSave();
+    }
+
+    // The Mana bars tab: what both bars share (the numbers, the mark, the colors of the melee combo, the color of the mana that is ahead, the background and the border), then each bar
+    // (Black Mana first, the one the Red Mage learns first, then White Mana).
+    internal void DrawRedMageBarsPage()
+    {
+        DrawRedMageSharedCard();
+        DrawRedMageManaPage(false);
+        DrawRedMageManaPage(true);
+    }
+
+    private void DrawRedMageSharedCard()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 35;
+        var settings = plugin.Configuration.JobGauges.RedMage;
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_rdm_bars", 12, () =>
+        {
+            Widgets.SectionLabel("Mana bars");
+            RedMageCheck("Show the number on the bars", settings.ShowNumbers, v => settings.ShowNumbers = v);
+            RedMageCheck("Show a mark on each bar where it has the mana for the melee combo", settings.ShowThreshold, v => settings.ShowThreshold = v);
+            RedMageCheck("Change the color of a bar when it has the mana for the melee combo", settings.ColorWhenReady, v => settings.ColorWhenReady = v);
+            RedMageCheck("Same color on both bars when the gap grows too large (the color of the lower mana)", settings.ColorWhenAhead, v => settings.ColorWhenAhead = v);
 
             ImGui.Spacing();
 
-            SizeControls("White Mana", plugin.JobGaugeSystem.RedWhiteElement.Layout);
-            SizeControls("Black Mana", plugin.JobGaugeSystem.RedBlackElement.Layout);
+            RedMagePick("Mark color", settings.ThresholdColor, true, v => settings.ThresholdColor = v, original.ThresholdColor);
+            if (HudBarEditor.BackgroundAndBorder("bgbd10_rdm", "Background color", "Border color",
+                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
+                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
+                plugin.RequestSave();
+        });
+    }
+
+    // One of the two bars: its size, its number, its color and the glow color for when it is the one that is ahead.
+    internal void DrawRedMageManaPage(bool white)
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 35;
+        var settings = plugin.Configuration.JobGauges.RedMage;
+        var original = Widgets.Default(settings);
+        RedMageSeparateBlackText(settings);
+
+        var name = white ? "White Mana" : "Black Mana";
+        Widgets.Card(white ? "##card_gauge_rdm_white" : "##card_gauge_rdm_black", 9, () =>
+        {
+            // One title for the whole card: the size, the number and the colors of the bar, one after the other.
+            Widgets.SectionLabel($"{name} Bar");
+            SizeControls(name, white ? plugin.JobGaugeSystem.RedWhiteElement.Layout : plugin.JobGaugeSystem.RedBlackElement.Layout);
+            ImGui.PushID(white ? "gaugeTextWhite" : "gaugeTextBlack");
+            if (HudBarEditor.TextControls(white ? settings.Text : settings.BlackText))
+                plugin.RequestSave();
+            ImGui.PopID();
+
+            ImGui.Spacing();
+
+            if (white)
+            {
+                RedMagePick("White Mana color", settings.WhiteColor, false, v => settings.WhiteColor = v, original.WhiteColor);
+                RedMagePick("Color with the mana for the melee combo", settings.WhiteReadyColor, false, v => settings.WhiteReadyColor = v, original.WhiteReadyColor);
+            }
+            else
+            {
+                RedMagePick("Black Mana color", settings.BlackColor, false, v => settings.BlackColor = v, original.BlackColor);
+                RedMagePick("Color with the mana for the melee combo", settings.BlackReadyColor, false, v => settings.BlackReadyColor = v, original.BlackReadyColor);
+            }
+        });
+    }
+
+    // The Mana Stacks (from level 68): size, space between them and color. The switch of the tab is "Show the Mana Stacks".
+    internal void DrawRedMageStacksPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 35;
+        var settings = plugin.Configuration.JobGauges.RedMage;
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_rdm_stacks", 10, () =>
+        {
+            Widgets.SectionLabel("Mana Stacks");
             SizeControls("Mana Stacks", plugin.JobGaugeSystem.RedStackElement.Layout);
 
-            ImGui.Spacing();
-
             var gap = settings.GapPx;
-            if (ImGui.SliderInt($"Space between stacks (px)##{id}", ref gap, -1, 30))
+            if (ImGui.SliderInt("Space between stacks (px)##rdm_stacks", ref gap, -1, 30))
             {
                 settings.GapPx = gap;
                 plugin.RequestSave();
@@ -768,50 +999,29 @@ internal sealed class JobGaugeEditor
 
             ImGui.Spacing();
 
-            // Each mana bar has its own number (place, size, color). The first time, the Black Mana one is a copy of the White Mana one, so
-            // nothing moves.
-            if (!settings.SeparateBlackText)
-            {
-                var from = settings.Text;
-                var to = settings.BlackText;
-                to.Enabled = from.Enabled;
-                to.Anchor = from.Anchor;
-                to.OffsetX = from.OffsetX;
-                to.OffsetY = from.OffsetY;
-                to.TextSize = from.TextSize;
-                to.CustomColor = from.CustomColor;
-                to.Color = from.Color;
-                settings.SeparateBlackText = true;
-                plugin.RequestSave();
-            }
+            RedMageCheck("Tell what to press: the color of the lower mana with three stacks (Verflare or Verholy), and a countdown of Scorch and Resolution", settings.StackHints, v => settings.StackHints = v);
 
-            Widgets.SectionLabel("White Mana number");
-            ImGui.PushID("gaugeTextWhite");
-            if (HudBarEditor.TextControls(settings.Text))
-                plugin.RequestSave();
-            ImGui.PopID();
+            RedMagePick("Mana Stack color (while they are earned)", settings.StackColor, false, v => settings.StackColor = v, original.StackColor);
+
+            RedMageCheck("Show the free steps of Manafication (Magicked Swordplay): the three stacks in their own color, one less with each step", settings.SwordplayStacks, v => settings.SwordplayStacks = v);
+            RedMagePick("Magicked Swordplay color", settings.SwordplayColor, false, v => settings.SwordplayColor = v, original.SwordplayColor);
+        });
+    }
+
+    // The MP bar of the Red Mage: it turns red below 2400 MP (the cost of Verraise). The bar itself is on the Frames page.
+    internal void DrawRedMageMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 35;
+        var settings = plugin.Configuration.JobGauges.RedMage;
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_rdm_mp", 5, () =>
+        {
+            Widgets.SectionLabel("MP bar");
+            Check("Color the MP bar while there is less than 2400 MP (what Verraise costs)##rdm_mpcolor", settings.ColorMpBar, v => settings.ColorMpBar = v);
 
             ImGui.Spacing();
-
-            Widgets.SectionLabel("Black Mana number");
-            ImGui.PushID("gaugeTextBlack");
-            if (HudBarEditor.TextControls(settings.BlackText))
-                plugin.RequestSave();
-            ImGui.PopID();
-
-            ImGui.Spacing();
-
-            Pick("White Mana color", settings.WhiteColor, false, v => settings.WhiteColor = v, Widgets.Default(settings).WhiteColor);
-            Pick("Black Mana color", settings.BlackColor, false, v => settings.BlackColor = v, Widgets.Default(settings).BlackColor);
-            Pick("Mana Stack color", settings.StackColor, false, v => settings.StackColor = v, Widgets.Default(settings).StackColor);
-            Pick("Glow color (balanced)", settings.ReadyFrameColor, false, v => settings.ReadyFrameColor = v, Widgets.Default(settings).ReadyFrameColor);
-            Pick("Glow color (White Mana ahead)", settings.WhiteGlowColor, false, v => settings.WhiteGlowColor = v, Widgets.Default(settings).WhiteGlowColor);
-            Pick("Glow color (Black Mana ahead)", settings.BlackGlowColor, false, v => settings.BlackGlowColor = v, Widgets.Default(settings).BlackGlowColor);
-            if (HudBarEditor.BackgroundAndBorder($"bgbd10_{id}", "Background color", "Border color",
-                settings.CustomBackground, settings.BackgroundColor, onBg => settings.CustomBackground = onBg, colBg => settings.BackgroundColor = colBg,
-                settings.CustomBorder, settings.BorderColor, onBd => settings.CustomBorder = onBd, colBd => settings.BorderColor = colBd))
-                plugin.RequestSave();
-            Pick("Mark color", settings.ThresholdColor, true, v => settings.ThresholdColor = v, Widgets.Default(settings).ThresholdColor);
+            Color("Less than 2400 MP##rdm_mplow", settings.MpLowColor, false, v => settings.MpLowColor = v, original.MpLowColor);
         });
     }
 
@@ -819,10 +1029,10 @@ internal sealed class JobGaugeEditor
     internal void DrawWarriorBeastPage()
     {
         plugin.JobGaugeSystem.PreviewJobId = 21;
-        DrawBarGauge("Warrior", "war", plugin.Configuration.JobGauges.Warrior, plugin.JobGaugeSystem.WarriorElement, "Beast Gauge", extra: () => DrawWarriorBeastExtras(plugin.Configuration.JobGauges.Warrior));
+        DrawBarGauge("Warrior", "war", plugin.Configuration.JobGauges.Warrior, plugin.JobGaugeSystem.WarriorElement, "Beast Gauge", extra: () => DrawWarriorBeastExtras(plugin.Configuration.JobGauges.Warrior), extraRows: 11);
     }
 
-    /// <param name="part">"release", "tempest" or "combo".</param>
+    /// <param name="part">"release" or "combo".</param>
     internal void DrawWarriorPage(string part)
     {
         plugin.JobGaugeSystem.PreviewJobId = 21;
@@ -830,7 +1040,7 @@ internal sealed class JobGaugeEditor
     }
 
     // The Warrior is drawn as one card per piece, each with its own settings: the Beast Gauge (its flash is inside that card, see
-    // DrawWarriorBeastExtras), the Inner Release pips, the Surging Tempest bar and the combo pips. With <only> just that card is drawn.
+    // DrawWarriorBeastExtras), the Inner Release pips and the combo pips. With <only> just that card is drawn.
     private void DrawWarriorExtras(WarriorGaugeSettings settings, string? only = null)
     {
         const string id = "warx";
@@ -864,38 +1074,46 @@ internal sealed class JobGaugeEditor
         }
 
         if (only is null or "release")
-        Widgets.Card("##card_gauge_war_release", 8, () =>
+        Widgets.Card("##card_gauge_war_release", 17, () =>
         {
             Widgets.SectionLabel("Inner Release");
-            Check("Show the Inner Release pips", settings.ShowInnerRelease, v => settings.ShowInnerRelease = v);
-            ImGui.Spacing();
-            SizeControls("Inner Release pips", plugin.JobGaugeSystem.WarriorReleaseElement.Layout);
-            Slider("Space between the pips (px)", settings.InnerReleaseGapPx, -1, 20, v => settings.InnerReleaseGapPx = v);
-            ImGui.Spacing();
-            Pick("Pip color", settings.InnerReleaseColor, v => settings.InnerReleaseColor = v, original.InnerReleaseColor);
-        });
+            Check("Show Inner Release", settings.ShowInnerRelease, v => settings.ShowInnerRelease = v);
 
-        if (only is null or "tempest")
-        Widgets.Card("##card_gauge_war_tempest", 14, () =>
-        {
-            Widgets.SectionLabel("Surging Tempest");
-            Check("Show the Surging Tempest bar", settings.ShowSurgingTempest, v => settings.ShowSurgingTempest = v);
-            Check("Show the seconds on the bar", settings.ShowSurgingTempestSeconds, v => settings.ShowSurgingTempestSeconds = v);
-            ImGui.Spacing();
-            SizeControls("Surging Tempest bar", plugin.JobGaugeSystem.WarriorTempestElement.Layout);
-
-            if (settings.ShowSurgingTempestSeconds)
+            // One list: the pips (the default), the number of stacks, or both.
+            var mode = settings.InnerReleaseMode;
+            ImGui.SetNextItemWidth(320f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+            if (HudBarEditor.EnumCombo("Show Inner Release as##warrelease", ref mode, value => value switch
             {
-                ImGui.Spacing();
-                ImGui.TextColored(Theme.TextMuted, "Seconds text (size and offset)");
-                ImGui.PushID("tempestText");
-                if (HudBarEditor.TextControls(settings.SurgingTempestText))
-                    plugin.RequestSave();
-                ImGui.PopID();
+                WarriorReleaseMode.Pips => "Pips",
+                WarriorReleaseMode.Number => "Number on the Beast Gauge",
+                _ => "Pips and number"
+            }))
+            {
+                settings.InnerReleaseMode = mode;
+                plugin.RequestSave();
             }
 
             ImGui.Spacing();
-            Pick("Bar color", settings.SurgingTempestColor, v => settings.SurgingTempestColor = v, original.SurgingTempestColor);
+            // With the number only there is no row: the number sits on the Beast Gauge (its size is on its own tab).
+            if (mode != WarriorReleaseMode.Number)
+                SizeControls("Inner Release", plugin.JobGaugeSystem.WarriorReleaseElement.Layout);
+
+            if (mode != WarriorReleaseMode.Number)
+            {
+                Slider("Space between the pips (px)", settings.InnerReleaseGapPx, -1, 20, v => settings.InnerReleaseGapPx = v);
+                ImGui.Spacing();
+                Pick("Pip color", settings.InnerReleaseColor, v => settings.InnerReleaseColor = v, original.InnerReleaseColor);
+            }
+
+            if (mode != WarriorReleaseMode.Pips)
+            {
+                ImGui.Spacing();
+                Check("Hide the number while there are no stacks", settings.HideInnerReleaseZero, v => settings.HideInnerReleaseZero = v);
+                ImGui.PushID("releaseText");
+                if (HudBarEditor.TextControls(settings.InnerReleaseText))
+                    plugin.RequestSave();
+                ImGui.PopID();
+            }
         });
 
         if (only is null or "combo")
@@ -904,13 +1122,13 @@ internal sealed class JobGaugeEditor
             Widgets.SectionLabel("Combo");
             Check("Show the combo pips (3 after Heavy Swing, 2 after Overpower)", settings.ShowCombo, v => settings.ShowCombo = v);
             Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            Check("Start the combo pips from the right: the first step is the one on the right (all combos)", plugin.Configuration.JobGauges.ComboFromRight, v => plugin.Configuration.JobGauges.ComboFromRight = v);
             ImGui.Spacing();
             SizeControls("Combo pips", plugin.JobGaugeSystem.WarriorComboElement.Layout);
             Slider("Space between the combo pips (px)", settings.ComboGapPx, -1, 20, v => settings.ComboGapPx = v);
-            Slider("Last pip changes color when Surging Tempest has less than (seconds, 0 = off)", settings.ComboRefreshSeconds, 0, 60, v => settings.ComboRefreshSeconds = v);
             ImGui.Spacing();
-            Pick("Pip color", settings.ComboColor, v => settings.ComboColor = v, original.ComboColor);
-            Pick("Last pip color when Surging Tempest is low", settings.ComboRefreshColor, v => settings.ComboRefreshColor = v, original.ComboRefreshColor);
+            Pick("Pip color (Heavy Swing combo)", settings.ComboColor, v => settings.ComboColor = v, original.ComboColor);
+            Pick("Area combo pip color (Overpower, Mythril Tempest)", settings.AoeColor, v => settings.AoeColor = v, original.AoeColor);
         });
     }
 
@@ -949,12 +1167,29 @@ internal sealed class JobGaugeEditor
             settings.NascentChaosFlashColor = color;
             plugin.RequestSave();
         }
+
+        ImGui.Spacing();
+
+        var seconds = settings.ShowNascentChaosSeconds;
+        if (ImGui.Checkbox("Show the seconds left of Nascent Chaos on the bar##warseconds", ref seconds))
+        {
+            settings.ShowNascentChaosSeconds = seconds;
+            plugin.RequestSave();
+        }
+
+        if (seconds)
+        {
+            ImGui.PushID("nascentText");
+            if (HudBarEditor.TextControls(settings.NascentChaosText))
+                plugin.RequestSave();
+            ImGui.PopID();
+        }
     }
 
     // The card of a job whose gauge is one bar from 0 to 100 (Warrior, Paladin). <id> keeps the control ids apart.
-    private void DrawBarGauge(string title, string id, BarGaugeSettings settings, LayoutElement element, string gaugeName, bool hasThreshold = true, Action? extra = null)
+    private void DrawBarGauge(string title, string id, BarGaugeSettings settings, LayoutElement element, string gaugeName, bool hasThreshold = true, Action? extra = null, int extraRows = 3)
     {
-        Widgets.Card($"##card_gauge_{id}", extra is null ? 22 : 25, () =>
+        Widgets.Card($"##card_gauge_{id}", extra is null ? 22 : 22 + extraRows, () =>
         {
             Widgets.SectionLabel(gaugeName);
 

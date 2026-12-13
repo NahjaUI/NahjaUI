@@ -883,7 +883,21 @@ internal sealed class LayoutManager
             {
                 var parent = elements.Find(e => e.Id == current.Layout.AttachTo);
                 if (parent is null)
+                {
+                    // A gauge hung from another gauge that does not exist any more (a bar that was removed in an update): it goes back to its default
+                    // place instead of staying attached to nothing, which can leave it out of sight. Other elements (tracker groups, which can be
+                    // switched off) are left as they are.
+                    if (current.Id.StartsWith("gauge.", StringComparison.Ordinal) && current.Layout.AttachTo!.StartsWith("gauge.", StringComparison.Ordinal))
+                    {
+                        current.ResetToDefaults();
+                        if (!string.IsNullOrEmpty(current.Layout.AttachTo) && elements.Find(e => e.Id == current.Layout.AttachTo) is null)
+                            current.Layout.AttachTo = null;
+
+                        changed = true;
+                    }
+
                     break;
+                }
 
                 if (!visited.Add(parent.Id))
                 {

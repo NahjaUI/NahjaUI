@@ -50,6 +50,10 @@ public sealed class GlobalColors
     public static readonly Vector4 DefaultDispelBorder = new(0.62f, 0.84f, 1f, 1f);
     public static readonly Vector4 DefaultShield = new(1f, 0.85f, 0.25f, 1f);
     public static readonly Vector4 DefaultMp = new(0.36f, 0.55f, 0.94f, 1f);
+    /// <summary>The red that warns on a MP bar that is low (Dark Knight, Red Mage, Black Mage): the default of the "low MP" color of every job.</summary>
+    public static readonly Vector4 DefaultMpLow = new(0.92f, 0.22f, 0.22f, 1f);
+    /// <summary>The green that warns on a MP bar that is about to cap: the default of the "about to cap" color of every job.</summary>
+    public static readonly Vector4 DefaultMpCap = new(0.25f, 0.85f, 0.40f, 1f);
     public static readonly Vector4 DefaultText = new(1f, 1f, 1f, 1f);
     public static readonly Vector4 DefaultLevelText = Theme.Gold;
     public static readonly Vector4 DefaultFriendlyNpc = new(0.31f, 0.70f, 0.43f, 1f);

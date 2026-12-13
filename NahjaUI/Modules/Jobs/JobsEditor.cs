@@ -316,7 +316,7 @@ internal sealed class JobsEditor
     // The tab already says what it is: its card has no title . The rows of a generic gauge (g:...) have none to begin with;
     // the jobs that still have cards with a title are listed here by the prefix of their keys.
     private static bool HidesCardTitle(string key) =>
-        key.StartsWith("pvp:", StringComparison.Ordinal) || key.StartsWith("pld:", StringComparison.Ordinal) || key.StartsWith("whm:", StringComparison.Ordinal) || key.StartsWith("war:", StringComparison.Ordinal) || key.StartsWith("rpr:", StringComparison.Ordinal);
+        key.StartsWith("pvp:", StringComparison.Ordinal) || key.StartsWith("pld:", StringComparison.Ordinal) || key.StartsWith("whm:", StringComparison.Ordinal) || key.StartsWith("war:", StringComparison.Ordinal) || key.StartsWith("rpr:", StringComparison.Ordinal) || key.StartsWith("drk:", StringComparison.Ordinal) || key.StartsWith("rdm:", StringComparison.Ordinal);
 
     // ---------------------------------------------------------------- what the job has
 
@@ -364,13 +364,30 @@ internal sealed class JobsEditor
             gauge.Add(new Item("pld:combo", "Combo", null, null, () => editor.DrawPaladinComboPage()));
             gauge.Add(new Item("pld:oath", "Oath Gauge", null, null, () => editor.DrawPaladinOathPage()));
         }
+        else if (jobId == 32)
+        {
+            // The Dark Knight: one tab each, in the order the job learns them: the combo (Hard Slash, level 1), the Darkside bar (Flood of Darkness, 30) and the Blood Gauge (Bloodspiller, 62).
+            gauge.Add(new Item("drk:combo", "Combo", null, null, () => editor.DrawDarkKnightComboPage()));
+            gauge.Add(new Item("drk:mp", "MP Bar", null, null, () => editor.DrawDarkKnightMpPage()));
+            gauge.Add(new Item("drk:darkside", "Darkside", null, null, () => editor.DrawDarkKnightDarksidePage()));
+            gauge.Add(new Item("drk:blood", "Blood Gauge", null, null, () => editor.DrawDarkKnightBloodPage()));
+        }
         else if (jobId == 21)
         {
-            // The Warrior: one tab each, in the order the job learns them: the combo (Heavy Swing, level 1), the Beast Gauge (35), Surging Tempest (50) and Inner Release (70).
+            // The Warrior: one tab each, in the order the job learns them: the combo (Heavy Swing, level 1), the Beast Gauge (35) and Inner Release (70).
             gauge.Add(new Item("war:combo", "Combo", null, null, () => editor.DrawWarriorPage("combo")));
             gauge.Add(new Item("war:beast", "Beast Gauge", null, null, () => editor.DrawWarriorBeastPage()));
-            gauge.Add(new Item("war:tempest", "Surging Tempest", null, null, () => editor.DrawWarriorPage("tempest")));
             gauge.Add(new Item("war:release", "Inner Release", null, null, () => editor.DrawWarriorPage("release")));
+        }
+        else if (jobId == 35)
+        {
+            // The Red Mage: one tab each: the mana bars (what they share, then the Black Mana bar and the White Mana bar) and
+            // the Mana Stacks (level 68, with their own switch). The "Active" switch of the gauge is the one of the whole gauge.
+            var redMage = settings.RedMage;
+            master = new Master(() => redMage.Enabled, value => redMage.Enabled = value);
+            gauge.Add(new Item("rdm:mp", "MP Bar", null, null, () => editor.DrawRedMageMpPage(), NeedsGauge: false));
+            gauge.Add(new Item("rdm:bars", "Mana bars", null, null, () => editor.DrawRedMageBarsPage()));
+            gauge.Add(new Item("rdm:stacks", "Mana Stacks", () => redMage.ShowStacks, value => redMage.ShowStacks = value, () => editor.DrawRedMageStacksPage()));
         }
         else if (JobGaugeEditor.HasCards(jobId))
         {
@@ -412,14 +429,23 @@ internal sealed class JobsEditor
                 var paladin = settings.Paladin;
                 auras.Add(new AuraSwitch("Goring Blade", () => paladin.ShowGoringBladeAura, value => paladin.ShowGoringBladeAura = value, "Goring Blade Ready, 30 seconds after Fight or Flight"));
                 auras.Add(new AuraSwitch("Divine Might", () => paladin.ShowDivineMightAura, value => paladin.ShowDivineMightAura = value, "The next Holy Spirit or Holy Circle is instant and stronger"));
-                auras.Add(new AuraSwitch("Atonement, Supplication and Sepulchre", () => paladin.ShowAtonementAura, value => paladin.ShowAtonementAura = value, "One aura that changes color with each step of the Atonement combo"));
-                auras.Add(new AuraSwitch("Confiteor, Blade of Faith, Truth, Valor and Honor", () => paladin.ShowConfiteorAura, value => paladin.ShowConfiteorAura = value, "One aura that changes color with each step of the Confiteor combo and with Blade of Honor Ready"));
+                auras.Add(new AuraSwitch("Atonement, Supplication and Sepulchre", () => paladin.ShowAtonementAura, value => paladin.ShowAtonementAura = value, "One aura for the whole Atonement combo: it stays on while there is a step left to press"));
+                auras.Add(new AuraSwitch("Confiteor, Blade of Faith, Truth and Valor, and Blade of Honor", () => paladin.ShowConfiteorAura, value => paladin.ShowConfiteorAura = value, "One aura for the whole Confiteor combo, and another one for Blade of Honor Ready"));
+                break;
+            case 32:
+                // In the order the Dark Knight learns them: Delirium (68), Dark Arts (70, The Blackest Night), Salt and Darkness (86) and Disesteem (100).
+                var darkKnight = settings.DarkKnight;
+                auras.Add(new AuraSwitch("Delirium", () => darkKnight.ShowDeliriumAura, value => darkKnight.ShowDeliriumAura = value, "Delirium stacks (3, 2 or 1) for Scarlet Delirium, Comeuppance, Torcleaver or Impalement"));
+                auras.Add(new AuraSwitch("Dark Arts", () => darkKnight.ShowDarkArtsAura, value => darkKnight.ShowDarkArtsAura = value, "Edge of Shadow and Flood of Shadow cost no MP"));
+                auras.Add(new AuraSwitch("Salt and Darkness", () => darkKnight.ShowSaltAndDarknessAura, value => darkKnight.ShowSaltAndDarknessAura = value, "Salted Earth is on and Salt and Darkness is ready: it can be used once for each Salted Earth"));
+                auras.Add(new AuraSwitch("Disesteem", () => darkKnight.ShowDisesteemAura, value => darkKnight.ShowDisesteemAura = value, "Scorn is on (30 seconds after Living Shadow): Disesteem can be used"));
                 break;
             case 21:
-                // In the order the Warrior learns them: Primal Rend and Primal Ruination (90, one aura), then Primal Wrath (96).
+                // In the order the Warrior learns them: Primal Rend (90), Primal Wrath (96) and Primal Ruination (100).
                 var warrior = settings.Warrior;
-                auras.Add(new AuraSwitch("Primal Rend and Primal Ruination", () => warrior.ShowProcAuras, value => warrior.ShowProcAuras = value));
+                auras.Add(new AuraSwitch("Primal Rend", () => warrior.ShowRendAura, value => warrior.ShowRendAura = value, "Primal Rend Ready, after Inner Release"));
                 auras.Add(new AuraSwitch("Primal Wrath", () => warrior.ShowWrathAura, value => warrior.ShowWrathAura = value));
+                auras.Add(new AuraSwitch("Primal Ruination", () => warrior.ShowRuinationAura, value => warrior.ShowRuinationAura = value, "Primal Ruination Ready, after Primal Rend"));
                 break;
             case 23:
                 // In the order the Bard learns them: Hawk's Eye, Barrage (38), Pitch Perfect (52), Blast Arrow (86), Resonant Arrow (96), Radiant Encore (100).
@@ -446,7 +472,10 @@ internal sealed class JobsEditor
                 break;
             case 35:
                 var redMage = settings.RedMage;
+                // In the order the Red Mage learns them: Verfire and Verstone, Vice of Thorns (92, Embolden) and Prefulgence (100, Manafication).
                 auras.Add(new AuraSwitch("Verfire and Verstone", () => redMage.ShowProcAuras, value => redMage.ShowProcAuras = value));
+                auras.Add(new AuraSwitch("Vice of Thorns", () => redMage.ShowViceOfThornsAura, value => redMage.ShowViceOfThornsAura = value, "Embolden gives it (30 seconds): Vice of Thorns can be used"));
+                auras.Add(new AuraSwitch("Prefulgence", () => redMage.ShowPrefulgenceAura, value => redMage.ShowPrefulgenceAura = value, "Manafication gives it (30 seconds): Prefulgence can be used"));
                 break;
             case 38:
                 var dancer = settings.Dancer;

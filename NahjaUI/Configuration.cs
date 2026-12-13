@@ -107,6 +107,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>The ring of the global cooldown and the cross around the mouse.</summary>
     public CursorRingSettings CursorRing { get; set; } = new();
 
+    /// <summary>The row of the duty actions (the phantom actions of Occult Crescent, among others).</summary>
+    public NahjaUI.Modules.DutyActions.DutyActionsSettings DutyActions { get; set; } = new();
+
     // The frames (player, target, target of target, focus, party).
     public HudBarsSettings HudBars { get; set; } = new();
 

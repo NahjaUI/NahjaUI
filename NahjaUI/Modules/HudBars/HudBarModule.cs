@@ -408,10 +408,15 @@ internal sealed class HudBarModule : IDisposable
     }
 
     // The same, for a box that is not a layout element of its own (the bars of the party list).
-    internal void HandleClicks(string id, Vector2 pos, Vector2 size, UnitSnapshot unit, bool contextMenu = true)
+    // hitPos and hitSize: a bigger place that answers to the mouse than the one that is drawn (the veil stays on the bar). The Enmity List uses it so the whole row
+    // of an enemy, and not only its thin bar, takes the mouseover and the click.
+    internal void HandleClicks(string id, Vector2 pos, Vector2 size, UnitSnapshot unit, bool contextMenu = true, Vector2? hitPos = null, Vector2? hitSize = null)
     {
         if (size.X < 1f || size.Y < 1f)
             return;
+
+        var areaPos = hitPos ?? pos;
+        var areaSize = hitSize ?? size;
 
         // Where a game window is over our frame (its menu, the map...), our click areas step aside so the window can be clicked.
         if (plugin.GameCover.Contains(ImGui.GetIO().MousePos))
@@ -419,7 +424,7 @@ internal sealed class HudBarModule : IDisposable
 
         // No window over the frame: while the mouse is over the box we tell Dalamud the mouse is ours (so the game does not
         // get the click) and read the click ourselves.
-        var hovered = ImGui.IsMouseHoveringRect(pos, pos + size, false) && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
+        var hovered = ImGui.IsMouseHoveringRect(areaPos, areaPos + areaSize, false) && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
         if (!hovered || !MayCapture())
             return;
 
@@ -510,6 +515,25 @@ internal sealed class HudBarModule : IDisposable
             };
         }
 
+        // The Dark Knight (from level 30, the first thing that costs MP): everything that costs MP costs exactly 3000, so the bar has a mark every 3000 and
+        // changes color while there is less than that, and from 9000 up (the maximum is 10000) it changes again: the MP is about to cap. It only tracks the MP, not Dark Arts.
+        var darkKnightMarks = false;
+        var darkKnightSettings = plugin.Configuration.JobGauges.DarkKnight;
+        if (ReferenceEquals(element, MpElement) && darkKnightSettings.Enabled && unit is { JobId: 32, Level: >= 30 })
+        {
+            darkKnightMarks = darkKnightSettings.ShowMpMarks;
+            if (darkKnightSettings.ColorMpBar && unit.Mp < 3000)
+                fillColor = darkKnightSettings.MpLowColor;
+            else if (darkKnightSettings.ColorMpOvercap && unit.Mp >= 9000)
+                fillColor = darkKnightSettings.MpOvercapColor;
+        }
+
+        // The Red Mage (from level 64, when it learns Verraise): the bar turns red while there is less than 2400 MP, what Verraise costs, to know whether a raise is possible.
+        // No mark on the bar, only the color.
+        var redMageSettings = plugin.Configuration.JobGauges.RedMage;
+        if (ReferenceEquals(element, MpElement) && redMageSettings.ColorMpBar && unit is { JobId: 35, Level: >= 64 } && unit.Mp < 2400)
+            fillColor = redMageSettings.MpLowColor;
+
         var scale = UiScale.Overlay;
         var (pos, size) = LayoutManager.GetRect(element.Layout);
         var drawList = ImGui.GetBackgroundDrawList();
@@ -518,6 +542,15 @@ internal sealed class HudBarModule : IDisposable
         plugin.GameCover.Draw(pos, size, 400f * scale, () =>
         {
             DrawMpBar(drawList, settings, pos, pos + size, fraction, scale, thickness, fillColor);
+
+            if (darkKnightMarks && maxMp > 3000)
+            {
+                for (var cost = 3000u; cost < maxMp; cost += 3000u)
+                {
+                    var x = MathF.Round(pos.X + size.X * (cost / (float)maxMp));
+                    drawList.AddLine(new Vector2(x, pos.Y), new Vector2(x, pos.Y + size.Y), ImGui.GetColorU32(new Vector4(0f, 0f, 0f, 0.75f)), thickness);
+                }
+            }
 
             // The number over the bar, with the same choices as the HP text.
             var mpText = settings.MpText;

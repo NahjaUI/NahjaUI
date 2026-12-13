@@ -161,7 +161,7 @@ internal sealed class GameDataProvider : IDisposable
             localPlayer.StatusFlags.HasFlag(StatusFlags.WeaponOut),
             companion is not null);
 
-        var player = ToUnit(localPlayer);
+        var player = WithGaugeStatuses(ToUnit(localPlayer));
         var targetUnit = ToUnit(target);
 
         var snapshot = new GameSnapshot(
@@ -276,7 +276,8 @@ internal sealed class GameDataProvider : IDisposable
         ReadChocoboColor();
 
         var unit = chocobo is null ? null : ToUnit(chocobo);
-        return unit is null ? null : unit with { IsCompanion = true };
+        // With streamer mode on, the name you gave your chocobo is replaced like the names of the players.
+        return unit is null ? null : unit with { IsCompanion = true, Name = StreamerMode.CompanionName(unit.Name) };
     }
 
     // The units that have a plate in the game, with the screen position of the point above their head.
@@ -323,7 +324,9 @@ internal sealed class GameDataProvider : IDisposable
             if (gameObject is null)
                 continue;
 
-            var name = StreamerMode.Name(CleanName(gameObject.Name.ToString()), isPlayer, gameObject.EntityId);
+            var name = gameObject is IBattleNpc { BattleNpcKind: BattleNpcSubKind.Buddy }
+                ? StreamerMode.CompanionName(CleanName(gameObject.Name.ToString()))
+                : StreamerMode.Name(CleanName(gameObject.Name.ToString()), isPlayer, gameObject.EntityId);
             if (string.IsNullOrWhiteSpace(name))
                 continue;
 
@@ -534,6 +537,26 @@ internal sealed class GameDataProvider : IDisposable
         return new LimitBreakSnapshot(controller->CurrentUnits, controller->BarUnits, bars);
     }
 
+    // Statuses that the game keeps only in the job gauge (they are not in the status list): they are added here as a status of the player, with the time of the
+    // gauge, so a tracker reads them like any other status. If the game does list the status itself, nothing is added.
+    // Darkside (751): the Dark Knight gauge holds its time (in milliseconds).
+    private const uint DarksideStatusId = 751;
+
+    private static UnitSnapshot? WithGaugeStatuses(UnitSnapshot? player)
+    {
+        if (player is null || player.JobId != DarkKnightJobId)
+            return player;
+
+        var darksideMs = Plugin.JobGauges.Get<DRKGauge>().DarksideTimeRemaining;
+        if (darksideMs == 0 || player.Statuses.Any(status => status.Id == DarksideStatusId))
+            return player;
+
+        var statuses = new List<StatusSnapshot>(player.Statuses.Count + 1);
+        statuses.AddRange(player.Statuses);
+        statuses.Add(new StatusSnapshot(DarksideStatusId, player.EntityId, darksideMs / 1000f, 0));
+        return player with { Statuses = statuses };
+    }
+
     // The Dark Knight gauge. Dark Knight is class job 32 (it has no earlier class).
     private const uint DarkKnightJobId = 32;
 
@@ -543,7 +566,8 @@ internal sealed class GameDataProvider : IDisposable
             return null;
 
         var gauge = Plugin.JobGauges.Get<DRKGauge>();
-        return new DarkKnightGaugeSnapshot(gauge.Blood, gauge.DarksideTimeRemaining, gauge.HasDarkArts, gauge.ShadowTimeRemaining);
+        return new DarkKnightGaugeSnapshot(gauge.Blood, gauge.DarksideTimeRemaining, gauge.HasDarkArts, gauge.ShadowTimeRemaining,
+            GaugeLearned(player, DarkKnightJobId, "Bloodspiller"), GaugeLearned(player, DarkKnightJobId, "Flood of Darkness"));
     }
 
     // The Gunbreaker gauge. Gunbreaker is class job 37.
@@ -627,8 +651,18 @@ internal sealed class GameDataProvider : IDisposable
     private static GaugePartSnapshot Pips(string id, float count, int max, float partial = 0f, string? text = null, int variant = 0)
         => new(id, GaugePartKind.Pips, count, max, partial, text, variant);
 
+    // A slot with a colour is lit (a slot row reads its lit slots from Highlights, see SlotsShown), -1 is off.
     private static GaugePartSnapshot Slots(string id, params int[] colors)
-        => new(id, GaugePartKind.Slots, 0f, colors.Length, 0f, null, 0, colors);
+    {
+        var lit = 0;
+        for (var i = 0; i < colors.Length && i < 31; i++)
+        {
+            if (colors[i] >= 0)
+                lit |= 1 << i;
+        }
+
+        return new(id, GaugePartKind.Slots, 0f, colors.Length, 0f, null, 0, colors, lit);
+    }
 
     private ExtraGaugeSnapshot? BuildExtraGauge(UnitSnapshot? player, UnitSnapshot? target)
     {
@@ -644,12 +678,11 @@ internal sealed class GameDataProvider : IDisposable
             39 => BuildReaper(),
             41 => BuildViper(player),
             23 or 5 => BuildBard(player, target),
-            24 or 6 => BuildWhiteMage(player, target),    // the Conjurer has Aero too
             31 => BuildMachinist(),
             38 => BuildDancer(player, Plugin.Condition[ConditionFlag.InCombat] || (Plugin.TargetManager.Target is { } enemy && ReachCheck.IsEnemy(enemy.EntityId))),
             25 or 7 => BuildBlackMage(player),    // Thaumaturge has the same gauge, with only what it has learned so far
             27 => BuildSummoner(),
-            42 => BuildPictomancer(),
+            42 => BuildPictomancer(player),
             _ => null
         };
 
@@ -872,8 +905,6 @@ internal sealed class GameDataProvider : IDisposable
         }
     }
 
-    private static string viperDumpLast = string.Empty;
-
     private static uint readyToReawakenId;
     private static bool readyToReawakenFound;
 
@@ -956,18 +987,6 @@ internal sealed class GameDataProvider : IDisposable
     private static GaugePartSnapshot[] BuildViper(UnitSnapshot player)
     {
         var gauge = Plugin.JobGauges.Get<VPRGauge>();
-
-        // TEMPORARY: logs (only when something changes) what the game's Vipersight and the gauge say, to see how the Vicewinder combo is read. To be removed.
-        {
-            var (dl, dr, ds, dread) = ReadVipersight();
-            var dcombo = BuildCombo();
-            var line = $"dread={gauge.DreadCombo} serpent={gauge.SerpentCombo} anguine={gauge.AnguineTribute} glowL={dl} glowR={dr} step={ds} read={dread} lastAction={dcombo.Action} timer={(dcombo.Timer > 0f ? "on" : "off")}";
-            if (line != viperDumpLast)
-            {
-                viperDumpLast = line;
-                Plugin.Log.Information("NahjaUI viper: " + line);
-            }
-        }
 
         // The Reawaken generations are in the Vipersight; the Serpent's Tail / Twinfang / Twinblood that can be used have their own row.
         // Rattling Coil holds 2 stacks until the trait Enhanced Viper's Rattle (level 88) makes it 3.
@@ -1184,44 +1203,6 @@ internal sealed class GameDataProvider : IDisposable
             venom, 0, alarm && venom <= 0f, Seconds(venom));
     }
 
-    // The damage over time of the White Mage (Aero, Aero II and Dia: every status with one of those names in the English table, found once).
-    private static HashSet<uint>? whiteMageDotIds;
-
-    // The DoT as one row with one bar (30 seconds): the player's own Aero, Aero II or Dia on the target. With no enemy targeted the bar is empty and does not warn;
-    // the gauge module changes its colour when the seconds left are at or under the number the user chose (6 by default).
-    private static GaugePartSnapshot[] BuildWhiteMage(UnitSnapshot player, UnitSnapshot? target)
-    {
-        if (whiteMageDotIds is null)
-        {
-            var ids = new HashSet<uint>();
-            foreach (var row in Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English))
-            {
-                var name = row.Name.ToString();
-                if (string.Equals(name, "Aero", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Aero II", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(name, "Dia", StringComparison.OrdinalIgnoreCase))
-                    ids.Add(row.RowId);
-            }
-
-            whiteMageDotIds = ids;
-        }
-
-        var enemy = target is not null && !target.IsDead && (target.IsHostile || ReachCheck.IsEnemy(target.EntityId));
-        var engaged = enemy || Plugin.Condition[ConditionFlag.InCombat];
-
-        var remaining = 0f;
-        if (enemy && target is not null)
-        {
-            foreach (var status in target.Statuses)
-            {
-                if (status.SourceId == player.EntityId && whiteMageDotIds.Contains(status.Id))
-                    remaining = Math.Max(remaining, status.RemainingTime);
-            }
-        }
-
-        var text = remaining > 0f ? ((int)MathF.Ceiling(remaining)).ToString() : null;
-        return new[] { new GaugePartSnapshot("dia", GaugePartKind.Bar, remaining, 30f, 0f, text, 0, null, 0, enemy && engaged && remaining <= 0f) };
-    }
-
     private GaugePartSnapshot[] BuildMachinist()
     {
         var gauge = Plugin.JobGauges.Get<MCHGauge>();
@@ -1376,7 +1357,6 @@ internal sealed class GameDataProvider : IDisposable
         [(23, "repertoire")] = "Mage's Ballad",
         [(23, "soulvoice")] = "Apex Arrow",
         [(23, "dots")] = "Venomous Bite",
-        [(24, "dia")] = "Aero",
         [(31, "heat")] = "Hypercharge",
         [(31, "battery")] = "Rook Autoturret",
         [(38, "standard")] = "Standard Step",
@@ -1450,13 +1430,40 @@ internal sealed class GameDataProvider : IDisposable
         };
     }
 
-    private static GaugePartSnapshot[] BuildPictomancer()
+    private static uint pictomancerMonochromeId;
+    private static bool pictomancerIdsFound;
+
+    // The paint row: five diamonds, cyan for each White Paint. While Monochrome Tones is on (Subtractive Palette at level 90 and up) the game turns one of them into
+    // Black Paint (a magenta diamond, the last one that is lit); Comet in Black spends it.
+    private static GaugePartSnapshot PictomancerPaint(UnitSnapshot player, int paint)
+    {
+        if (!pictomancerIdsFound)
+        {
+            pictomancerMonochromeId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Monochrome Tones");
+            pictomancerIdsFound = true;
+        }
+
+        var monochrome = pictomancerMonochromeId != 0 && player.Statuses.Any(status => status.Id == pictomancerMonochromeId);
+        var count = Math.Clamp(paint, 0, 5);
+        var colours = new int[5];
+        var lit = 0;
+        for (var i = 0; i < 5; i++)
+        {
+            colours[i] = i < count ? (monochrome && i == count - 1 ? 1 : 0) : -1;
+            if (colours[i] >= 0)
+                lit |= 1 << i;
+        }
+
+        return new GaugePartSnapshot("paint", GaugePartKind.Slots, 0f, 5, 0f, null, 0, colours, lit);
+    }
+
+    private static GaugePartSnapshot[] BuildPictomancer(UnitSnapshot player)
     {
         var gauge = Plugin.JobGauges.Get<PCTGauge>();
         return new[]
         {
             Bar("palette", gauge.PalleteGauge, 100f, gauge.PalleteGauge.ToString()),
-            Pips("paint", gauge.Paint, 5),
+            PictomancerPaint(player, gauge.Paint),
             Slots("canvas", gauge.CreatureMotifDrawn ? 0 : -1, gauge.WeaponMotifDrawn ? 1 : -1, gauge.LandscapeMotifDrawn ? 2 : -1, gauge.MooglePortraitReady ? 3 : -1, gauge.MadeenPortraitReady ? 4 : -1)
         };
     }
@@ -1470,8 +1477,75 @@ internal sealed class GameDataProvider : IDisposable
             return null;
 
         var gauge = Plugin.JobGauges.Get<RDMGauge>();
-        return new RedMageGaugeSnapshot(gauge.WhiteMana, gauge.BlackMana, gauge.ManaStacks);
+
+        // The game spends the three Mana Stacks with Verflare / Verholy, and the follow-ups come out of the combo. The gauge reads the game's own glow ("the ants"):
+        // Verflare or Verholy glowing = the three stacks mean something to press; Scorch glowing (from level 80) = 2 pips; Resolution glowing (from level 90) = 1 pip.
+        if (!redMageFollowUpIdsFound)
+        {
+            verflareId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Verflare", RedMageJobId);
+            verholyId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Verholy", RedMageJobId);
+
+            // Scorch exists under several rows (24831 and 24898 in the game's data, level 0, besides the one of the job): the glow is asked for all of them.
+            // Resolution too, in case it has more than one.
+            scorchIds = NahjaUI.Modules.Trackers.TrackerPresets.FindActions("Scorch");
+            resolutionIds = NahjaUI.Modules.Trackers.TrackerPresets.FindActions("Resolution");
+            magickedSwordplayId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Magicked Swordplay");
+            redMageFollowUpIdsFound = true;
+        }
+
+        // The free steps of the melee combo that Manafication gives (3 stacks of Magicked Swordplay, 30 s): the stacks of the status.
+        byte swordplay = 0;
+        if (magickedSwordplayId != 0)
+        {
+            foreach (var status in player.Statuses)
+            {
+                if (status.Id == magickedSwordplayId)
+                {
+                    swordplay = status.Param is >= 1 and <= 3 ? (byte)status.Param : (byte)3;
+                    break;
+                }
+            }
+        }
+
+        var verflareReady = player.Level >= 68 && IsHighlighted(verflareId);
+        var verholyReady = player.Level >= 70 && IsHighlighted(verholyId);
+        byte countdown = 0;
+        if (player.Level >= 90 && IsAnyHighlighted(resolutionIds))
+            countdown = 1;
+        else if (player.Level >= 80 && IsAnyHighlighted(scorchIds))
+            countdown = 2;
+
+        // The side (Verflare = Black, Verholy = White) is remembered from the combo, which says which of the two was cast: the follow-ups do not say it.
+        // If the plugin did not see it (it started in the middle), the mana that is higher now, which is the one that has just been raised by 11.
+        var combo = BuildCombo();
+        var action = combo.Timer > 0f ? combo.Action : 0u;
+        if (action != 0 && action == verflareId)
+            redMageLastFinisherBlack = true;
+        else if (action != 0 && action == verholyId)
+            redMageLastFinisherBlack = false;
+
+        var black = redMageLastFinisherBlack ?? gauge.BlackMana >= gauge.WhiteMana;
+        return new RedMageGaugeSnapshot(gauge.WhiteMana, gauge.BlackMana, gauge.ManaStacks, countdown, black, verflareReady, verholyReady, swordplay);
     }
+
+    private static bool redMageFollowUpIdsFound;
+    private static uint verflareId;
+    private static uint verholyId;
+    private static uint magickedSwordplayId;
+    private static uint[] scorchIds = System.Array.Empty<uint>();
+    private static uint[] resolutionIds = System.Array.Empty<uint>();
+
+    private static bool IsAnyHighlighted(uint[] ids)
+    {
+        foreach (var id in ids)
+        {
+            if (IsHighlighted(id))
+                return true;
+        }
+
+        return false;
+    }
+    private static bool? redMageLastFinisherBlack;
 
     // The Paladin gauge. Paladin is class job 19 (Gladiator, its first class, is 1 and has no Oath Gauge).
     private const uint PaladinJobId = 19;

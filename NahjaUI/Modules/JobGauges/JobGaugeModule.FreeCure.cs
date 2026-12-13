@@ -18,7 +18,7 @@ internal sealed partial class JobGaugeModule
     private const uint FreeCureStatusId = 155;
 
     // The width of the arch over its height (the image is 960 x 360, like every top aura).
-    private const float FreeCureAspect = 960f / 360f;
+    private const float FreeCureAspect = 960f / 576f;
 
     // The duration of the status (the time left over this is the part in color).
     private const float FreeCureSeconds = 15f;

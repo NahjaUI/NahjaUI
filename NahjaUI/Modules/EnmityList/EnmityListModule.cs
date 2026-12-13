@@ -198,7 +198,14 @@ internal sealed class EnmityListModule : IDisposable
             boxMax = Vector2.Max(boxMax, rowMax);
 
             if (!isSample && enemy.Targetable != 0 && enemy.ActiveInList != 0 && !plugin.Layout.UnlockMode)
-                plugin.HudBarSystem.HandleClicks($"enemy.{enemy.Unit.EntityId}", rowPos, size, enemy.Unit, contextMenu: false);
+            {
+                // The mouse answers on the whole slot of the row (from half of the space above to half of the space below, and down to the end of its cast), so
+                // the rows touch each other and the mouse does not have to be on the thin bar. Nothing more is drawn: the veil stays on the bar.
+                var halfGap = MathF.Floor(MathF.Round(settings.SpacingPx * scale) / 2f);
+                var hitPos = new Vector2(rowPos.X, rowPos.Y - halfGap);
+                var hitSize = new Vector2(size.X, step - MathF.Round(settings.SpacingPx * scale) + halfGap * 2f);
+                plugin.HudBarSystem.HandleClicks($"enemy.{enemy.Unit.EntityId}", rowPos, size, enemy.Unit, contextMenu: false, hitPos: hitPos, hitSize: hitSize);
+            }
         }
 
         Element.DisplayRect = (boxMin, boxMax - boxMin);

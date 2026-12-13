@@ -9,24 +9,22 @@ using NahjaUI.Game;
 namespace NahjaUI.Modules.JobGauges;
 
 /// <summary>
-/// The auras of the Confiteor combo of the Paladin, one step after the other in the same place: Confiteor Ready (30 seconds, from Requiescat or Imperator),
-/// then Blade of Faith, Blade of Truth and Blade of Valor and, at the end, Blade of Honor Ready (granted by Blade of Valor, 30 seconds).
+/// The auras of the Confiteor combo of the Paladin, in the same place: ONE image for the whole chain (Confiteor Ready, 30 seconds, from Requiescat or Imperator, then
+/// Blade of Faith, Blade of Truth and Blade of Valor, which are the same button) and another one for Blade of Honor Ready (granted by Blade of Valor, 30 seconds),
+/// which comes after the chain, so the two are never on together.
 /// Only Confiteor Ready and Blade of Honor Ready are statuses. Blade of Faith, Truth and Valor are NOT: it is the same button that changes into the next
 /// step of a combo, so they come from the form of the button of Confiteor (the same thing the tracker of "ability highlighted" reads): Confiteor, then Blade of Faith,
-/// Blade of Truth and Blade of Valor. The seconds come from the combo of the game. Two arcs, one at each side of the character,
-/// 60 pixels wider than the ones of the Atonement combo, so the two can be on together (the burst has both). They work as a timer, like Sacred Sight:
+/// Blade of Truth and Blade of Valor. The seconds come from the combo of the game. Two arcs, one at each side of the character (the right one is the mirror of the
+/// left one), one lane in from the ones of the Atonement aura, so the two can be on together (the burst has both). They work as a timer, like Sacred Sight:
 /// the desaturated arcs are always there and the arcs in color shrink from the top down while the 30 seconds run out.
 /// </summary>
 internal sealed partial class JobGaugeModule
 {
-    // The width of each arc over its height (the images are 360 x 768).
-    private const float ConfiteorAspect = 360f / 768f;
+    // The width of each arc over its height (the images are 360 x 720).
+    private const float ConfiteorAspect = 360f / 720f;
 
     // The duration of each status (the time left over this is the part in color).
     private const float ConfiteorSeconds = 30f;
-
-    // The art of each step, in the order of the combo.
-    private static readonly string[] ConfiteorArt = { "confiteor", "blade_of_faith", "blade_of_truth", "blade_of_valor", "blade_of_honor" };
 
     // The ids are read from the English table by name, so they do not depend on the language of the game.
     private static HashSet<uint>? confiteorReadyIds;
@@ -42,18 +40,22 @@ internal sealed partial class JobGaugeModule
     private bool confiteorTimeKnown;
     private float confiteorLastRemaining;
 
+    // The length of the step that is on: the time its status (or the combo) had when it appeared; each step has its own duration (30 seconds until it is known).
+    private float confiteorTotal;
+
     public LayoutElement ConfiteorElement { get; private set; } = null!;
 
     private void RegisterConfiteorElement()
     {
-        // The box holds both arcs: one on its left edge, the other on its right edge. It is 60 pixels wider than the one of the Atonement combo, so its arcs are the outer ones.
-        ConfiteorElement = plugin.Layout.Register("gauge.pld.confiteor", "Paladin Confiteor combo auras", new ElementLayout
+        // The box is the arc of the LEFT side (its height is the size, the width follows the proportion of the image); the arc of the right side is its mirror about the
+        // middle of the screen. The default is the first lateral lane (the one next to the character); the Atonement aura takes the second one.
+        ConfiteorElement = plugin.Layout.Register("gauge.pld.confiteor.left", "Paladin Confiteor and Blade of Honor auras (left arc; the right one is its mirror)", new ElementLayout
         {
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
-            OffsetX = 0,
+            OffsetX = -150,
             OffsetY = 120,
-            Width = 480,
+            Width = 90,
             Height = 180
         });
     }
@@ -160,6 +162,7 @@ internal sealed partial class JobGaugeModule
                 confiteorFirstSeen = 0;
                 confiteorTimeKnown = false;
                 confiteorLastRemaining = 0f;
+                confiteorTotal = 0f;
                 return;
             }
 
@@ -170,18 +173,30 @@ internal sealed partial class JobGaugeModule
                 confiteorFirstSeen = 0;
                 confiteorTimeKnown = false;
                 confiteorLastRemaining = 0f;
+                confiteorTotal = 0f;
                 confiteorStepStart = Stopwatch.GetTimestamp();
             }
 
-            // No time from the game: count the 30 seconds from the start of the step.
-            if (remaining <= 0f)
-                remaining = MathF.Max(0.05f, ConfiteorSeconds - (float)Stopwatch.GetElapsedTime(confiteorStepStart).TotalSeconds);
+            // The timer follows the status of the step on, whatever its duration: the part in color starts full with the time it had when it appeared.
+            if (remaining > confiteorTotal)
+                confiteorTotal = MathF.Min(MathF.Ceiling(remaining), 120f);
 
-            fraction = TimedFraction(remaining, ConfiteorSeconds, ref confiteorFirstSeen, ref confiteorTimeKnown, ref confiteorLastRemaining);
+            // No time from the game: count the 30 seconds from the start of the step.
+            var total = confiteorTotal > 0f ? confiteorTotal : ConfiteorSeconds;
+            if (remaining <= 0f)
+                remaining = MathF.Max(0.05f, total - (float)Stopwatch.GetElapsedTime(confiteorStepStart).TotalSeconds);
+
+            fraction = TimedFraction(remaining, total, ref confiteorFirstSeen, ref confiteorTimeKnown, ref confiteorLastRemaining);
         }
 
-        var art = ConfiteorArt[step];
-        Cover(sample, () => DrawConfiteor(settings, art, fraction), ConfiteorElement);
+        // Blade of Honor Ready has its own image; every other step is the same aura, with a crystal for each step of the chain still to press
+        // (4 with Confiteor Ready, 3 with Blade of Faith, 2 with Blade of Truth, 1 with Blade of Valor), like the stacks of Sacred Sight.
+        var art = step == 4 ? "blade_of_honor" : $"confiteor_{Math.Clamp(4 - step, 1, 4)}_marks";
+
+        // The cover of the game's windows holds both arcs.
+        var (leftPos, leftSize) = LayoutManager.GetRect(ConfiteorElement.Layout);
+        var rightMin = MathF.Round(2f * MirrorAxisX(ConfiteorElement) - (leftPos.X + leftSize.X));
+        CoverBox(sample, () => DrawConfiteor(settings, art, fraction), new Vector2(MathF.Min(leftPos.X, rightMin), leftPos.Y), new Vector2(MathF.Max(leftPos.X + leftSize.X, rightMin + leftSize.X), leftPos.Y + leftSize.Y));
     }
 
     private void DrawConfiteor(PaladinGaugeSettings settings, string art, float fraction)
@@ -197,16 +212,17 @@ internal sealed partial class JobGaugeModule
         if (size.X < 2f || size.Y < 2f)
             return;
 
-        var width = MathF.Min(MathF.Round(size.Y * ConfiteorAspect), MathF.Round(size.X / 2f));
         var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.ConfiteorAuraOpacity, 0f, 1f)));
         var end = pos + size;
         var drawList = ImGui.GetBackgroundDrawList();
 
-        var leftMax = new Vector2(pos.X + width, end.Y);
-        var rightMin = new Vector2(end.X - width, pos.Y);
+        // The arc of the right side is the mirror of the one that was placed, about the middle of the screen.
+        var leftMax = end;
+        var rightMin = new Vector2(MathF.Round(2f * MirrorAxisX(ConfiteorElement) - end.X), pos.Y);
+        var rightMax = rightMin + size;
 
         drawList.AddImage(leftGray.Handle, pos, leftMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
-        drawList.AddImage(rightGray.Handle, rightMin, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(rightGray.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
 
         // The part in color is what is left of the time: its top edge goes down as the seconds run out.
         var top = end.Y - size.Y * Math.Clamp(fraction, 0f, 1f);
@@ -215,8 +231,8 @@ internal sealed partial class JobGaugeModule
         drawList.AddImage(left.Handle, pos, leftMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
         drawList.PopClipRect();
 
-        drawList.PushClipRect(new Vector2(rightMin.X, top), end, true);
-        drawList.AddImage(right.Handle, rightMin, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.PushClipRect(new Vector2(rightMin.X, top), rightMax, true);
+        drawList.AddImage(right.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
         drawList.PopClipRect();
     }
 }

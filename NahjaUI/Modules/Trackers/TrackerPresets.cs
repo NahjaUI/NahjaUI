@@ -233,6 +233,15 @@ internal static class TrackerPresets
             tracker.Load.Target = TrackerTargetMode.EnemyTargetedOrInCombat;
         }
 
+        // The quiet upkeep made switched off or on.
+        public void QuietUpkeep(TrackerGroupRuntime group, bool enabled, params string[] statusNames)
+        {
+            var tracker = NewTracker(group, statusNames[0]);
+            AddUpkeepRules(tracker, TrackerUnit.Player, statusNames, quiet: true);
+            tracker.Load.Target = TrackerTargetMode.EnemyTargetedOrInCombat;
+            tracker.Enabled = enabled;
+        }
+
         // The same, made switched off or on (enabled false: the tracker is there but off, for a job whose gauge already follows the status).
         public void Upkeep(TrackerGroupRuntime group, bool enabled, params string[] statusNames)
         {
@@ -692,6 +701,20 @@ internal static class TrackerPresets
         }
 
         return found;
+    }
+
+    // Every action (not PvP) with exactly this name. Some follow-ups exist several times under one name (Scorch has two rows besides the old one, one for each
+    // button it replaces) and the game lights the one of the form that is on the bar, so all of them are watched.
+    internal static uint[] FindActions(string name)
+    {
+        var found = new System.Collections.Generic.List<uint>();
+        foreach (var row in Plugin.DataManager.GetExcelSheet<ActionSheet>(Dalamud.Game.ClientLanguage.English))
+        {
+            if (!row.IsPvP && string.Equals(row.Name.ToString(), name, StringComparison.OrdinalIgnoreCase))
+                found.Add(row.RowId);
+        }
+
+        return found.ToArray();
     }
 
     // The action with exactly this name, not PvP, preferring the one of the job.

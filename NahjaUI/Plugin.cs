@@ -75,6 +75,7 @@ public sealed class Plugin : IDalamudPlugin
     internal NahjaUI.Modules.Jobs.JobsEditor JobsEditorPage { get; init; }
     internal HudBarModule HudBarSystem { get; init; }
     internal NahjaUI.Modules.CursorRing.CursorRingModule CursorRingSystem { get; init; }
+    internal NahjaUI.Modules.DutyActions.DutyActionsModule DutyActionsSystem { get; init; }
     internal MouseoverActions MouseoverSystem { get; init; }
 
     /// <summary>Makes the whole interface bigger or smaller once, on request (Layout page and the setup).</summary>
@@ -144,8 +145,10 @@ public sealed class Plugin : IDalamudPlugin
         {
             NahjaUI.Modules.Filters.DefaultFilters.EnsureCreated(Configuration);
             NahjaUI.Modules.Filters.DefaultFilters.AddMissingThunders(Configuration.Filters);
+            NahjaUI.Modules.Filters.DefaultFilters.AddMedicaIiiToHealing(Configuration.Filters);
             NahjaUI.Modules.Filters.DefaultFilters.RemoveClosedPositionFromDancePartner(Configuration.Filters);
             HangBardSongsFromSoulVoice(Configuration);
+            ApplyRedMageManaColors(Configuration.JobGauges.RedMage);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreak);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreakPvp);
             WhitenUmbralHearts(Configuration.JobGauges.Extra);
@@ -166,6 +169,7 @@ public sealed class Plugin : IDalamudPlugin
         JobsEditorPage = new NahjaUI.Modules.Jobs.JobsEditor(this);
         HudBarSystem = new HudBarModule(this);
         CursorRingSystem = new NahjaUI.Modules.CursorRing.CursorRingModule(this);
+        DutyActionsSystem = new NahjaUI.Modules.DutyActions.DutyActionsModule(this);
         MouseoverSystem = new MouseoverActions(this);
         Rescaler = new NahjaUI.Core.Profiles.ConfigRescaler(this);
         HudBarEditorPage = new HudBarEditor(this);
@@ -223,6 +227,7 @@ public sealed class Plugin : IDalamudPlugin
         Safely(() => MouseoverSystem.Dispose());
         Safely(() => HudBarSystem.Dispose());
         Safely(() => CursorRingSystem.Dispose());
+        Safely(() => DutyActionsSystem.Dispose());
         Safely(() => StatusEffectsSystem.Dispose());
         Safely(() => PartyListSystem.Dispose());
         Safely(() => AllianceListSystem.Dispose());
@@ -297,6 +302,7 @@ public sealed class Plugin : IDalamudPlugin
         Guard("trackers", TrackerSystem.Draw);
         Guard("progress bars", ProgressBarSystem.Draw);
         Guard("job gauges", JobGaugeSystem.Draw);
+        Guard("duty actions", DutyActionsSystem.Draw);
         Guard("unlock overlay", UnlockOverlay.Draw);
         Guard("cursor ring", CursorRingSystem.Draw);
 
@@ -368,6 +374,29 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         _ = changed;
+    }
+
+    // The Red Mage mana colors of 2026-12-13 (paler before the mana the melee combo needs, the colors of the game's gauge after it): applied once over the saved
+    // ones, so nobody has to press the reset buttons. After that the colors are the person's.
+    private static void ApplyRedMageManaColors(NahjaUI.Modules.JobGauges.RedMageGaugeSettings settings)
+    {
+        if (!settings.StackColorsGoldApplied)
+        {
+            settings.StackColor = new System.Numerics.Vector4(0.98f, 0.76f, 0.18f, 1f);
+            settings.SwordplayColor = new System.Numerics.Vector4(0.83f, 0.41f, 0.44f, 1f);
+            settings.StackColorApplied = true;
+            settings.StackColorRedApplied = true;
+            settings.StackColorsGoldApplied = true;
+        }
+
+        if (settings.ManaColorsApplied)
+            return;
+
+        settings.WhiteColor = new System.Numerics.Vector4(0.82f, 0.78f, 0.72f, 1f);
+        settings.WhiteReadyColor = new System.Numerics.Vector4(1f, 0.98f, 0.96f, 1f);
+        settings.BlackColor = new System.Numerics.Vector4(0.40f, 0.45f, 0.78f, 1f);
+        settings.BlackReadyColor = new System.Numerics.Vector4(0.33f, 0.42f, 0.92f, 1f);
+        settings.ManaColorsApplied = true;
     }
 
     // The border of a full Limit Break bar used to be light blue by default; it is white now. Only the old default is changed (a color the user chose stays).

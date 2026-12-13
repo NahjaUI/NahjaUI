@@ -74,6 +74,9 @@ public class FiltersSettings
     /// <summary>Thunder II, Thunder IV and the other Thunders were added once to the saved "Rotation upkeep" filter (see DefaultFilters.AddMissingThunders).</summary>
     public bool RotationThundersAdded { get; set; }
 
+    /// <summary>The HoT of Medica III (id 3880) was added once to the saved "HoTs" filter (see DefaultFilters.AddMedicaIiiToHealing).</summary>
+    public bool HealingMedicaIiiAdded { get; set; }
+
     /// <summary>The Dancer's own Closed Position was taken out once from the saved "Dance Partner" filter (see DefaultFilters.RemoveClosedPositionFromDancePartner).</summary>
     public bool DancePartnerClosedRemoved { get; set; }
 

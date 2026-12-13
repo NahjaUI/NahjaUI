@@ -32,6 +32,10 @@ internal static class JobSetups
     // The height of the top of the column, from the middle of the screen (the top of the Warrior's Rotation row).
     private const int TopY = 180;
 
+    // Where the first piece of the column goes: 3 px under the Rotation row (centred on TopY, 24 px high), measured from the middle of the screen. It is a place
+    // on the screen and NOT hung from the row, so the gauge stays where it is even if the row has no icons (and does not climb over the character).
+    private const int RotationBottomY = TopY + 12 + ColumnGap;
+
     // The space between two bars (gauges, MP bar and progress bar) one under the other. Everything else in the column is 6 px apart.
     private const int BarGap = 1;
 
@@ -65,14 +69,14 @@ internal static class JobSetups
     // The gauge elements go from the top one to the bottom one. What the job learns first goes at the bottom and what it learns later goes above it
     // (the White Mage learns the lilies before the blood lilies: lilies at the bottom, blood lilies on top, hung from the Rotation row).
     // The rows that are learned at the same level keep the order they have in the settings of the job. Single-row jobs (PLD, WAR, GNB) have no order.
-    //   DRK: Blood (62), Darkside (30). DNC: Esprit, Feathers, Standard Finish, Steps. VPR: Vipersight, Serpent's Tail / Twinfang / Twinblood, Serpent Offering, Rattling Coil (by importance, the most watched nearest the centre). SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
+    //   DRK: Blood (62) (the Darkside is a tracker, not a gauge row). DNC: Esprit, Feathers, Standard Finish, Steps. VPR: Vipersight, Serpent's Tail / Twinfang / Twinblood, Serpent Offering, Rattling Coil (by importance, the most watched nearest the centre). SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
     private static readonly Dictionary<string, Job> Jobs = new()
     {
-        ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinElement, p.JobGaugeSystem.PaladinComboElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
-        ["Warrior"] = new Job(21, "WAR", p => new[] { p.JobGaugeSystem.WarriorReleaseElement, p.JobGaugeSystem.WarriorTempestElement, p.JobGaugeSystem.WarriorElement, p.JobGaugeSystem.WarriorComboElement }, WarriorRotation, WarriorCooldowns, WarriorDefensives, Stance: "Defiance"),
-        ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarkBloodElement, p.JobGaugeSystem.DarksideElement }, DarkKnightRotation, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
+        ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinComboElement, p.JobGaugeSystem.PaladinElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
+        ["Warrior"] = new Job(21, "WAR", p => new[] { p.JobGaugeSystem.WarriorComboElement, p.JobGaugeSystem.WarriorElement, p.JobGaugeSystem.WarriorReleaseElement }, WarriorRotation, WarriorCooldowns, WarriorDefensives, Stance: "Defiance"),
+        ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarkComboElement, p.JobGaugeSystem.DarkBloodElement }, DarkKnightRotation, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
         ["Gunbreaker"] = new Job(37, "GNB", p => new[] { p.JobGaugeSystem.GunbreakerElement }, GunbreakerRotation, GunbreakerCooldowns, GunbreakerDefensives, Moves: new[] { new Move("Trajectory", true) }, Stance: "Royal Guard"),
-        ["White Mage"] = new Job(24, "WHM", p => new[] { p.JobGaugeSystem.BloodLilyElement, p.JobGaugeSystem.LilyElement }.Concat(p.JobGaugeSystem.ElementsOf("WHM")).ToArray(), WhiteMageRotation, WhiteMageCooldowns, WhiteMageDefensives, Moves: new[] { new Move("Aetherial Shift") }),
+        ["White Mage"] = new Job(24, "WHM", p => new[] { p.JobGaugeSystem.BloodLilyElement, p.JobGaugeSystem.LilyElement }, WhiteMageRotation, WhiteMageCooldowns, WhiteMageDefensives, Moves: new[] { new Move("Aetherial Shift") }),
         ["Scholar"] = new Job(28, "SCH", p => new[] { p.JobGaugeSystem.AetherflowElement, p.JobGaugeSystem.FaerieElement }, ScholarRotation, ScholarCooldowns, ScholarDefensives),
         ["Astrologian"] = new Job(33, "AST", p => new[] { p.JobGaugeSystem.CrownElement, p.JobGaugeSystem.CardsElement }, AstrologianRotation, AstrologianCooldowns, AstrologianDefensives),
         ["Sage"] = new Job(40, "SGE", p => new[] { p.JobGaugeSystem.AddersgallElement, p.JobGaugeSystem.AdderstingElement }, SageRotation, SageCooldowns, SageDefensives, Moves: new[] { new Move("Icarus") }),
@@ -475,6 +479,12 @@ internal static class JobSetups
                 {
                     TrackerPresets.Builder.AttachToScreenTop(layout, TopY);
                 }
+                else if (rotation is not null && ReferenceEquals(hangFrom, rotation.Element))
+                {
+                    // The first piece under the Rotation row is not hung from it (see RotationBottomY).
+                    layout.Locked = false;
+                    TrackerPresets.Builder.AttachToScreenTop(layout, RotationBottomY);
+                }
                 else
                 {
                     layout.Locked = false;
@@ -522,6 +532,14 @@ internal static class JobSetups
             }
 
             layout.Locked = false;
+
+            // The first piece under the Rotation row is not hung from it: it goes to the place 3 px under the row (see RotationBottomY), so it does not climb when the row is empty.
+            if (rotation is not null && ReferenceEquals(above, rotation.Element))
+            {
+                TrackerPresets.Builder.AttachToScreenTop(layout, RotationBottomY);
+                return;
+            }
+
             layout.AttachTo = above.Id;
             layout.ScreenAnchor = AnchorPoint.Bottom;
             layout.SelfAnchor = AnchorPoint.Top;
@@ -910,7 +928,7 @@ internal static class JobSetups
     {
         // In the order the Warrior learns them, like the tabs of the menu: Primal Rend (90), Primal Wrath (96) and Primal Ruination (100), then the combo
         // (the last step first) and Surging Tempest (the upkeep: always shown, red while it is missing).
-        // They are all made switched off: the Warrior gauge already shows everything here (the auras, the combo and Surging Tempest).
+        // The auras and the combo steps are made switched off (the Warrior gauge already shows them); Surging Tempest is on and quiet: the only place that shows its time.
         b.Enhancement(row, "Primal Rend Ready", enabled: false);
         b.Enhancement(row, "Wrathful", enabled: false);
         b.Enhancement(row, "Primal Ruination Ready", enabled: false);
@@ -919,7 +937,7 @@ internal static class JobSetups
         foreach (var step in new[] { "Storm's Path", "Maim", "Mythril Tempest" })
             b.Step(row, step, enabled: false);
 
-        b.Upkeep(row, false, "Surging Tempest");
+        b.QuietUpkeep(row, true, "Surging Tempest");
     }
 
     private static void WarriorCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -950,7 +968,7 @@ internal static class JobSetups
         b.Cd(row, "Bloodwhetting", new[] { "Raw Intuition" }, new[] { "Raw Intuition", "Bloodwhetting" }, glow: false);
     }
 
-    // ---- Dark Knight (Blood and Darkside are in the gauge, Dark Arts is the frame of the Darkside bar)
+    // ---- Dark Knight (Blood is the gauge; Darkside is an upkeep and Dark Arts a proc, both trackers of the Rotation row; the Darkside bar is off by default)
 
     private static void DarkKnightRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
@@ -960,8 +978,14 @@ internal static class JobSetups
         b.Enhancement(row, "Scorn");
         b.Chain(row, "Delirium", "Scarlet Delirium", "Comeuppance", "Torcleaver");
 
+        // Dark Arts: a proc (a free Edge of Shadow), not always the top priority.
+        b.Enhancement(row, "Dark Arts");
+
         foreach (var step in new[] { "Souleater", "Syphon Strike", "Stalwart Soul" })
             b.Step(row, step);
+
+        // The Darkside: the upkeep (always shown while fighting, quiet like Surging Tempest). Its status is 751 and its icon is 213106.
+        b.QuietUpkeep(row, true, "Darkside");
     }
 
     private static void DarkKnightCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -1040,14 +1064,14 @@ internal static class JobSetups
         b.Cd(row, "Camouflage", new[] { "Camouflage" }, new[] { "Camouflage" }, glow: false);
     }
 
-    // ---- White Mage (Lilies and Blood Lilies are in the gauge)
+    // ---- White Mage (Lilies and Blood Lilies are in the gauge; Dia is a tracker)
 
     private static void WhiteMageRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Everything here is covered by the gauge or by an aura, so the trackers are made switched off, in the order the job learns them (the order of the tabs of
-        // the Jobs page): Dia (Aero, level 4: the Dia bar of the gauge), Freecure (32), Divine Grace (80: the Temperance aura; Divine Caress follows it) and
+        // Dia (Aero, level 4) is followed by this tracker, on. The others are covered by an aura, so their trackers are made switched off, in the order the job
+        // learns them (the order of the tabs of the Jobs page): Freecure (32), Divine Grace (80: the Temperance aura; Divine Caress follows it) and
         // Sacred Sight (92: Glare IV, with its stacks).
-        b.Enfeeblement(row, false, "Dia", "Aero II", "Aero");
+        b.Enfeeblement(row, "Dia", "Aero II", "Aero");
         b.Enhancement(row, "Freecure", enabled: false);
         b.Enhancement(row, "Divine Grace", enabled: false);
         b.Enhancement(row, "Sacred Sight", stacks: true, iconAbility: "Glare IV", enabled: false);
@@ -1544,29 +1568,26 @@ internal static class JobSetups
 
     private static void RedMageRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // What the other buttons give and runs out, the most important first (Grand Impact, Prefulgence, Vice of Thorns, the melee combo
-        // with Magicked Swordplay, then Verfire and Verstone), then the finishers that follow Verflare and Verholy.
-        // Dualcast is not tracked: it only makes the next spell instant, which the progress bar already shows.
-        b.Enhancement(row, "Grand Impact Ready");
-        b.Enhancement(row, "Prefulgence Ready");
-        b.Enhancement(row, "Thorned Flourish");
-        b.Enhancement(row, "Magicked Swordplay", stacks: true);
+        // What the other buttons give and runs out, in the order of the Red Mage that plays it: Prefulgence, Thorned Flourish, Grand Impact.
         // Verfire Ready and Verstone Ready have an aura of their own (see the Red Mage gauge), so their trackers are made switched off.
+        // Verflare, Verholy, Scorch and Resolution are not tracked: the Mana Stacks of the gauge tell which one to press.
+        // Dualcast is not tracked: it only makes the next spell instant, which the progress bar already shows.
+        // Prefulgence Ready and Thorned Flourish have an aura of their own (see the Red Mage gauge), so their trackers are made switched off.
+        b.Enhancement(row, "Prefulgence Ready", enabled: false);
+        b.Enhancement(row, "Thorned Flourish", enabled: false);
+        b.Enhancement(row, "Grand Impact Ready");
         b.Enhancement(row, "Verfire Ready", enabled: false);
         b.Enhancement(row, "Verstone Ready", enabled: false);
-
-        foreach (var step in new[] { "Resolution", "Scorch", "Verholy", "Verflare" })
-            b.Step(row, step);
     }
 
     private static void RedMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The order of the Red Mage that plays it: Embolden, Displacement, Corps-a-corps, Manafication, Acceleration, Contre Sixte and Fleche.
+        // The order of the Red Mage that plays it: Manafication, Displacement, Corps-a-corps, Embolden, Acceleration, Contre Sixte and Fleche.
         // Only Manafication lights up (the others do not). Engagement is not tracked: it shares its charges with Displacement, so Displacement alone is enough.
-        b.Cd(row, "Embolden", new[] { "Embolden" }, new[] { "Embolden" }, glow: false);
+        b.Cd(row, "Manafication", new[] { "Manafication" }, new[] { "Manafication" }, effectStacks: true);
         b.Cd(row, "Displacement", new[] { "Displacement" }, charges: true, glow: false);
         b.Cd(row, "Corps-a-corps", new[] { "Corps-a-corps" }, charges: true, glow: false);
-        b.Cd(row, "Manafication", new[] { "Manafication" }, new[] { "Manafication" }, effectStacks: true);
+        b.Cd(row, "Embolden", new[] { "Embolden" }, new[] { "Embolden" }, glow: false);
         b.Cd(row, "Acceleration", new[] { "Acceleration" }, new[] { "Acceleration" }, charges: true, glow: false);
         b.Cd(row, "Contre Sixte", new[] { "Contre Sixte" }, glow: false);
         b.Cd(row, "Fleche", new[] { "Fleche" }, glow: false);

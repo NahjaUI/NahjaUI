@@ -181,6 +181,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         RegisterDivineMightElement();
         RegisterAtonementElement();
         RegisterConfiteorElement();
+        RegisterDarkKnightAuraElements();
         RegisterBlastArrowElement();
         RegisterRadiantEncoreElement();
         RegisterPitchPerfectElement();
@@ -199,6 +200,7 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         RegisterPaladinComboElement();
         RegisterReaperComboElement();
+        RegisterDarkKnightComboElement();
 
         DarkBloodElement = plugin.Layout.Register("gauge.drk.blood", "Dark Knight Blood", new ElementLayout
         {
@@ -448,8 +450,8 @@ internal sealed partial class JobGaugeModule : IDisposable
             NativeRedMageGauge => gauges.RedMage is { Enabled: true },
             NativeDarkKnightGauge => gauges.DarkKnight is { Enabled: true },
 
-            // Only while ours is drawn: with our Darkside bar switched off, the game's stays.
-            NativeDarkside => gauges.DarkKnight is { Enabled: true, ShowDarkside: true },
+            // The Darkside is a tracker of the Rotation row now: the game's Darkside window is always hidden while our Dark Knight gauge is on.
+            NativeDarkside => gauges.DarkKnight is { Enabled: true },
             NativeGunbreakerGauge => gauges.Gunbreaker is { Enabled: true },
             NativeArcanistGauge => plugin.GameData.Current.Player?.JobId switch
             {
@@ -577,8 +579,8 @@ internal sealed partial class JobGaugeModule : IDisposable
             WarriorElement.IsHidden = true;
             WarriorReleaseElement.IsHidden = true;
             WarriorComboElement.IsHidden = true;
-            WarriorTempestElement.IsHidden = true;
-            WarriorAurasElement.IsHidden = true;
+            WarriorRendElement.IsHidden = true;
+            WarriorRuinationElement.IsHidden = true;
             WarriorWrathElement.IsHidden = true;
             ThunderheadElement.IsHidden = true;
             FirestarterElement.IsHidden = true;
@@ -591,11 +593,18 @@ internal sealed partial class JobGaugeModule : IDisposable
             RadiantEncoreElement.IsHidden = true;
             PitchPerfectElement.IsHidden = true;
             RedProcAurasElement.IsHidden = true;
+            RedPrefulgenceElement.IsHidden = true;
+            RedThornedElement.IsHidden = true;
             ThreefoldElement.IsHidden = true;
             FourfoldElement.IsHidden = true;
             LastDanceElement.IsHidden = true;
             PaladinElement.IsHidden = true;
             PaladinComboElement.IsHidden = true;
+            DarkComboElement.IsHidden = true;
+            DeliriumElement.IsHidden = true;
+            DisesteemElement.IsHidden = true;
+            SaltAndDarknessElement.IsHidden = true;
+            DarkArtsElement.IsHidden = true;
             ReaperComboElement.IsHidden = true;
             EnhancedHarpeElement.IsHidden = true;
             ReaperInnerAuraElement.IsHidden = true;
@@ -634,13 +643,17 @@ internal sealed partial class JobGaugeModule : IDisposable
         var isWhiteMage = player is null || player.JobId == WhiteMageJobId;
         var isWarrior = player is null || player.JobId == WarriorJobId;
         LilyElement.IsHidden = !isWhiteMage;
-        BloodLilyElement.IsHidden = !isWhiteMage;
+        // With the blood lilies as a number only, their row is not there and gives its place back.
+        BloodLilyElement.IsHidden = !isWhiteMage || plugin.Configuration.JobGauges.WhiteMage.BloodLilyMode == WhiteMageBloodMode.Number;
         WarriorElement.IsHidden = !isWarrior;
         var warriorSettings = plugin.Configuration.JobGauges.Warrior;
-        WarriorReleaseElement.IsHidden = !isWarrior || !warriorSettings.ShowInnerRelease;
+        // With the stacks as a number only, their row is not there (the number is written on the Beast Gauge) and gives its place back.
+        WarriorReleaseElement.IsHidden = !isWarrior || !warriorSettings.ShowInnerRelease || warriorSettings.InnerReleaseMode == WarriorReleaseMode.Number;
         WarriorComboElement.IsHidden = !isWarrior || !warriorSettings.ShowCombo;
-        WarriorTempestElement.IsHidden = !isWarrior || !warriorSettings.ShowSurgingTempest;
-        WarriorAurasElement.IsHidden = !isWarrior || !warriorSettings.ShowProcAuras;
+        WarriorRendElement.IsHidden = !isWarrior || !warriorSettings.ShowRendAura;
+        WarriorRuinationElement.IsHidden = !isWarrior || !warriorSettings.ShowRuinationAura;
+        SyncAspectWidth(WarriorRendElement, PrimalAspect);
+        SyncAspectWidth(WarriorRuinationElement, PrimalAspect);
         WarriorWrathElement.IsHidden = !isWarrior || !warriorSettings.ShowWrathAura;
 
         // Thunderhead comes before the job does, so the Thaumaturge shows its aura too (the gauge of the job does not exist until the job).
@@ -650,6 +663,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         FirestarterElement.IsHidden = !isBlackMage || !blackMageAura.ShowFirestarterAura;
         ParadoxElement.IsHidden = !isBlackMage || !blackMageAura.ShowParadoxAura;
         SacredSightElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowSacredSightAura;
+        SyncAspectWidth(SacredSightElement, SacredSightAspect);
         FreeCureElement.IsHidden = !IsWhiteMageOrConjurer(player) || !plugin.Configuration.JobGauges.WhiteMageAura.ShowFreeCureAura;
         DivineGraceElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowDivineGraceAura;
         RadiantEncoreElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowRadiantEncoreAura;
@@ -664,6 +678,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         DivineMightElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowDivineMightAura;
         AtonementElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowAtonementAura;
         ConfiteorElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowConfiteorAura;
+        SyncAspectWidth(AtonementElement, AtonementAspect);
+        SyncAspectWidth(ConfiteorElement, ConfiteorAspect);
 
         var isReaper = player is null || player.JobId == ReaperJobId;
         ReaperComboElement.IsHidden = !isReaper || !plugin.Configuration.JobGauges.Reaper.ShowCombo;
@@ -672,8 +688,16 @@ internal sealed partial class JobGaugeModule : IDisposable
         ReaperInnerAuraElement.IsHidden = !isReaper || !(reaperAuras.ShowIdealHostAura || reaperAuras.ShowSacrificiumAura || reaperAuras.ShowPerfectioParataAura || reaperAuras.ShowPlentifulHarvestAura);
 
         var isDarkKnight = player is null || player.JobId == DarkKnightJobId;
-        DarkBloodElement.IsHidden = !isDarkKnight;
-        DarksideElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowDarkside;
+        // Each bar appears when it is worth it: the Blood Gauge with Bloodspiller (before that it only tells whether Grit is on), the Darkside bar with Flood of Darkness.
+        DarkComboElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowCombo;
+        DarkBloodElement.IsHidden = !isDarkKnight || snapshot.DarkKnight is { BloodLearned: false };
+        DeliriumElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowDeliriumAura;
+        DisesteemElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowDisesteemAura;
+        SaltAndDarknessElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowSaltAndDarknessAura;
+        DarkArtsElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowDarkArtsAura;
+        SyncAspectWidth(DeliriumElement, DeliriumAspect);
+        SyncAspectWidth(DisesteemElement, DisesteemAspect);
+        DarksideElement.IsHidden = !isDarkKnight || !plugin.Configuration.JobGauges.DarkKnight.ShowDarksideBar || snapshot.DarkKnight is { DarksideLearned: false };
 
         var isGunbreaker = player is null || player.JobId == GunbreakerJobId;
         GunbreakerElement.IsHidden = !isGunbreaker;
@@ -695,6 +719,9 @@ internal sealed partial class JobGaugeModule : IDisposable
         RedBlackElement.IsHidden = !isRedMage;
         RedStackElement.IsHidden = !isRedMage;
         RedProcAurasElement.IsHidden = !isRedMage || !plugin.Configuration.JobGauges.RedMage.ShowProcAuras;
+        SyncAspectWidth(RedProcAurasElement, RedMageAuraAspect);
+        RedPrefulgenceElement.IsHidden = !isRedMage || !plugin.Configuration.JobGauges.RedMage.ShowPrefulgenceAura;
+        RedThornedElement.IsHidden = !isRedMage || !plugin.Configuration.JobGauges.RedMage.ShowViceOfThornsAura;
 
         var isDancerJob = player is null || player.JobId == DancerJobId;
         ThreefoldElement.IsHidden = !isDancerJob || !plugin.Configuration.JobGauges.Dancer.ShowThreefoldAura;
@@ -722,7 +749,8 @@ internal sealed partial class JobGaugeModule : IDisposable
                 // The statuses are the real ones, except while the page is open or the elements are unlocked: then a sample, so every piece can be placed.
                 var sample = snapshot.Warrior is null || previewJob == WarriorJobId;
                 var warriorState = !sample && !unlock && player is not null ? ReadWarriorState(player, snapshot.Combo) : WarriorStateSample();
-                Cover(sample, () => DrawWarrior(warrior, gauge, warriorState), WarriorCoverElements(warrior));
+                var (coverMin, coverMax) = WarriorCoverBounds(warrior);
+                CoverBox(sample, () => DrawWarrior(warrior, gauge, warriorState), coverMin, coverMax);
             }
         }
 
@@ -746,6 +774,7 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         // The auras of Verfire Ready and Verstone Ready of the Red Mage.
         DrawRedMageProcAuras(plugin.Configuration.JobGauges.RedMage, player, previewJob, unlock, isRedMage);
+        DrawRedMageBurstAuras(plugin.Configuration.JobGauges.RedMage, player, previewJob, unlock, isRedMage);
 
         // The auras of Threefold Fan Dance and Fourfold Fan Dance of the Dancer.
         DrawDancerAuras(plugin.Configuration.JobGauges.Dancer, player, previewJob, unlock, isDancerJob);
@@ -760,6 +789,9 @@ internal sealed partial class JobGaugeModule : IDisposable
         // The auras of the Confiteor combo (Confiteor, Blade of Faith, Truth and Valor) and of Blade of Honor.
         DrawConfiteorAura(plugin.Configuration.JobGauges.Paladin, player, snapshot, previewJob, unlock);
 
+        // The auras of the Dark Knight: Delirium (its stacks), Disesteem (Scorn), Salt and Darkness (Salted Earth, with the ability ready) and Dark Arts.
+        DrawDarkKnightAuras(plugin.Configuration.JobGauges.DarkKnight, snapshot, player, previewJob, unlock, isDarkKnight);
+
         var paladin = plugin.Configuration.JobGauges.Paladin;
         if (paladin.Enabled)
         {
@@ -768,12 +800,14 @@ internal sealed partial class JobGaugeModule : IDisposable
             {
                 // The combo: the real one, or a sample while the page is open or the elements are unlocked (two of three steps).
                 var paladinSample = snapshot.Paladin is null || unlock;
-                var (comboLength, comboDone) = paladinSample ? (3, 2) : ReadPaladinCombo(snapshot.Combo);
-                var covered = paladin.ShowCombo ? new[] { PaladinElement, PaladinComboElement } : new[] { PaladinElement };
+                var (readLength, readDone) = paladinSample ? (3, 2) : ReadPaladinCombo(snapshot.Combo);
+                var comboLevel = paladinSample ? 100 : (int)(player?.Level ?? 100);
+                var (comboSteps, comboLength, comboDone, comboAoe) = LimitComboToLevel(comboLevel, readLength, readDone, PaladinSecondStepLevel, PaladinThirdStepLevel, PaladinAoeSecondStepLevel);
+                var covered = paladin.ShowCombo && comboSteps > 0 ? new[] { PaladinElement, PaladinComboElement } : new[] { PaladinElement };
                 Cover(snapshot.Paladin is null, () =>
                 {
                     DrawBar(paladin, PaladinElement, gauge.OathGauge);
-                    DrawPaladinCombo(paladin, comboLength, comboDone);
+                    DrawPaladinCombo(paladin, comboSteps, comboLength, comboDone, comboAoe);
                 }, covered);
             }
         }
@@ -787,7 +821,19 @@ internal sealed partial class JobGaugeModule : IDisposable
         {
             var gauge = snapshot.DarkKnight ?? (previewJob == DarkKnightJobId || (unlock && isDarkKnight) ? DarkKnightSample : null);
             if (gauge is not null)
-                Cover(snapshot.DarkKnight is null, () => DrawDarkKnight(darkKnight, gauge), DarkBloodElement, DarksideElement);
+            {
+                // The combo: the real one, or a sample while the page is open or the elements are unlocked (two of three steps).
+                var darkSample = snapshot.DarkKnight is null || unlock;
+                var (readLength, readDone) = darkSample ? (3, 2) : ReadDarkKnightCombo(snapshot.Combo);
+                var comboLevel = darkSample ? 100 : (int)(player?.Level ?? 100);
+                var (comboSteps, comboLength, comboDone, comboAoe) = LimitComboToLevel(comboLevel, readLength, readDone, DarkKnightSecondStepLevel, DarkKnightThirdStepLevel, DarkKnightAoeSecondStepLevel);
+                var covered = darkKnight.ShowCombo && comboSteps > 0 ? new[] { DarkComboElement, DarkBloodElement, DarksideElement } : new[] { DarkBloodElement, DarksideElement };
+                Cover(snapshot.DarkKnight is null, () =>
+                {
+                    DrawDarkKnight(darkKnight, gauge);
+                    DrawDarkKnightCombo(darkKnight, comboSteps, comboLength, comboDone, comboAoe);
+                }, covered);
+            }
         }
 
         var gunbreaker = plugin.Configuration.JobGauges.Gunbreaker;
@@ -873,6 +919,12 @@ internal sealed partial class JobGaugeModule : IDisposable
             max = Vector2.Max(max, pos + size);
         }
 
+        CoverBox(sample, draw, min, max);
+    }
+
+    // The same, for a box that is not made of the boxes of elements (a pair of arcs where one is the mirror of the other).
+    private void CoverBox(bool sample, Action draw, Vector2 min, Vector2 max)
+    {
         if (max.X < min.X)
         {
             draw();
@@ -883,6 +935,41 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         if (sample && !plugin.Layout.UnlockMode)
             PreviewBadge.Draw(ImGui.GetBackgroundDrawList(), min);
+    }
+
+    // An aura never loses the proportion of its image: the height of its box is its size and the width follows it.
+    private static void SyncAspectWidth(LayoutElement element, float aspect)
+    {
+        var width = Math.Max(1, (int)MathF.Round(element.Layout.Height * aspect));
+        if (element.Layout.Width != width)
+            element.Layout.Width = width;
+    }
+
+    // The vertical axis that a pair of mirrored arcs is symmetric about: the middle of the screen (where the character is), the middle of the element
+    // the aura hangs from, or, if it hangs from another mirrored aura, the axis of that aura.
+    private float MirrorAxisX(LayoutElement element, int depth = 0)
+    {
+        var attach = element.Layout.AttachTo;
+        if (!string.IsNullOrEmpty(attach) && depth < 8)
+        {
+            foreach (var other in plugin.Layout.Elements)
+            {
+                if (other.Id != attach || ReferenceEquals(other, element))
+                    continue;
+
+                // Hung from another mirrored aura (the left arc of another one): both mirror about the SAME axis, the one of that aura, not about the middle of its box.
+                if (ReferenceEquals(other, SacredSightElement) || ReferenceEquals(other, AtonementElement) || ReferenceEquals(other, ConfiteorElement)
+                    || ReferenceEquals(other, WarriorRendElement) || ReferenceEquals(other, WarriorRuinationElement)
+                    || ReferenceEquals(other, DeliriumElement) || ReferenceEquals(other, DisesteemElement) || ReferenceEquals(other, RedProcAurasElement))
+                    return MirrorAxisX(other, depth + 1);
+
+                var (otherPos, otherSize) = LayoutManager.GetRect(other.Layout);
+                return otherPos.X + otherSize.X / 2f;
+            }
+        }
+
+        var viewport = ImGui.GetMainViewport();
+        return viewport.Pos.X + viewport.Size.X / 2f;
     }
 
     // As many bars as the content has (1 to 3), side by side: each one fills from the left; a full bar has the "full" colour. The level (LB1...) is written over it.
@@ -945,9 +1032,10 @@ internal sealed partial class JobGaugeModule : IDisposable
     // and a frame around it while Dark Arts is active.
     private void DrawDarkKnight(DarkKnightGaugeSettings settings, DarkKnightGaugeSnapshot gauge)
     {
-        DrawBar(settings, DarkBloodElement, gauge.Blood);
+        if (gauge.BloodLearned)
+            DrawBar(settings, DarkBloodElement, gauge.Blood);
 
-        if (!settings.ShowDarkside || !LayoutManager.IsShownNow(DarksideElement))
+        if (!gauge.DarksideLearned || !settings.ShowDarksideBar || !LayoutManager.IsShownNow(DarksideElement))
             return;
 
         var drawList = ImGui.GetBackgroundDrawList();
@@ -1021,8 +1109,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         }
     }
 
-    // When one mana is this far ahead of the other, the gauge is unbalanced (the crystal of the game's gauge changes color and the lesser mana is harder to
-    // build). The job guide gives no number; 30 is the value known from the game.
+    // When one mana is MORE than this far ahead of the other, the gauge is unbalanced (the crystal of the game's gauge changes color and the lesser mana is
+    // harder to build). The job guide gives no number; 30 is the value known from the game. The bar that is ahead is painted in the color of the other mana.
     private const int RedMageImbalanceGap = 30;
 
     // The mana the melee combo needs of each color, by level: Riposte 20, plus Zwerchhau 15 (from 35), plus Redoublement 15 (from 50).
@@ -1035,48 +1123,101 @@ internal sealed partial class JobGaugeModule : IDisposable
         var black = Math.Clamp((int)gauge.BlackMana, 0, 100);
         var threshold = RedMageComboMana(level);
 
-        // The combo can be used (both mana at the level's amount): the bars glow inside. Balanced: both in the ready color; unbalanced: only the
-        // bar that is ahead, white on the white one and blue on the black one.
-        Vector4? whiteGlow = null;
-        Vector4? blackGlow = null;
-        if (settings.FrameWhenReady && white >= threshold && black >= threshold)
+        // Each bar changes color by itself as soon as it has the mana for the melee combo, so it can be seen without the number.
+        var whiteReady = settings.ColorWhenReady && white >= threshold;
+        var blackReady = settings.ColorWhenReady && black >= threshold;
+        var whiteColor = whiteReady ? settings.WhiteReadyColor : settings.WhiteColor;
+        var blackColor = blackReady ? settings.BlackReadyColor : settings.BlackColor;
+
+        // The mana that is more than 30 ahead of the other one is painted in the color of the OTHER mana (the one to build), so both bars are the same color: the
+        // one to cast. Each bar keeps its own shade: the pale one without the mana for the melee combo, the one of the game with it.
+        if (settings.ColorWhenAhead)
         {
-            if (white - black >= RedMageImbalanceGap)
-                whiteGlow = settings.WhiteGlowColor;
-            else if (black - white >= RedMageImbalanceGap)
-                blackGlow = settings.BlackGlowColor;
-            else
+            if (white - black > RedMageImbalanceGap)
+                whiteColor = whiteReady ? settings.BlackReadyColor : settings.BlackColor;
+            else if (black - white > RedMageImbalanceGap)
+                blackColor = blackReady ? settings.WhiteReadyColor : settings.WhiteColor;
+        }
+
+        DrawMana(drawList, settings, RedWhiteElement, white, whiteColor, threshold, settings.Text);
+        DrawMana(drawList, settings, RedBlackElement, black, blackColor, threshold, settings.SeparateBlackText ? settings.BlackText : settings.Text);
+
+        // The pips show from level 60, when Manafication is learned (its three free steps use them), empty until the Mana Stacks trait of level 68 fills them.
+        var swordplay = settings.SwordplayStacks ? Math.Min((int)gauge.SwordplayStacks, 3) : 0;
+        if (settings.ShowStacks && level >= 60)
+        {
+            // Earning them (gold), the three of them (the color of the lower mana: it says whether Verflare or Verholy is the one to press), and the countdown
+            // after Verflare / Verholy (the color of the one cast: Scorch is next with 2 pips, Resolution with 1). A color is the mana's own: the color of the
+            // game's gauge, the one the bar takes when it has the mana for the combo.
+            var filled = Math.Min((int)gauge.ManaStacks, 3);
+            var stackColor = settings.StackColor;
+            if (swordplay > 0)
             {
-                whiteGlow = settings.ReadyFrameColor;
-                blackGlow = settings.ReadyFrameColor;
+                redMagePreviousThree = false;
+                redMagePreviousCountdown = 0;
+                redMageResolutionHoldUntil = 0d;
+
+                // Manafication: the free steps that are left, in a color of their own (one pip is lost with each one that is spent). With the last one the
+                // pips go back to the Mana Stacks of the game, which have been earned by the same steps.
+                filled = swordplay;
+                stackColor = settings.SwordplayColor;
             }
+            else if (settings.StackHints)
+            {
+                var now = ImGui.GetTime();
+                if (filled > 0)
+                    redMageResolutionHoldUntil = 0d;
+
+                if (gauge.CountdownPips > 0)
+                {
+                    redMagePreviousCountdown = gauge.CountdownPips;
+                    redMagePreviousThree = false;
+                    redMageResolutionHoldUntil = 0d;
+
+                    // The countdown keeps the color chosen with the three stacks, whatever is pressed afterwards (Verflare or Verholy, right or wrong: it does not
+                    // matter for Scorch and Resolution). Only if the plugin did not see the three stacks does it use the side of the one that was cast.
+                    filled = gauge.CountdownPips;
+                    stackColor = redMageChosenStack ?? (gauge.CountdownBlack ? settings.BlackReadyColor : settings.WhiteReadyColor);
+                }
+                else if (HoldFinisherPips(level, filled, now) is var held and > 0)
+                {
+                    // The step has just been spent (Verflare or Verholy: the three stacks are gone; Scorch: the two pips are gone) and the game has not made the next one
+                    // glow yet (it takes a moment to notice): the pips of that next step stay lit instead of going out and coming back. If it does not glow within the
+                    // grace time, the combo is over and they go out.
+                    filled = held;
+                    stackColor = redMageChosenStack ?? (gauge.CountdownBlack ? settings.BlackReadyColor : settings.WhiteReadyColor);
+                }
+                else if (filled >= 3)
+                {
+                    // Only while the game makes Verflare or Verholy glow: with only one of them, its color; with both, the one that raises the lower mana
+                    // (the lower one is Black: Verflare); with equal mana, the gold. Without a glow the three stacks stay gold. The color shown is kept.
+                    Vector4? chosen = null;
+                    if (gauge.VerflareReady && !gauge.VerholyReady)
+                        chosen = settings.BlackReadyColor;
+                    else if (gauge.VerholyReady && !gauge.VerflareReady)
+                        chosen = settings.WhiteReadyColor;
+                    else if (gauge.VerflareReady && gauge.VerholyReady && white != black)
+                        chosen = black < white ? settings.BlackReadyColor : settings.WhiteReadyColor;
+
+                    if (chosen is { } color)
+                        stackColor = color;
+
+                    redMageChosenStack = chosen;
+                }
+                else if (filled > 0)
+                {
+                    // A new combo starts earning them: the color of the last one is forgotten. (With none and no countdown it is kept: the countdown can start a
+                    // moment after the three stacks are spent.)
+                    redMageChosenStack = null;
+                }
+            }
+
+            DrawStacks(drawList, settings, filled, stackColor);
         }
-
-        DrawMana(drawList, settings, RedWhiteElement, white, settings.WhiteColor, threshold, whiteGlow, settings.Text);
-        DrawMana(drawList, settings, RedBlackElement, black, settings.BlackColor, threshold, blackGlow, settings.SeparateBlackText ? settings.BlackText : settings.Text);
-
-        // The Mana Stacks come with the trait of level 68.
-        if (settings.ShowStacks && level >= 68)
-            DrawStacks(drawList, settings, Math.Min((int)gauge.ManaStacks, 3));
-    }
-
-    // A soft glow inside a bar: lines along the border that fade toward the middle.
-    private static void DrawInnerGlow(ImDrawListPtr drawList, Vector2 pos, Vector2 end, float rounding, Vector4 color)
-    {
-        var depth = (int)Math.Clamp(MathF.Round((end.Y - pos.Y) * 0.45f), 2f, 7f);
-        drawList.PushClipRect(pos, end, true);
-        for (var i = 0; i < depth; i++)
-        {
-            var t = 1f - i / (float)depth;
-            var layer = new Vector4(color.X, color.Y, color.Z, Math.Clamp(color.W * t * t, 0f, 1f));
-            drawList.AddRect(pos + new Vector2(i, i), end - new Vector2(i, i), ImGui.GetColorU32(layer), MathF.Max(0f, rounding - i), ImDrawFlags.None, 1f);
-        }
-
-        drawList.PopClipRect();
     }
 
     // One mana bar: rounded, filled from the left, optional mark at 50, optional number.
-    private void DrawMana(ImDrawListPtr drawList, RedMageGaugeSettings settings, LayoutElement element, int value, Vector4 color, int threshold, Vector4? glow, FrameTextSettings text)
+    private void DrawMana(ImDrawListPtr drawList, RedMageGaugeSettings settings, LayoutElement element, int value, Vector4 color, int threshold, FrameTextSettings text)
     {
         if (!LayoutManager.IsShownNow(element))
             return;
@@ -1106,10 +1247,6 @@ internal sealed partial class JobGaugeModule : IDisposable
             drawList.AddLine(new Vector2(x, pos.Y), new Vector2(x, end.Y), ImGui.GetColorU32(settings.ThresholdColor), thickness);
         }
 
-        // The combo can be used: the glow is inside the bar, under the border and the number.
-        if (glow is { } glowColor)
-            DrawInnerGlow(drawList, pos, end, rounding, glowColor);
-
         BorderStyle.BarRect(drawList, pos, end, ImGui.GetColorU32(settings.BorderColor), rounding, ImDrawFlags.None, thickness, false);
 
         if (settings.ShowNumbers)
@@ -1119,7 +1256,43 @@ internal sealed partial class JobGaugeModule : IDisposable
     }
 
     // The Mana Stacks: three pips side by side.
-    private void DrawStacks(ImDrawListPtr drawList, RedMageGaugeSettings settings, int filled)
+    // The color the three stacks showed (null if gold): the countdown of Scorch and Resolution keeps it.
+    private Vector4? redMageChosenStack;
+
+    // How long the pips of the next step stay lit after a step is spent while the game has not made the next one glow yet. Scorch and Resolution are spells of the
+    // global cooldown (2.5 s) and come up as soon as the one before lands, so three seconds cover the next one and the delay of the game; if it has not glowed by
+    // then, the combo is over.
+    private const double RedMageResolutionGrace = 3d;
+
+    private byte redMagePreviousCountdown;
+    private bool redMagePreviousThree;
+    private byte redMageHeldPips;
+    private double redMageResolutionHoldUntil;
+
+    // The pips to hold (0 for none) while the countdown is off: 2 (Scorch) when the three stacks have just gone, at level 80 or more; 1 (Resolution) when the
+    // two pips of Scorch have just gone, at level 90 or more. Only with no new stacks. Called every frame the countdown is off, so it sees the step that has just ended.
+    private int HoldFinisherPips(int level, int filled, double now)
+    {
+        if (filled == 0)
+        {
+            if (redMagePreviousCountdown == 2 && level >= 90)
+            {
+                redMageHeldPips = 1;
+                redMageResolutionHoldUntil = now + RedMageResolutionGrace;
+            }
+            else if (redMagePreviousThree && level >= 80)
+            {
+                redMageHeldPips = 2;
+                redMageResolutionHoldUntil = now + RedMageResolutionGrace;
+            }
+        }
+
+        redMagePreviousCountdown = 0;
+        redMagePreviousThree = filled >= 3;
+        return filled == 0 && now < redMageResolutionHoldUntil ? redMageHeldPips : 0;
+    }
+
+    private void DrawStacks(ImDrawListPtr drawList, RedMageGaugeSettings settings, int filled, Vector4 stackColor)
     {
         if (!LayoutManager.IsShownNow(RedStackElement))
             return;
@@ -1138,7 +1311,7 @@ internal sealed partial class JobGaugeModule : IDisposable
         var total = SlotsTotal(count, size.X, gap);
         var left = pos.X + MathF.Round((size.X - total) / 2f);
         var background = ImGui.GetColorU32(settings.BackgroundColor);
-        var fill = ImGui.GetColorU32(settings.StackColor);
+        var fill = ImGui.GetColorU32(stackColor);
         var border = ImGui.GetColorU32(settings.BorderColor);
 
         for (var i = 0; i < count; i++)
@@ -1216,11 +1389,20 @@ internal sealed partial class JobGaugeModule : IDisposable
         var lilies = Math.Min((int)gauge.Lily, 3);
         var progress = lilies >= 3 ? 0f : Math.Clamp(gauge.LilyTimerMs / LilyIntervalMs, 0f, 1f);
 
+        var blood = gauge.BloodLiliesUnlocked ? Math.Min((int)gauge.BloodLily, 3) : 0;
+
+        // The lilies change colour to say what to do: red when the three blood lilies are there, yellow when the three lilies are (the next one would be wasted).
+        var lilyColor = settings.LilyColor;
+        if (settings.ColorLiliesWhenBloodFull && blood >= 3)
+            lilyColor = settings.LilyBloodFullColor;
+        else if (settings.ColorFullLilies && lilies >= 3)
+            lilyColor = settings.LilyFullColor;
+
         var (lilyPos, lilySize) = LayoutManager.GetRect(LilyElement.Layout);
         var lilyShown = gauge.LiliesUnlocked && LayoutManager.IsShownNow(LilyElement);
         var lilyGap = settings.LilyGapPx ?? settings.GapPx;
         if (lilyShown)
-            DrawPips(drawList, lilyGap, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, NahjaUI.Core.Ui.Theme.Gold, lilyPos, lilySize, lilies, progress, settings.LilyColor, false);
+            DrawPips(drawList, lilyGap, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, NahjaUI.Core.Ui.Theme.Gold, lilyPos, lilySize, lilies, progress, lilyColor, false);
 
         if (lilyShown && settings.ShowTimer && lilies < 3 && progress > 0f)
         {
@@ -1228,10 +1410,35 @@ internal sealed partial class JobGaugeModule : IDisposable
             DrawPipText(drawList, settings.Text, lilyGap, lilyPos, lilySize, lilies, secondsLeft.ToString());
         }
 
-        if (!gauge.BloodLiliesUnlocked || !settings.ShowBloodLilies || !LayoutManager.IsShownNow(BloodLilyElement))
+        if (!gauge.BloodLiliesUnlocked || !settings.ShowBloodLilies)
             return;
 
-        var blood = Math.Min((int)gauge.BloodLily, 3);
+        // The blood lilies as a number on the lilies.
+        if (lilyShown && settings.BloodLilyMode != WhiteMageBloodMode.Pips && !(settings.HideBloodZero && blood == 0))
+        {
+            // At the maximum the number takes the colour of the option (a copy: the look the user set is not touched).
+            var look = settings.BloodText;
+            if (blood >= 3 && settings.ColorBloodNumberAtMax)
+            {
+                look = new NahjaUI.Modules.HudBars.FrameTextSettings
+                {
+                    Enabled = look.Enabled,
+                    Anchor = look.Anchor,
+                    OffsetX = look.OffsetX,
+                    OffsetY = look.OffsetY,
+                    TextSize = look.TextSize,
+                    CustomColor = true,
+                    Color = settings.BloodNumberMaxColor
+                };
+            }
+
+            QueueText(drawList, blood.ToString(), look, lilyPos, lilySize);
+        }
+
+        // And/or as their own row of pips.
+        if (settings.BloodLilyMode == WhiteMageBloodMode.Number || !LayoutManager.IsShownNow(BloodLilyElement))
+            return;
+
         var (bloodPos, bloodSize) = LayoutManager.GetRect(BloodLilyElement.Layout);
         DrawPips(drawList, settings.BloodLilyGapPx ?? settings.GapPx, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, NahjaUI.Core.Ui.Theme.Gold, bloodPos, bloodSize, blood, 0f, settings.BloodLilyColor, false);
     }

@@ -36,6 +36,8 @@ internal sealed class UnlockOverlay
     private double keepPanelUntil;
     private Vector2 panelPos;
     private Vector2 panelSize;
+    private Vector2 panelPlacedWith;
+    private bool panelReplaced;
 
     // Where the panel was put for the element it belongs to. It is worked out once, when the panel starts to belong to an element, and then it stays
     // there: moving the element does not move the panel. It is moved by dragging it from any place that does nothing.
@@ -332,43 +334,87 @@ internal sealed class UnlockOverlay
         var viewMax = viewport.Pos + viewport.Size;
         var maxHeight = Math.Max(100f * scale, viewport.Size.Y - margin * 2f);
 
-        var panelW = panelShown && panelSize.X > 0f ? panelSize.X : 300f * scale;
-        var panelH = Math.Min(panelShown && panelSize.Y > 0f ? panelSize.Y : 430f * scale, maxHeight);
-        var gap = 30f * scale;
+        // The last size the panel had is used (it sizes itself); the first time a generous one, so it is never placed too tight.
+        var panelW = panelSize.X > 0f ? panelSize.X : 340f * scale;
+        var panelH = Math.Min(panelSize.Y > 0f ? panelSize.Y : 460f * scale, maxHeight);
+        var gap = 12f * scale;
 
         var centeredX = pos.X + size.X * 0.5f - panelW * 0.5f;
         var below = pos.Y + size.Y + gap;
-        var above = pos.Y - gap - panelH;
 
-        float panelX;
-        float panelY;
-        if (below + panelH <= viewMax.Y - margin)
-        {
-            panelX = centeredX;
-            panelY = below;
-        }
-        else if (above >= viewMin.Y + margin)
-        {
-            panelX = centeredX;
-            panelY = above;
-        }
-        else
-        {
-            var roomRight = viewMax.X - (pos.X + size.X);
-            var roomLeft = pos.X - viewMin.X;
-            panelX = roomRight >= roomLeft ? pos.X + size.X + margin : pos.X - panelW - margin;
-            panelY = pos.Y;
-        }
+        // The panel must be close to what the person is looking at and never in the way. The only hard rule: it never covers the box it belongs to and it never covers
+        // the mouse. Everything else is only a preference, and the nearest place wins: the whole screen is searched in small steps (only the first time for this element)
+        // and the place with the lowest cost is taken, so the panel is as near as it can be to the box and to the mouse and never ends up in another corner of the screen.
+        var panelX = 0f;
+        var panelY = 0f;
 
-        panelX = Math.Clamp(panelX, viewMin.X + margin, Math.Max(viewMin.X + margin, viewMax.X - panelW - margin));
-        panelY = Math.Clamp(panelY, viewMin.Y + margin, Math.Max(viewMin.Y + margin, viewMax.Y - panelH - margin));
+        // Placed the first time for this element, and once more when the panel turns out to have another size than the one that was assumed.
+        var sizeChanged = panelFixedFor == selected.Id && !panelReplaced && !draggingPanel && panelSize.X > 0f && (panelSize - panelPlacedWith).Length() > 6f * scale;
+        if (panelFixedFor != selected.Id || sizeChanged)
+        {
+            panelReplaced = panelFixedFor == selected.Id;
+            panelPlacedWith = new Vector2(panelW, panelH);
+
+            var mouse = ImGui.GetMousePos();
+            var room = 24f * scale;
+            var boxMin = pos - new Vector2(10f * scale);
+            var boxMax = pos + size + new Vector2(10f * scale);
+
+            // A little more than the size of the panel is kept free, so a small mistake in its size never makes it touch the box or the mouse.
+            var safeW = panelW + 16f * scale;
+            var safeH = panelH + 16f * scale;
+
+            var maxX = Math.Max(viewMin.X + margin, viewMax.X - panelW - margin);
+            var maxY = Math.Max(viewMin.Y + margin, viewMax.Y - panelH - margin);
+            var step = 24f * scale;
+            var bestCost = float.MaxValue;
+            panelX = Math.Clamp(centeredX, viewMin.X + margin, maxX);
+            panelY = Math.Clamp(below, viewMin.Y + margin, maxY);
+
+            for (var y0 = viewMin.Y + margin; y0 <= maxY + 0.5f; y0 += step)
+            {
+                for (var x0 = viewMin.X + margin; x0 <= maxX + 0.5f; x0 += step)
+                {
+                    var x1 = x0 + safeW;
+                    var y1 = y0 + safeH;
+
+                    var cost = 0f;
+
+                    // Hard: over its own box, or over the mouse (with some room around it).
+                    if (Math.Min(x1, boxMax.X) - Math.Max(x0, boxMin.X) > 0f && Math.Min(y1, boxMax.Y) - Math.Max(y0, boxMin.Y) > 0f)
+                        cost += 1e9f;
+
+                    if (mouse.X >= x0 - room && mouse.X <= x1 + room && mouse.Y >= y0 - room && mouse.Y <= y1 + room)
+                        cost += 1e9f;
+
+                    // Preference: near the box and near the mouse (the distance from the panel to each).
+                    var boxDistX = Math.Max(0f, Math.Max(x0 - (pos.X + size.X), pos.X - x1));
+                    var boxDistY = Math.Max(0f, Math.Max(y0 - (pos.Y + size.Y), pos.Y - y1));
+                    cost += MathF.Sqrt(boxDistX * boxDistX + boxDistY * boxDistY) * 60f / scale;
+
+                    var mouseDistX = Math.Max(0f, Math.Max(x0 - mouse.X, mouse.X - x1));
+                    var mouseDistY = Math.Max(0f, Math.Max(y0 - mouse.Y, mouse.Y - y1));
+                    cost += MathF.Sqrt(mouseDistX * mouseDistX + mouseDistY * mouseDistY) * 30f / scale;
+
+                    if (cost < bestCost)
+                    {
+                        bestCost = cost;
+                        panelX = x0;
+                        panelY = y0;
+                    }
+                }
+            }
+        }
 
         // The place is the one worked out above only the first time for this element; after that the panel stays where it is (or where it was dragged).
-        if (panelFixedFor == selected.Id)
+        if (panelFixedFor == selected.Id && !sizeChanged)
         {
             panelX = Math.Clamp(panelFixed.X, viewMin.X + margin, Math.Max(viewMin.X + margin, viewMax.X - panelW - margin));
             panelY = Math.Clamp(panelFixed.Y, viewMin.Y + margin, Math.Max(viewMin.Y + margin, viewMax.Y - panelH - margin));
         }
+
+        if (panelFixedFor != selected.Id)
+            panelReplaced = false;
 
         panelFixedFor = selected.Id;
         panelFixed = new Vector2(panelX, panelY);

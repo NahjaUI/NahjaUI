@@ -1161,13 +1161,27 @@ internal sealed class TrackerEngine
         if (tracker.Rules.Count == 0)
             return true;
 
+        // A status that only the player can have (OnlyMine: Magick Barrier) comes from his own ability, so it does not count while that ability is not learned yet:
+        // otherwise a row with only such a tracker (the defensives of a job that has not learned its one yet) would keep its place empty instead of giving it back.
+        var hasAbility = false;
         foreach (var rule in tracker.Rules)
         {
-            if (!rule.IsAbility || rule.ActionId == 0 || ActionAvailable(rule.ActionId, player))
+            if (!rule.IsAbility)
+            {
+                if (!rule.OnlyMine)
+                    return true;
+
+                continue;
+            }
+
+            if (rule.ActionId == 0 || ActionAvailable(rule.ActionId, player))
                 return true;
+
+            hasAbility = true;
         }
 
-        return false;
+        // Only own statuses and no ability to learn: the source is unknown, so it stays as it was. With an ability that is not learned: it cannot show.
+        return !hasAbility;
     }
 
     private static TrackerState Evaluate(TrackerDefinition tracker, GameSnapshot snapshot)

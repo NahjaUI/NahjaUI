@@ -12,14 +12,12 @@ using NahjaUI.Modules.Trackers;
 namespace NahjaUI.Modules.JobGauges;
 
 /// <summary>
-/// What the Warrior shows besides the Beast Gauge: the Inner Release pips, the Surging Tempest bar, the flash of the Beast Gauge while
-/// Nascent Chaos is on, the auras of Primal Rend and Primal Ruination (they empty like a timer), and the pips of the combo. Everything comes from the statuses of the player
+/// What the Warrior shows besides the Beast Gauge: the Inner Release pips, the flash of the Beast Gauge while
+/// Nascent Chaos is on, the auras of Primal Rend and Primal Ruination (each one with its own place; they empty like a timer), and the pips of the combo. Everything comes from the statuses of the player
 /// and the combo of the game.
 /// </summary>
 internal sealed partial class JobGaugeModule
 {
-    // The statuses of the Warrior that the gauge reads, and the time of the Surging Tempest bar when it is full (the game caps it at 60 seconds).
-    private const float TempestMaxSeconds = 60f;
     private const int InnerReleaseMaxStacks = 3;
 
     // The longest combo (Heavy Swing, Maim, Storm's Path or Storm's Eye): the pips that the empty outline shows.
@@ -34,12 +32,11 @@ internal sealed partial class JobGaugeModule
     private const float AuraAspect = 360f / 768f;
 
     // ComboLength is 0 while there is no combo of the Warrior going on; ComboDone is how many of its steps have been used.
-    // AuraSeconds is the time left of the proc whose aura is shown (Primal Ruination Ready if both are on).
-    private readonly record struct WarriorState(int InnerReleaseStacks, bool NascentChaos, float TempestSeconds, bool RendReady, bool RuinationReady, float AuraSeconds, int ComboLength, int ComboDone, bool WrathReady, float WrathSeconds);
+    // RendSeconds and RuinationSeconds are the time left of each proc.
+    private readonly record struct WarriorState(int InnerReleaseStacks, bool NascentChaos, bool RendReady, bool RuinationReady, float RendSeconds, float RuinationSeconds, int ComboLength, int ComboDone, bool WrathReady, float WrathSeconds, int ComboSteps, bool ComboAoe, float NascentSeconds);
 
     private static uint innerReleaseId;
     private static uint nascentChaosId;
-    private static uint surgingTempestId;
     // What TimedFraction (the White Mage's file) needs for each proc: the game can list a new status before its time is filled in, and the aura
     // counts as full until it is. They are the same three values for every aura that empties with a timer.
     private static long rendFirstSeen;
@@ -80,27 +77,33 @@ internal sealed partial class JobGaugeModule
         "sacrificium_left", "sacrificium_right", "sacrificium_left_gray", "sacrificium_right_gray",
         "perfectio_left", "perfectio_right", "perfectio_left_gray", "perfectio_right_gray",
         "goring_blade", "goring_blade_gray", "divine_might", "divine_might_gray",
-        "atonement_left", "atonement_right", "atonement_left_gray", "atonement_right_gray",
-        "supplication_left", "supplication_right", "supplication_left_gray", "supplication_right_gray",
-        "sepulchre_left", "sepulchre_right", "sepulchre_left_gray", "sepulchre_right_gray",
-        "confiteor_left", "confiteor_right", "confiteor_left_gray", "confiteor_right_gray",
-        "blade_of_faith_left", "blade_of_faith_right", "blade_of_faith_left_gray", "blade_of_faith_right_gray",
-        "blade_of_truth_left", "blade_of_truth_right", "blade_of_truth_left_gray", "blade_of_truth_right_gray",
-        "blade_of_valor_left", "blade_of_valor_right", "blade_of_valor_left_gray", "blade_of_valor_right_gray",
-        "blade_of_honor_left", "blade_of_honor_right", "blade_of_honor_left_gray", "blade_of_honor_right_gray"
+        "atonement_1_marks_left", "atonement_1_marks_right", "atonement_2_marks_left", "atonement_2_marks_right", "atonement_3_marks_left", "atonement_3_marks_right",
+        "atonement_1_marks_left_gray", "atonement_1_marks_right_gray", "atonement_2_marks_left_gray", "atonement_2_marks_right_gray", "atonement_3_marks_left_gray", "atonement_3_marks_right_gray",
+        "confiteor_1_marks_left", "confiteor_1_marks_right", "confiteor_2_marks_left", "confiteor_2_marks_right", "confiteor_3_marks_left", "confiteor_3_marks_right", "confiteor_4_marks_left", "confiteor_4_marks_right",
+        "confiteor_1_marks_left_gray", "confiteor_1_marks_right_gray", "confiteor_2_marks_left_gray", "confiteor_2_marks_right_gray", "confiteor_3_marks_left_gray", "confiteor_3_marks_right_gray", "confiteor_4_marks_left_gray", "confiteor_4_marks_right_gray",
+        "blade_of_honor_left", "blade_of_honor_right", "blade_of_honor_left_gray", "blade_of_honor_right_gray",
+        "delirium_1_stacks_left", "delirium_1_stacks_right", "delirium_2_stacks_left", "delirium_2_stacks_right", "delirium_3_stacks_left", "delirium_3_stacks_right",
+        "delirium_1_stacks_left_gray", "delirium_1_stacks_right_gray", "delirium_2_stacks_left_gray", "delirium_2_stacks_right_gray", "delirium_3_stacks_left_gray", "delirium_3_stacks_right_gray",
+        "disesteem_left", "disesteem_right", "disesteem_left_gray", "disesteem_right_gray",
+        "salt_and_darkness", "salt_and_darkness_gray",
+        "dark_arts", "dark_arts_gray",
+        "prefulgence", "prefulgence_gray", "thorned_flourish", "thorned_flourish_gray"
     };
 
-    // The width of the Primal Wrath arch over its height (the image is 960 x 360).
-    private const float WrathAspect = 960f / 360f;
+    // The width of the Primal Wrath arch over its height (the image is 960 x 576, the same proportion as its box of 150 x 90).
+    private const float WrathAspect = 960f / 576f;
+
+    // The width of each wing of Primal Rend and Primal Ruination over its height (the images are 360 x 720).
+    private const float PrimalAspect = 360f / 720f;
 
     private readonly ConcurrentDictionary<string, IDalamudTextureWrap> auraTextures = new();
     private bool disposed;
 
     public LayoutElement WarriorReleaseElement { get; private set; } = null!;
 
-    public LayoutElement WarriorTempestElement { get; private set; } = null!;
+    public LayoutElement WarriorRendElement { get; private set; } = null!;
 
-    public LayoutElement WarriorAurasElement { get; private set; } = null!;
+    public LayoutElement WarriorRuinationElement { get; private set; } = null!;
 
     public LayoutElement WarriorComboElement { get; private set; } = null!;
 
@@ -114,16 +117,6 @@ internal sealed partial class JobGaugeModule
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
             OffsetY = 216,
-            Width = 156,
-            Height = 6
-        });
-
-        WarriorTempestElement = plugin.Layout.Register("gauge.war.tempest", "Warrior Surging Tempest bar", new ElementLayout
-        {
-            ScreenAnchor = AnchorPoint.Center,
-            SelfAnchor = AnchorPoint.Center,
-            OffsetX = 0,
-            OffsetY = 244,
             Width = 156,
             Height = 6
         });
@@ -149,14 +142,25 @@ internal sealed partial class JobGaugeModule
             Height = 90
         });
 
-        // The box of the auras holds both wings: one on its left edge, the other on its right edge.
-        WarriorAurasElement = plugin.Layout.Register("gauge.war.auras", "Warrior proc auras", new ElementLayout
+        // The box of each aura is the wing of the LEFT side (the right one is its mirror about the middle of the screen). Rend and Ruination never come together,
+        // but each one has its own element.
+        WarriorRendElement = plugin.Layout.Register("gauge.war.rend.left", "Warrior Primal Rend aura (left wing; the right one is its mirror)", new ElementLayout
         {
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
-            OffsetX = 0,
+            OffsetX = -150,
             OffsetY = 120,
-            Width = 390,
+            Width = 90,
+            Height = 180
+        });
+
+        WarriorRuinationElement = plugin.Layout.Register("gauge.war.ruination.left", "Warrior Primal Ruination aura (left wing; the right one is its mirror)", new ElementLayout
+        {
+            ScreenAnchor = AnchorPoint.Center,
+            SelfAnchor = AnchorPoint.Center,
+            OffsetX = -150,
+            OffsetY = 120,
+            Width = 90,
             Height = 180
         });
     }
@@ -206,7 +210,6 @@ internal sealed partial class JobGaugeModule
 
         innerReleaseId = TrackerPresets.FindStatus("Inner Release");
         nascentChaosId = TrackerPresets.FindStatus("Nascent Chaos");
-        surgingTempestId = TrackerPresets.FindStatus("Surging Tempest");
         primalRendReadyId = TrackerPresets.FindStatus("Primal Rend Ready");
         primalRuinationReadyId = TrackerPresets.FindStatus("Primal Ruination Ready");
         wrathfulId = TrackerPresets.FindStatus("Wrathful");
@@ -222,7 +225,7 @@ internal sealed partial class JobGaugeModule
 
         var stacks = 0;
         var nascentChaos = false;
-        var tempest = 0f;
+        var nascentSeconds = 0f;
         var rend = false;
         var ruination = false;
         var wrath = false;
@@ -235,9 +238,10 @@ internal sealed partial class JobGaugeModule
             if (status.Id == innerReleaseId)
                 stacks = Math.Clamp((int)status.Param, 0, InnerReleaseMaxStacks);
             else if (status.Id == nascentChaosId)
+            {
                 nascentChaos = true;
-            else if (status.Id == surgingTempestId)
-                tempest = MathF.Max(status.RemainingTime, 0f);
+                nascentSeconds = MathF.Max(status.RemainingTime, 0f);
+            }
             else if (status.Id == wrathfulId)
             {
                 wrath = true;
@@ -277,8 +281,9 @@ internal sealed partial class JobGaugeModule
             ruinationLastRemaining = 0f;
         }
 
-        var (length, done) = ReadWarriorCombo(combo);
-        return new WarriorState(stacks, nascentChaos, tempest, rend, ruination, ruination ? ruinationSeconds : rendSeconds, length, done, wrath, wrathSeconds);
+        var (readLength, readDone) = ReadWarriorCombo(combo);
+        var (steps, length, done, aoe) = LimitComboToLevel((int)player.Level, readLength, readDone, 4, 26, 40);
+        return new WarriorState(stacks, nascentChaos, rend, ruination, rendSeconds, ruinationSeconds, length, done, wrath, wrathSeconds, steps, aoe, nascentSeconds);
     }
 
     // The branch of the combo comes from the last action used: Heavy Swing and Maim are the first two steps of three, Overpower the first of two.
@@ -299,7 +304,7 @@ internal sealed partial class JobGaugeModule
         return (0, 0);
     }
 
-    // The preview: two pips, Nascent Chaos, a good part of the Tempest bar, and the two auras one after the other (in the game they never come together).
+    // The preview: two pips, Nascent Chaos, and the two auras one after the other (in the game they never come together).
     // The Primal Wrath arch shows with the Rend wings (in the game Wrathful comes while Primal Rend Ready is still on).
     // The combo follows them: the single-target combo with the Rend aura, the area one with the Ruination aura. The aura empties during its two seconds.
     private static WarriorState WarriorStateSample()
@@ -307,7 +312,7 @@ internal sealed partial class JobGaugeModule
         var time = ImGui.GetTime();
         var rend = (int)(time / 2.0) % 2 == 0;
         var left = (rend ? RendMaxSeconds : RuinationMaxSeconds) * (1f - (float)(time % 2.0 / 2.0));
-        return new WarriorState(2, true, 38f, rend, !rend, left, rend ? 3 : 2, rend ? 2 : 1, rend, left * WrathMaxSeconds / (rend ? RendMaxSeconds : RuinationMaxSeconds));
+        return new WarriorState(2, true, rend, !rend, rend ? left : 0f, rend ? 0f : left, rend ? 3 : 2, rend ? 2 : 1, rend, left * WrathMaxSeconds / (rend ? RendMaxSeconds : RuinationMaxSeconds), 3, !rend, 24f);
     }
 
     // The elements of the Warrior that are on, for the box the game windows cut (see Cover).
@@ -315,22 +320,45 @@ internal sealed partial class JobGaugeModule
     {
         var elements = new List<LayoutElement> { WarriorElement };
 
-        if (settings.ShowInnerRelease)
+        if (settings.ShowInnerRelease && settings.InnerReleaseMode != WarriorReleaseMode.Number)
             elements.Add(WarriorReleaseElement);
 
         if (settings.ShowCombo)
             elements.Add(WarriorComboElement);
 
-        if (settings.ShowSurgingTempest)
-            elements.Add(WarriorTempestElement);
+        if (settings.ShowRendAura)
+            elements.Add(WarriorRendElement);
 
-        if (settings.ShowProcAuras)
-            elements.Add(WarriorAurasElement);
+        if (settings.ShowRuinationAura)
+            elements.Add(WarriorRuinationElement);
 
         if (settings.ShowWrathAura)
             elements.Add(WarriorWrathElement);
 
         return elements.ToArray();
+    }
+
+    // The box the game windows cut: the one of the elements that are on plus the mirrored wing of each aura.
+    private (Vector2 Min, Vector2 Max) WarriorCoverBounds(WarriorGaugeSettings settings)
+    {
+        var min = new Vector2(float.MaxValue);
+        var max = new Vector2(float.MinValue);
+
+        foreach (var element in WarriorCoverElements(settings))
+        {
+            var (pos, size) = LayoutManager.GetRect(element.Layout);
+            min = Vector2.Min(min, pos);
+            max = Vector2.Max(max, pos + size);
+
+            if (ReferenceEquals(element, WarriorRendElement) || ReferenceEquals(element, WarriorRuinationElement))
+            {
+                var rightMin = MathF.Round(2f * MirrorAxisX(element) - (pos.X + size.X));
+                min = Vector2.Min(min, new Vector2(rightMin, pos.Y));
+                max = Vector2.Max(max, new Vector2(rightMin + size.X, pos.Y + size.Y));
+            }
+        }
+
+        return (min, max);
     }
 
     private void DrawWarrior(WarriorGaugeSettings settings, WarriorGaugeSnapshot gauge, WarriorState state)
@@ -339,89 +367,97 @@ internal sealed partial class JobGaugeModule
 
         var drawList = ImGui.GetBackgroundDrawList();
 
-        if (settings.ShowInnerRelease)
+        // The seconds left of Nascent Chaos, written on the Beast Gauge.
+        if (settings.ShowNascentChaosSeconds && state.NascentChaos && state.NascentSeconds > 0f && LayoutManager.IsShownNow(WarriorElement))
         {
-            var slots = new Vector4?[InnerReleaseMaxStacks];
-            for (var i = 0; i < slots.Length; i++)
-                slots[i] = i < state.InnerReleaseStacks ? settings.InnerReleaseColor : null;
-
-            DrawSlots(drawList, WarriorReleaseElement, settings.InnerReleaseGapPx, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, slots);
+            var (beastPos, beastSize) = LayoutManager.GetRect(WarriorElement.Layout);
+            QueueText(drawList, ((int)MathF.Ceiling(state.NascentSeconds)).ToString(), settings.NascentChaosText, beastPos, beastSize);
         }
 
-        if (settings.ShowSurgingTempest)
+        // Inner Release: the pips, the number of stacks on the row (to the left by default) or both. With the number only there is no row: it is written on the Beast Gauge.
+        if (settings.ShowInnerRelease)
         {
-            var text = settings.ShowSurgingTempestSeconds && state.TempestSeconds > 0f ? ((int)MathF.Ceiling(state.TempestSeconds)).ToString() : null;
-            DrawFillBar(drawList, WarriorTempestElement, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, settings.SurgingTempestColor,
-                state.TempestSeconds / TempestMaxSeconds, text, settings.SurgingTempestText);
+            if (settings.InnerReleaseMode != WarriorReleaseMode.Number)
+            {
+                var slots = new Vector4?[InnerReleaseMaxStacks];
+                for (var i = 0; i < slots.Length; i++)
+                    slots[i] = i < state.InnerReleaseStacks ? settings.InnerReleaseColor : null;
+
+                DrawSlots(drawList, WarriorReleaseElement, settings.InnerReleaseGapPx, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, slots);
+            }
+
+            var numberOn = settings.InnerReleaseMode == WarriorReleaseMode.Number ? WarriorElement : WarriorReleaseElement;
+            if (settings.InnerReleaseMode != WarriorReleaseMode.Pips && LayoutManager.IsShownNow(numberOn)
+                && !(settings.HideInnerReleaseZero && state.InnerReleaseStacks == 0))
+            {
+                var (releasePos, releaseSize) = LayoutManager.GetRect(numberOn.Layout);
+                QueueText(drawList, state.InnerReleaseStacks.ToString(), settings.InnerReleaseText, releasePos, releaseSize);
+            }
         }
 
         DrawCombo(drawList, settings, state);
-        DrawProcAuras(drawList, settings, state);
+        DrawPrimalAura(drawList, WarriorRendElement, settings.ShowRendAura && state.RendReady, "primal_rend", settings.RendAuraOpacity, state.RendSeconds / RendMaxSeconds);
+        DrawPrimalAura(drawList, WarriorRuinationElement, settings.ShowRuinationAura && state.RuinationReady, "primal_ruination", settings.RuinationAuraOpacity, state.RuinationSeconds / RuinationMaxSeconds);
         DrawWrathAura(drawList, settings, state);
     }
 
-    // The pips of the combo: the steps used are full and the rest stay as background (no pulse). While Surging Tempest is low, the last pip is filled with the refresh color (the finisher renews it).
+    // The pips of the combo: the steps used are full and the rest stay as background (no pulse).
     private void DrawCombo(ImDrawListPtr drawList, WarriorGaugeSettings settings, WarriorState state)
     {
-        if (!settings.ShowCombo || !LayoutManager.IsShownNow(WarriorComboElement))
+        // Heavy Swing, Maim (level 4) and Storm's Path (26); Overpower and Mythril Tempest (40): what is not learned yet has no pip (without Maim, no gauge).
+        if (state.ComboSteps == 0 || !settings.ShowCombo || !LayoutManager.IsShownNow(WarriorComboElement))
             return;
 
         var length = state.ComboLength;
         if (length == 0 && !settings.ShowComboOutline)
             return;
 
-        var slots = new Vector4?[length == 0 ? ComboMaxSteps : length];
+        var slots = new Vector4?[length == 0 ? state.ComboSteps : length];
         for (var i = 0; i < state.ComboDone; i++)
-            slots[i] = settings.ComboColor;
+            slots[i] = state.ComboAoe ? settings.AoeColor : settings.ComboColor;
 
-        if (length > 0 && state.ComboDone == length - 1)
-        {
-            var low = settings.ComboRefreshSeconds > 0 && state.TempestSeconds < settings.ComboRefreshSeconds;
-            if (low)
-                slots[length - 1] = settings.ComboRefreshColor;
-        }
+        // The combo can start from the right side (the player's first key is on the right).
+        if (plugin.Configuration.JobGauges.ComboFromRight)
+            Array.Reverse(slots);
 
         // Each pip is as wide as the bar allows: with two of them (the area combo) they are wider than with three.
         DrawSlots(drawList, WarriorComboElement, settings.ComboGapPx, GlobalColors.Current.Rounding, settings.BackgroundColor, settings.BorderColor, slots);
     }
 
-    // The wings of the proc that is on: Primal Ruination (the follow-up of Primal Rend) or Primal Rend, one on each side of the box.
-    // They work as a timer: the desaturated wing is always there and the wing in color shrinks from the top down while the proc runs out.
-    private void DrawProcAuras(ImDrawListPtr drawList, WarriorGaugeSettings settings, WarriorState state)
+    // The wings of a proc (Primal Rend, or Primal Ruination, its follow-up): the box of the element is the wing of the left side and the wing of the right side is its
+    // mirror about the middle of the screen (or of what the element hangs from). They work as a timer: the desaturated wings are always there and the wings in color
+    // shrink from the top down while the proc runs out.
+    private void DrawPrimalAura(ImDrawListPtr drawList, LayoutElement element, bool on, string proc, float opacity, float fraction)
     {
-        if (!settings.ShowProcAuras || !LayoutManager.IsShownNow(WarriorAurasElement))
+        if (!on || !LayoutManager.IsShownNow(element))
             return;
 
-        var proc = state.RuinationReady ? "primal_ruination" : state.RendReady ? "primal_rend" : null;
-        if (proc is null
-            || !auraTextures.TryGetValue($"{proc}_left", out var left) || !auraTextures.TryGetValue($"{proc}_right", out var right)
+        if (!auraTextures.TryGetValue($"{proc}_left", out var left) || !auraTextures.TryGetValue($"{proc}_right", out var right)
             || !auraTextures.TryGetValue($"{proc}_left_gray", out var leftGray) || !auraTextures.TryGetValue($"{proc}_right_gray", out var rightGray))
             return;
 
-        var (pos, size) = LayoutManager.GetRect(WarriorAurasElement.Layout);
+        var (pos, size) = LayoutManager.GetRect(element.Layout);
         if (size.X < 2f || size.Y < 2f)
             return;
 
-        var width = MathF.Min(MathF.Round(size.Y * AuraAspect), MathF.Round(size.X / 2f));
-        var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.ProcAuraOpacity, 0f, 1f)));
+        var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(opacity, 0f, 1f)));
         var end = pos + size;
 
-        var leftMin = pos;
-        var leftMax = new Vector2(pos.X + width, end.Y);
-        var rightMin = new Vector2(end.X - width, pos.Y);
+        var rightMin = new Vector2(MathF.Round(2f * MirrorAxisX(element) - end.X), pos.Y);
+        var rightMax = rightMin + size;
 
-        drawList.AddImage(leftGray.Handle, leftMin, leftMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
-        drawList.AddImage(rightGray.Handle, rightMin, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(leftGray.Handle, pos, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(rightGray.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
 
         // The part in color is what is left of the time: its top edge goes down as the seconds run out.
-        var top = end.Y - size.Y * Math.Clamp(state.AuraSeconds / (state.RuinationReady ? RuinationMaxSeconds : RendMaxSeconds), 0f, 1f);
+        var top = end.Y - size.Y * Math.Clamp(fraction, 0f, 1f);
 
-        drawList.PushClipRect(new Vector2(leftMin.X, top), leftMax, true);
-        drawList.AddImage(left.Handle, leftMin, leftMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.PushClipRect(new Vector2(pos.X, top), end, true);
+        drawList.AddImage(left.Handle, pos, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
         drawList.PopClipRect();
 
-        drawList.PushClipRect(new Vector2(rightMin.X, top), end, true);
-        drawList.AddImage(right.Handle, rightMin, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.PushClipRect(new Vector2(rightMin.X, top), rightMax, true);
+        drawList.AddImage(right.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
         drawList.PopClipRect();
     }
 

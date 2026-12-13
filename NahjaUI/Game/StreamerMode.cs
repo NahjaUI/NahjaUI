@@ -31,6 +31,12 @@ internal static class StreamerMode
 
     private static readonly string[] Names = BuildNames();
 
+    // The names of chocobos of the saga (and a few kinds of chocobo), for your chocobo companion: the name you gave it is as personal as your own.
+    private static readonly string[] Chocobos =
+    {
+        "Boco", "Boko", "Choco", "Teioh", "Fat Chocobo", "Chocobo Chick", "Gold Chocobo", "Black Chocobo", "Wild Chocobo", "Chocobo Knight"
+    };
+
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Used = new(StringComparer.Ordinal);
 
@@ -158,6 +164,23 @@ internal static class StreamerMode
             }
 
             return jobNames.Contains(name.Trim());
+        }
+    }
+
+    /// <summary>
+    /// The name of your chocobo companion: the real one, or the name of a chocobo of the saga when streamer mode is on. The same real name always gets
+    /// the same chocobo name (there is only one companion on the screen, so no two share it).
+    /// </summary>
+    public static string CompanionName(string name)
+    {
+        if (!Enabled || string.IsNullOrWhiteSpace(name))
+            return name;
+
+        lock (Gate)
+        {
+            var alias = Chocobos[(int)(Hash("chocobo:" + name) % (uint)Chocobos.Length)];
+            Used.Add(alias);
+            return alias;
         }
     }
 

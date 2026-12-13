@@ -10,6 +10,9 @@ namespace NahjaUI.Modules.JobGauges;
 [Serializable]
 public class JobGaugesSettings
 {
+    /// <summary>The pips of every combo (Paladin, Warrior, Reaper) fill from the right side, so the first step is the one on the right (for a hotbar whose first key is the rightmost one).</summary>
+    public bool ComboFromRight { get; set; }
+
     public WhiteMageGaugeSettings WhiteMage { get; set; } = new();
 
     public WarriorGaugeSettings Warrior { get; set; } = new();
@@ -64,6 +67,30 @@ public class WhiteMageGaugeSettings
     public bool Enabled { get; set; } = true;
 
     public bool ShowBloodLilies { get; set; } = true;
+
+    /// <summary>How the blood lilies are shown: a number on the lilies (the default), their own row of pips, or both.</summary>
+    public WhiteMageBloodMode BloodLilyMode { get; set; } = WhiteMageBloodMode.Number;
+
+    /// <summary>The number of blood lilies is not written while there are none.</summary>
+    public bool HideBloodZero { get; set; } = true;
+
+    /// <summary>The number of blood lilies written on the lilies: place, offsets, size, font and color.</summary>
+    public FrameTextSettings BloodText { get; set; } = new() { Anchor = AnchorPoint.Left, OffsetX = 6, TextSize = 9 };
+
+    /// <summary>The number of blood lilies changes colour when they are at their maximum (on by default), as the Rattling Coil of the Viper (yellow by default).</summary>
+    public bool ColorBloodNumberAtMax { get; set; } = true;
+
+    public Vector4 BloodNumberMaxColor { get; set; } = ExtraPartSettings.DefaultMaxColor;
+
+    /// <summary>The lilies change colour when there are three (the next one would be wasted).</summary>
+    public bool ColorFullLilies { get; set; } = true;
+
+    public Vector4 LilyFullColor { get; set; } = new(0.72f, 0.48f, 1f, 1f);
+
+    /// <summary>The lilies change colour when the three blood lilies are there (Afflatus Misery can be used). It goes before the colour of the three lilies.</summary>
+    public bool ColorLiliesWhenBloodFull { get; set; } = true;
+
+    public Vector4 LilyBloodFullColor { get; set; } = new(0.95f, 0.30f, 0.30f, 1f);
 
     /// <summary>The seconds until the next lily, written on the lily that is filling up.</summary>
     public bool ShowTimer { get; set; }
@@ -157,7 +184,7 @@ public class BarGaugeSettings
 
 /// <summary>
 /// The Warrior gauge: the Beast Gauge (Fell Cleave and Decimation cost 50), the glow of the gauge while Nascent Chaos is on, the Inner Release
-/// pips, the Surging Tempest bar and the auras of Primal Rend and Primal Ruination.
+/// pips and the auras of Primal Rend, Primal Ruination and Primal Wrath.
 /// </summary>
 [Serializable]
 public class WarriorGaugeSettings : BarGaugeSettings
@@ -174,33 +201,41 @@ public class WarriorGaugeSettings : BarGaugeSettings
 
     public Vector4 NascentChaosFlashColor { get; set; } = new(1f, 1f, 1f, 1f);
 
-    /// <summary>Three pips, one for each stack of Inner Release.</summary>
+    /// <summary>The seconds left of Nascent Chaos, written on the Beast Gauge while it is on (place, offsets, size, font and color of its own).</summary>
+    public bool ShowNascentChaosSeconds { get; set; } = true;
+
+    public FrameTextSettings NascentChaosText { get; set; } = new() { Anchor = AnchorPoint.Right, OffsetX = -6, TextSize = 9 };
+
+    /// <summary>Inner Release: three pips (one for each stack), the number of stacks written on its row, or both.</summary>
     public bool ShowInnerRelease { get; set; } = true;
+
+    public WarriorReleaseMode InnerReleaseMode { get; set; } = WarriorReleaseMode.Pips;
+
+    /// <summary>The number of stacks is not written while there are none.</summary>
+    public bool HideInnerReleaseZero { get; set; } = true;
+
+    public FrameTextSettings InnerReleaseText { get; set; } = new() { Anchor = AnchorPoint.Left, OffsetX = 6, TextSize = 9 };
 
     public int InnerReleaseGapPx { get; set; } = 2;
 
-    public Vector4 InnerReleaseColor { get; set; } = new(1f, 0.45f, 0.15f, 1f);
+    public Vector4 InnerReleaseColor { get; set; } = new(0.92f, 0.25f, 0.18f, 1f);
 
-    /// <summary>A bar for the time left of Surging Tempest (60 seconds when full).</summary>
-    public bool ShowSurgingTempest { get; set; } = true;
+    /// <summary>The wings on both sides of the character while Primal Rend can be used.</summary>
+    public bool ShowRendAura { get; set; } = true;
 
-    public bool ShowSurgingTempestSeconds { get; set; } = true;
+    public float RendAuraOpacity { get; set; } = 1f;
 
-    public FrameTextSettings SurgingTempestText { get; set; } = new() { Anchor = AnchorPoint.Center, TextSize = 9 };
+    /// <summary>The wings on both sides of the character while Primal Ruination can be used (it never comes together with Primal Rend, but each one has its own place).</summary>
+    public bool ShowRuinationAura { get; set; } = true;
 
-    public Vector4 SurgingTempestColor { get; set; } = new(0.75f, 0.14f, 0.34f, 1f);
-
-    /// <summary>The wings on both sides of the character while Primal Rend or Primal Ruination can be used.</summary>
-    public bool ShowProcAuras { get; set; } = true;
-
-    public float ProcAuraOpacity { get; set; } = 1f;
+    public float RuinationAuraOpacity { get; set; } = 1f;
 
     /// <summary>The arch above the character while Wrathful is on (Primal Wrath can be used).</summary>
     public bool ShowWrathAura { get; set; } = true;
 
     public float WrathAuraOpacity { get; set; } = 1f;
 
-    /// <summary>The steps of the combo you are in: three pips after Heavy Swing, two after Overpower. The steps used are lit; the last pip turns to the refresh color when Surging Tempest is low.</summary>
+    /// <summary>The steps of the combo you are in: three pips after Heavy Swing, two after Overpower. The steps used are lit.</summary>
     public bool ShowCombo { get; set; } = true;
 
     /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
@@ -208,12 +243,11 @@ public class WarriorGaugeSettings : BarGaugeSettings
 
     public int ComboGapPx { get; set; } = 2;
 
-    public Vector4 ComboColor { get; set; } = new(0.93f, 0.74f, 0.30f, 1f);
+    /// <summary>The color of every pip of the single-target combo (Heavy Swing, Maim, Storm's Path or Storm's Eye).</summary>
+    public Vector4 ComboColor { get; set; } = new(0.30f, 0.60f, 0.88f, 1f);
 
-    /// <summary>The last pip takes the refresh color while Surging Tempest has less than this many seconds (0 = off).</summary>
-    public int ComboRefreshSeconds { get; set; }
-
-    public Vector4 ComboRefreshColor { get; set; } = new(0.92f, 0.22f, 0.16f, 1f);
+    /// <summary>The color of the pips of the area combo (Overpower, Mythril Tempest).</summary>
+    public Vector4 AoeColor { get; set; } = new(0.90f, 0.38f, 0.28f, 1f);
 }
 
 /// <summary>The aura of the White Mage: two flame arcs at both sides of the character while Sacred Sight is on (Glare IV x3 after Presence of Mind). Its sigils are the stacks left. No timer.</summary>
@@ -302,7 +336,7 @@ public class BlackMageAuraSettings
 
     public Vector4 MpWarningColor { get; set; } = new(0.98f, 0.75f, 0.20f, 1f);
 
-    public Vector4 MpEmptyColor { get; set; } = new(0.92f, 0.22f, 0.22f, 1f);
+    public Vector4 MpEmptyColor { get; set; } = GlobalColors.DefaultMpLow;
 }
 
 /// <summary>The combo pips of the Reaper, like the Paladin's: three pips after Slice, two after Spinning Scythe. The steps used are lit, the rest stay as background.</summary>
@@ -378,7 +412,11 @@ public class PaladinGaugeSettings : BarGaugeSettings
 
     public int ComboGapPx { get; set; } = 3;
 
-    public Vector4 ComboColor { get; set; } = new(0.95f, 0.84f, 0.45f, 1f);
+    /// <summary>The color of the pips of the single-target combo (Fast Blade, Riot Blade, Royal Authority): one color for all of them, between the ones of the three icons (indigo and silver).</summary>
+    public Vector4 ComboPipColor { get; set; } = new(0.50f, 0.52f, 0.90f, 1f);
+
+    /// <summary>The color of the pips of the area combo (Total Eclipse, Prominence), taken from the icon of Total Eclipse.</summary>
+    public Vector4 AoeColor { get; set; } = new(0.16f, 0.66f, 0.78f, 1f);
 
     /// <summary>The arch above the character while Goring Blade Ready is on (30 seconds after Fight or Flight). The part in color is the time left.</summary>
     public bool ShowGoringBladeAura { get; set; } = true;
@@ -390,12 +428,12 @@ public class PaladinGaugeSettings : BarGaugeSettings
 
     public float DivineMightAuraOpacity { get; set; } = 1f;
 
-    /// <summary>The two arcs at the sides of the character while Atonement Ready, Supplication Ready or Sepulchre Ready is on (30 seconds each, one color each).</summary>
+    /// <summary>The two arcs at the sides of the character while Atonement Ready, Supplication Ready or Sepulchre Ready is on (30 seconds each, one aura for the whole combo).</summary>
     public bool ShowAtonementAura { get; set; } = true;
 
     public float AtonementAuraOpacity { get; set; } = 1f;
 
-    /// <summary>The two arcs at the sides of the character along the Confiteor combo: Confiteor Ready, Blade of Faith, Blade of Truth, Blade of Valor and Blade of Honor Ready (30 seconds each, one color each).</summary>
+    /// <summary>The two arcs at the sides of the character along the Confiteor combo (Confiteor Ready, Blade of Faith, Blade of Truth and Blade of Valor, one aura) and with Blade of Honor Ready (another aura), 30 seconds each.</summary>
     public bool ShowConfiteorAura { get; set; } = true;
 
     public float ConfiteorAuraOpacity { get; set; } = 1f;
@@ -414,8 +452,55 @@ public class DarkKnightGaugeSettings : BarGaugeSettings
         ReadyColor = new Vector4(1f, 0.42f, 0.55f, 1f);
     }
 
-    /// <summary>Show the Darkside time bar.</summary>
-    public bool ShowDarkside { get; set; } = true;
+    /// <summary>The steps of the combo you are in: three pips after Hard Slash, two after Unleash.</summary>
+    public bool ShowCombo { get; set; } = true;
+
+    /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
+    public bool ShowComboOutline { get; set; } = true;
+
+    public int ComboGapPx { get; set; } = 3;
+
+    /// <summary>The color of the pips of the single-target combo (Hard Slash, Syphon Strike, Souleater): the magenta of the Darkside bar in the game's simple gauge.</summary>
+    public Vector4 ComboPipColor { get; set; } = new(0.69f, 0.17f, 0.59f, 1f);
+
+    /// <summary>The color of the pips of the area combo (Unleash, Stalwart Soul): the violet of the Blood Gauge in the game's simple gauge, a little bluer so it is not mistaken for the Darkside bar.</summary>
+    public Vector4 AoeColor { get; set; } = new(0.44f, 0.28f, 1f, 1f);
+
+    /// <summary>The two arcs at the sides of the character while Delirium is on (three stacks, 15 seconds): Scarlet Delirium, Comeuppance, Torcleaver or Impalement. The lit orbs are the stacks left; the part in color is the time left.</summary>
+    public bool ShowDeliriumAura { get; set; } = true;
+
+    public float DeliriumAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The two arcs, hung from the ones of Delirium, at the sides of the character while Scorn is on (30 seconds after Living Shadow): Disesteem can be used. The part in color is the time left.</summary>
+    public bool ShowDisesteemAura { get; set; } = true;
+
+    public float DisesteemAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The arch, hung above the one of Dark Arts, while Salted Earth is on and Salt and Darkness is ready (the game makes the button glow). The part in color is the time of Salted Earth.</summary>
+    public bool ShowSaltAndDarknessAura { get; set; } = true;
+
+    public float SaltAndDarknessAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The arch above the character while Dark Arts is on (Edge of Shadow and Flood of Shadow cost no MP). The drawing is the one of the status, not of one of the two abilities.</summary>
+    public bool ShowDarkArtsAura { get; set; } = true;
+
+    public float DarkArtsAuraOpacity { get; set; } = 1f;
+
+    /// <summary>Marks on the MP bar every 3000 MP: everything that costs MP for the Dark Knight (Edge of Shadow, Flood of Shadow, The Blackest Night) costs exactly 3000.</summary>
+    public bool ShowMpMarks { get; set; } = true;
+
+    /// <summary>Color the MP bar while there is less than 3000 MP and no Dark Arts (nothing that costs MP can be used).</summary>
+    public bool ColorMpBar { get; set; } = true;
+
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
+
+    /// <summary>Color the MP bar from 9000 MP up (the maximum is 10000): the MP is about to cap, so spend it.</summary>
+    public bool ColorMpOvercap { get; set; } = true;
+
+    public Vector4 MpOvercapColor { get; set; } = GlobalColors.DefaultMpCap;
+
+    /// <summary>Show the Darkside time bar. Off by default: the Darkside is an upkeep, and an upkeep is a quiet tracker in the Rotation row (like Surging Tempest).</summary>
+    public bool ShowDarksideBar { get; set; } = false;
 
     /// <summary>Write the seconds left on the Darkside bar.</summary>
     public bool ShowDarksideSeconds { get; set; } = true;
@@ -605,22 +690,46 @@ public class RedMageGaugeSettings
 {
     public bool Enabled { get; set; } = true;
 
+    /// <summary>Color the MP bar while there is less than 2400 MP (what Verraise costs): there is not enough to raise someone.</summary>
+    public bool ColorMpBar { get; set; } = true;
+
+    /// <summary>The same red as the Dark Knight's MP bar.</summary>
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
+
     /// <summary>The two flame arcs at the sides of the character while Verfire Ready or Verstone Ready is on (see JobGaugeModule.RedMage).</summary>
     public bool ShowProcAuras { get; set; } = true;
 
     public float ProcAuraOpacity { get; set; } = 1f;
 
+    /// <summary>The arch above the character while Vice of Thorns can be used (Thorned Flourish, 30 s after Embolden). The part in color is the time left.</summary>
+    public bool ShowViceOfThornsAura { get; set; } = true;
+
+    /// <summary>The arch above the character while Prefulgence can be used (Prefulgence Ready, 30 s after Manafication). Vice of Thorns hangs above this one.</summary>
+    public bool ShowPrefulgenceAura { get; set; } = true;
+
+    /// <summary>The opacity of the two arches (Prefulgence and Vice of Thorns).</summary>
+    public float BurstAuraOpacity { get; set; } = 1f;
+
     /// <summary>Write the numbers on the bars.</summary>
     public bool ShowNumbers { get; set; } = true;
 
-    /// <summary>Draw a thin mark on each bar where the melee combo can be done (20, 35 or 50, by level).</summary>
+    /// <summary>Draw a thin mark on each bar where it has the mana for the melee combo (20, 35 or 50, by level).</summary>
     public bool ShowThreshold { get; set; } = true;
 
     /// <summary>Show the Mana Stacks (three pips), from level 68.</summary>
     public bool ShowStacks { get; set; } = true;
 
-    /// <summary>Glow inside the bars while both have the mana the melee combo needs (the name is from when it was a frame).</summary>
-    public bool FrameWhenReady { get; set; } = true;
+    /// <summary>A mana bar changes color while it has the mana for the melee combo (20, 35 or 50 by level), so it can be seen without the number.</summary>
+    public bool ColorWhenReady { get; set; } = true;
+
+    /// <summary>The White Mana bar, while it has the mana the melee combo needs: almost pure white, like the game's gauge.</summary>
+    public Vector4 WhiteReadyColor { get; set; } = new(1f, 0.98f, 0.96f, 1f);
+
+    /// <summary>The Black Mana bar, while it has the mana the melee combo needs: the saturated blue of the game's gauge.</summary>
+    public Vector4 BlackReadyColor { get; set; } = new(0.33f, 0.42f, 0.92f, 1f);
+
+    /// <summary>The mana that is more than 30 ahead of the other one is painted in the color of the other mana (the gauge is unbalanced: the other one is the one to build), so both bars are the same color. Each keeps its shade by the mana for the melee combo.</summary>
+    public bool ColorWhenAhead { get; set; } = true;
 
     public int GapPx { get; set; } = 3;
 
@@ -635,11 +744,37 @@ public class RedMageGaugeSettings
     /// <summary>The number of the Black Mana bar, used only while <see cref="SeparateBlackText"/> is on.</summary>
     public FrameTextSettings BlackText { get; set; } = new() { Anchor = AnchorPoint.Center, TextSize = 8 };
 
-    public Vector4 WhiteColor { get; set; } = new(0.93f, 0.86f, 0.80f, 1f);
+    public Vector4 WhiteColor { get; set; } = new(0.82f, 0.78f, 0.72f, 1f);
 
-    public Vector4 BlackColor { get; set; } = new(0.36f, 0.30f, 0.80f, 1f);
+    public Vector4 BlackColor { get; set; } = new(0.40f, 0.45f, 0.78f, 1f);
 
-    public Vector4 StackColor { get; set; } = new(0.95f, 0.45f, 0.45f, 1f);
+    /// <summary>The gold of the lit diamonds of the game's Mana Stack gauge (Simple Mode of the Lodestone job guide: pale gold core ~248, 232, 160, amber rim ~224, 145, 78), with more saturation than the image so it is not mistaken for the White Mana bar above it.</summary>
+    public Vector4 StackColor { get; set; } = new(0.98f, 0.76f, 0.18f, 1f);
+
+    /// <summary>
+    /// The Mana Stacks tell what to press after the melee combo. The stack color while they are being earned (1 to 2 pips); with the three of them, the color of the
+    /// mana that is lower (Black: Verflare, White: Verholy; gold if they are equal); and after Verflare / Verholy they count down in the color of the one cast:
+    /// 2 pips (Scorch next) and 1 pip (Resolution next), until the combo ends.
+    /// </summary>
+    public bool StackHints { get; set; } = true;
+
+    /// <summary>While Magicked Swordplay is on (the three free steps of the melee combo that Manafication gives), the three pips are painted in <see cref="SwordplayColor"/> and one is lost with each stack spent. With the last one, the pips go back to the Mana Stacks of the game.</summary>
+    public bool SwordplayStacks { get; set; } = true;
+
+    /// <summary>The pink red of the lit diamonds of the game's standard Mana Stack gauge (Lodestone job guide, Advanced mode image: the body of the diamonds is ~211, 104, 111). It is not the gold of the stacks that are earned, nor the blue or the white of the mana bars.</summary>
+    public Vector4 SwordplayColor { get; set; } = new(0.83f, 0.41f, 0.44f, 1f);
+
+    /// <summary>The gold Mana Stack color of the first version has been applied once (kept only so old settings files still read; it does nothing now).</summary>
+    public bool StackColorApplied { get; set; }
+
+    /// <summary>The pink red Mana Stack color of the second version has been applied once (kept only so old settings files still read; it does nothing now).</summary>
+    public bool StackColorRedApplied { get; set; }
+
+    /// <summary>The strong gold of the Mana Stacks that are earned and the pink red of Magicked Swordplay have been applied once over the saved colors.</summary>
+    public bool StackColorsGoldApplied { get; set; }
+
+    /// <summary>The mana colors of the 2026-12-13 design (paler before the combo mana, the colors of the game's gauge after it) have been applied once over the saved ones.</summary>
+    public bool ManaColorsApplied { get; set; }
 
     private Vector4 backgroundColorValue = NahjaUI.Core.Ui.Theme.BarBackground;
     public bool CustomBackground { get; set; }
@@ -663,14 +798,6 @@ public class RedMageGaugeSettings
 
     public Vector4 ThresholdColor { get; set; } = new(0f, 0f, 0f, 0.9f);
 
-    /// <summary>The glow inside both bars while the melee combo can be used and the gauge is balanced (it used to be the color of a frame).</summary>
-    public Vector4 ReadyFrameColor { get; set; } = NahjaUI.Core.Ui.Theme.Gold;
-
-    /// <summary>The glow inside the White Mana bar while the combo can be used and the White Mana is far ahead.</summary>
-    public Vector4 WhiteGlowColor { get; set; } = new(1f, 1f, 1f, 1f);
-
-    /// <summary>The glow inside the Black Mana bar while the combo can be used and the Black Mana is far ahead.</summary>
-    public Vector4 BlackGlowColor { get; set; } = new(0.35f, 0.58f, 1f, 1f);
 }
 
 /// <summary>
@@ -755,6 +882,22 @@ public class ExtraGaugesSettings
 
         return settings;
     }
+}
+
+/// <summary>How the blood lilies of the White Mage are shown.</summary>
+public enum WhiteMageBloodMode
+{
+    Number,
+    Pips,
+    Both
+}
+
+/// <summary>How the stacks of Inner Release of the Warrior are shown.</summary>
+public enum WarriorReleaseMode
+{
+    Pips,
+    Number,
+    Both
 }
 
 /// <summary>How the Rattling Coil stacks of the Viper are shown when the Serpent Offering bar is there.</summary>

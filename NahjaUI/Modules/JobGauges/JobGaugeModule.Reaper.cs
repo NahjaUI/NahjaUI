@@ -469,13 +469,15 @@ internal sealed partial class JobGaugeModule
         var sample = !live || unlock;
         // The preview shows each state for four seconds: the combo, then Soul Reaver, Enshroud (with the left pip lit) and the area combo.
         var phase = (int)(Environment.TickCount64 / 4000 % 4);
-        var (length, done) = sample ? (phase == 3 ? (2, 1) : (3, 2)) : ReadReaperCombo(snapshot.Combo);
+        var (readLength, readDone) = sample ? (phase == 3 ? (2, 1) : (3, 2)) : ReadReaperCombo(snapshot.Combo);
+        // Waxing Slice (level 5), Infernal Slice (30) and Nightmare Scythe (45): what is not learned yet has no pip.
+        var (steps, length, done, aoe) = LimitComboToLevel(sample ? 100 : (int)player!.Level, readLength, readDone, 5, 30, 45);
         var reaver = sample ? (phase == 1 ? 1 : phase == 2 ? 1 | 4 : -1) : ReadReaperReaver(player!);
-        Cover(sample, () => DrawReaperCombo(settings, length, done, reaver), ReaperComboElement);
+        Cover(sample, () => DrawReaperCombo(settings, steps, length, done, aoe, reaver), ReaperComboElement);
     }
 
     // The steps used are full and the rest stay as background (no pulse: in the heat of combat a blinking pip is hard to tell from a lit one). With two pips (the area combo) each one is wider than with three.
-    private void DrawReaperCombo(ReaperGaugeSettings settings, int length, int done, int reaver)
+    private void DrawReaperCombo(ReaperGaugeSettings settings, int steps, int length, int done, bool aoe, int reaver)
     {
         if (!settings.ShowCombo || !LayoutManager.IsShownNow(ReaperComboElement))
             return;
@@ -487,18 +489,25 @@ internal sealed partial class JobGaugeModule
             var reaverSlots = new Vector4?[2];
             reaverSlots[0] = (reaver & 1) != 0 ? reaverColor : null;
             reaverSlots[1] = (reaver & 2) != 0 ? reaverColor : null;
+            if (plugin.Configuration.JobGauges.ComboFromRight)
+                Array.Reverse(reaverSlots);
+
             DrawSlots(ImGui.GetBackgroundDrawList(), ReaperComboElement, settings.ComboGapPx, GlobalColors.Current.Rounding, GlobalColors.Current.Background, GlobalColors.Current.Border, reaverSlots);
             return;
         }
 
-        if (length == 0 && !settings.ShowComboOutline)
+        if (steps == 0 || (length == 0 && !settings.ShowComboOutline))
             return;
 
-        // Two steps is the area combo: its own color.
-        var stepColor = length == 2 ? settings.AoeColor : settings.ComboColor;
-        var slots = new Vector4?[length == 0 ? ReaperComboMaxSteps : length];
+        // The area combo has its own color.
+        var stepColor = aoe ? settings.AoeColor : settings.ComboColor;
+        var slots = new Vector4?[length == 0 ? steps : length];
         for (var i = 0; i < done && i < slots.Length; i++)
             slots[i] = stepColor;
+
+        // The combo can start from the right side (the player's first key is on the right).
+        if (plugin.Configuration.JobGauges.ComboFromRight)
+            Array.Reverse(slots);
 
         DrawSlots(ImGui.GetBackgroundDrawList(), ReaperComboElement, settings.ComboGapPx, GlobalColors.Current.Rounding, GlobalColors.Current.Background, GlobalColors.Current.Border, slots);
     }

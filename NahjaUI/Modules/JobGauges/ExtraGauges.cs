@@ -150,17 +150,6 @@ internal static class ExtraGauges
             new("esprit", GaugePartKind.Bar, 60, 100, Text: "60")
         }),
 
-        new(24, "WHM", "White Mage", new GaugePartDef[]
-        {
-            // The damage over time on the target as one progress bar: Aero (level 4), Aero II (46) and Dia (72) are the same row, whichever the player has now.
-            // It empties as the time runs out (30 seconds); the mark is where to refresh it (6 seconds left) and below it the bar turns orange. The bar pulses
-            // in red when the DoT is missing on an enemy, in combat. The lilies and blood lilies have their own rows (see the White Mage gauge).
-            new("dia", "Dia", 6, new[] { C(0.55f, 0.88f, 0.62f), C(1f, 0.55f, 0.25f) }, new[] { "Aero / Aero II / Dia", "Time to refresh" }, null, 6f, 1, 4)
-        }, new string[0], new GaugePartSnapshot[]
-        {
-            new("dia", GaugePartKind.Bar, 22, 30, Text: "22")
-        }),
-
         new(25, "BLM", "Black Mage", new GaugePartDef[]
         {
             new("element", "Astral Fire / Umbral Ice", 6, new[] { C(0.95f, 0.40f, 0.25f), C(0.45f, 0.70f, 1f) }, new[] { "Astral Fire", "Umbral Ice" }),
@@ -190,12 +179,12 @@ internal static class ExtraGauges
         new(42, "PCT", "Pictomancer", new GaugePartDef[]
         {
             new("palette", "Palette", 6, new[] { C(0.95f, 0.55f, 0.80f) }, new[] { "Palette" }, Half),
-            new("paint", "Paint", 6, new[] { C(0.55f, 0.80f, 1f) }, new[] { "Paint" }),
+            new("paint", "Paint", 6, new[] { C(0.55f, 0.80f, 1f), C(0.85f, 0.35f, 0.95f) }, new[] { "White Paint", "Black Paint" }),
             new("canvas", "Motifs and portraits", 6, new[] { C(1f, 0.70f, 0.80f), C(1f, 0.65f, 0.30f), C(0.50f, 0.80f, 1f), C(1f, 0.90f, 0.50f), C(0.70f, 0.90f, 0.70f) }, new[] { "Creature", "Weapon", "Landscape", "Moogle portrait", "Madeen portrait" })
         }, new[] { "JobHudRPM0", "JobHudRPM1" }, new GaugePartSnapshot[]
         {
             new("palette", GaugePartKind.Bar, 60, 100, Text: "60"),
-            new("paint", GaugePartKind.Pips, 3, 5),
+            new("paint", GaugePartKind.Slots, 0, 5, SlotColors: new[] { 0, 0, 1, -1, -1 }, Highlights: 7),
             new("canvas", GaugePartKind.Slots, 0, 5, SlotColors: new[] { 0, -1, 2, -1, -1 })
         }),
     };

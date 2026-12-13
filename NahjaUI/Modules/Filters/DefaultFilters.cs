@@ -18,6 +18,9 @@ internal static class DefaultFilters
     public const string MitigationId = "defensive-mitigation";
     public const string ShieldsId = "defensive-shields";
     public const string HealingId = "defensive-sustained-healing";
+
+    // The HoT status of Medica III (White Mage, level 96): checked in the game, added by id to the healing filter.
+    public const uint MedicaIiiHotId = 3880;
     public const string RaiseId = "defensive-raise";
     public const string MovementId = "defensive-movement";
     public const string DancePartnerId = "defensive-dance-partner";
@@ -167,6 +170,24 @@ internal static class DefaultFilters
     }
 
     /// <summary>
+    /// Once, for the configurations saved before Medica III was in the filter: adds its HoT (id 3880) to the saved "HoTs" filter. Only that one is added:
+    /// whatever else the user took out of the filter stays out. If the user deleted the filter, it is not created again.
+    /// </summary>
+    public static bool AddMedicaIiiToHealing(FiltersSettings filters)
+    {
+        if (filters.HealingMedicaIiiAdded)
+            return false;
+
+        filters.HealingMedicaIiiAdded = true;
+
+        var filter = filters.Find(HealingId);
+        if (filter is not null && !filter.StatusIds.Contains(MedicaIiiHotId))
+            filter.StatusIds.Add(MedicaIiiHotId);
+
+        return true;
+    }
+
+    /// <summary>
     /// Once, for the configurations saved when the "Dance Partner" filter also had the Dancer's own Closed Position: takes the Closed Position
     /// out of that filter, so only the partner's "Dance Partner" shows. If the user puts it back by hand later, it is not taken out again.
     /// </summary>
@@ -261,6 +282,10 @@ internal static class DefaultFilters
                 missing.Add($"{definition.Name}: {name}");
             }
         }
+
+        // The HoT of Medica III goes in by id (the healing filter).
+        if (definition.Id == HealingId && !filter.StatusIds.Contains(MedicaIiiHotId))
+            filter.StatusIds.Add(MedicaIiiHotId);
     }
 
     // Every status with this exact name (PvP versions included: they are harmless in a filter).
