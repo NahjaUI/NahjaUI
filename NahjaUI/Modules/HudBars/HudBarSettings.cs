@@ -366,6 +366,4 @@ public class HudBarSettings : IValueTextFormat
     public MpTextSettings MpText { get; set; } = new();
 
     public int MpHeightPx { get; set; } = 6;
-
-    public int MpGapPx { get; set; } = 2;
 }

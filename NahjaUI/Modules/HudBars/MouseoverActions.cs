@@ -9,7 +9,7 @@ using ActionSheet = Lumina.Excel.Sheets.Action;
 namespace NahjaUI.Modules.HudBars;
 
 /// <summary>
-/// Mouseover actions (the "Mouseover actions" switch of the General page, off by default). The game runs every action through
+/// Mouseover actions (the "Mouseover actions" switch of Others > Mouse, on by default). The game runs every action through
 /// <c>ActionManager.UseAction</c> (the hotbars, the keys, the macros). When the switch is on and the mouse is over one of our frames, the
 /// target given to that call is replaced by the unit of the frame, as long as the game says the action can be used on it
 /// (<c>CanUseActionOnTarget</c>: a heal can go to a party member, an attack to an enemy; an action that only works on yourself, or a heal on an

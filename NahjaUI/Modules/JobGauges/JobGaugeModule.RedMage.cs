@@ -78,7 +78,7 @@ internal sealed partial class JobGaugeModule
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
-            OffsetY = -60,
+            OffsetY = 0,
             Width = 150,
             Height = 90
         });
@@ -90,7 +90,7 @@ internal sealed partial class JobGaugeModule
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
-            OffsetY = -50,
+            OffsetY = -30,
             Width = 150,
             Height = 90
         });

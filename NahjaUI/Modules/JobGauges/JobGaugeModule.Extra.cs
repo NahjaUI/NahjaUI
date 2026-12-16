@@ -189,6 +189,15 @@ internal sealed partial class JobGaugeModule
                             reversed |= ((dim >> s) & 1) << (shown.Length - 1 - s);
                         dim = reversed;
                     }
+                    // The Fury stacks of the Monk with their order reversed (Coeurl first, Opo-opo last).
+                    else if (partDef.Id == "fury" && settings.Part(partDef.Id).SwapSides && shown.Length > 1)
+                    {
+                        Array.Reverse(shown);
+                        var reversed = 0;
+                        for (var s = 0; s < shown.Length; s++)
+                            reversed |= ((dim >> s) & 1) << (shown.Length - 1 - s);
+                        dim = reversed;
+                    }
 
                     DrawExtraSlots(drawList, settings, partDef, pos, size, shown, -1, 0f, 0, part.Text, dim);
                     break;

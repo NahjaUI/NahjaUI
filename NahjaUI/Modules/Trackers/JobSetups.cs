@@ -80,7 +80,7 @@ internal static class JobSetups
         ["Scholar"] = new Job(28, "SCH", p => new[] { p.JobGaugeSystem.AetherflowElement, p.JobGaugeSystem.FaerieElement }, ScholarRotation, ScholarCooldowns, ScholarDefensives),
         ["Astrologian"] = new Job(33, "AST", p => new[] { p.JobGaugeSystem.CrownElement, p.JobGaugeSystem.CardsElement }, AstrologianRotation, AstrologianCooldowns, AstrologianDefensives),
         ["Sage"] = new Job(40, "SGE", p => new[] { p.JobGaugeSystem.AddersgallElement, p.JobGaugeSystem.AdderstingElement }, SageRotation, SageCooldowns, SageDefensives, Moves: new[] { new Move("Icarus") }),
-        ["Monk"] = new Job(20, "MNK", p => BottomUp(p.JobGaugeSystem.ElementsOf("MNK")), MonkRotation, MonkCooldowns, MonkDefensives, Moves: new[] { new Move("Thunderclap", true) }),
+        ["Monk"] = new Job(20, "MNK", p => p.JobGaugeSystem.ElementsOf("MNK"), MonkRotation, MonkCooldowns, MonkDefensives, Moves: new[] { new Move("Thunderclap", true) }),
         ["Dragoon"] = new Job(22, "DRG", p => BottomUp(p.JobGaugeSystem.ElementsOf("DRG")), DragoonRotation, DragoonCooldowns, NoAbilities, Moves: new[] { new Move("Winged Glide", true), new Move("Elusive Jump") }),
         ["Ninja"] = new Job(30, "NIN", p => BottomUp(p.JobGaugeSystem.ElementsOf("NIN")), NinjaRotation, NinjaCooldowns, NinjaDefensives, Moves: new[] { new Move("Shukuchi", true) }),
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
@@ -1212,7 +1212,7 @@ internal static class JobSetups
     private static void MonkRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // The follow-ups of the Riddles (Fire's Reply, Wind's Reply) are time-limited: first. Earth's Reply is the one of the defensive Riddle.
-        // The forms are not tracked: they change with every button pressed.
+        // The Fury stacks (Opo-opo's, Raptor's and Coeurl's) are on the job gauge. Disciplined Fist, Demolish and the forms do not exist since Dawntrail.
         b.Enhancement(row, "Fire's Rumination");
         b.Enhancement(row, "Wind's Rumination");
         b.Enhancement(row, "Earth's Rumination");

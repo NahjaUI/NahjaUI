@@ -186,6 +186,64 @@ internal sealed class JobGaugeEditor
         });
     }
 
+    // The MP bar of the White Mage: it turns red below 2400 MP (the cost of Raise). The bar itself is on the Frames page.
+    internal void DrawWhiteMageMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 24;
+        var settings = plugin.Configuration.JobGauges.WhiteMage;
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_whm_mp", 5, () =>
+        {
+            Widgets.SectionLabel("MP bar");
+            Check("Color the MP bar while there is less than 2400 MP (what Raise costs)##whm_mpcolor", settings.ColorMpBar, v => settings.ColorMpBar = v);
+
+            ImGui.Spacing();
+            Color("Less than 2400 MP##whm_mplow", settings.MpLowColor, false, v => settings.MpLowColor = v, original.MpLowColor);
+        });
+    }
+
+    // The MP bar of the other healers: it turns red below 2400 MP, the cost of their raise (Resurrection, Ascend, Egeiro).
+    internal void DrawSummonerMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 27;
+        var settings = plugin.Configuration.JobGauges.Summoner;
+        DrawRaiseMpCard("smn", "Resurrection", settings.ColorMpBar, v => settings.ColorMpBar = v, settings.MpLowColor, v => settings.MpLowColor = v, Widgets.Default(settings).MpLowColor);
+    }
+
+    internal void DrawScholarMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 28;
+        var settings = plugin.Configuration.JobGauges.Scholar;
+        DrawRaiseMpCard("sch", "Resurrection", settings.ColorMpBar, v => settings.ColorMpBar = v, settings.MpLowColor, v => settings.MpLowColor = v, Widgets.Default(settings).MpLowColor);
+    }
+
+    internal void DrawAstrologianMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 33;
+        var settings = plugin.Configuration.JobGauges.Astrologian;
+        DrawRaiseMpCard("ast", "Ascend", settings.ColorMpBar, v => settings.ColorMpBar = v, settings.MpLowColor, v => settings.MpLowColor = v, Widgets.Default(settings).MpLowColor);
+    }
+
+    internal void DrawSageMpPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 40;
+        var settings = plugin.Configuration.JobGauges.Sage;
+        DrawRaiseMpCard("sge", "Egeiro", settings.ColorMpBar, v => settings.ColorMpBar = v, settings.MpLowColor, v => settings.MpLowColor = v, Widgets.Default(settings).MpLowColor);
+    }
+
+    private void DrawRaiseMpCard(string key, string raise, bool colorMp, Action<bool> setColorMp, Vector4 lowColor, Action<Vector4> setLowColor, Vector4 originalColor)
+    {
+        Widgets.Card($"##card_gauge_{key}_mp", 5, () =>
+        {
+            Widgets.SectionLabel("MP bar");
+            Check($"Color the MP bar while there is less than 2400 MP (what {raise} costs)##{key}_mpcolor", colorMp, setColorMp);
+
+            ImGui.Spacing();
+            Color($"Less than 2400 MP##{key}_mplow", lowColor, false, setLowColor, originalColor);
+        });
+    }
+
     internal void DrawWhiteMageBloodLiliesPage()
     {
         plugin.JobGaugeSystem.PreviewJobId = 24;
@@ -569,7 +627,7 @@ internal sealed class JobGaugeEditor
         var id = def.Abbr.ToLowerInvariant();
         var element = plugin.JobGaugeSystem.ElementsOf(def.Abbr)[index];
 
-        Widgets.Card($"##card_part_{id}{part.Id}", 30 + part.Colors.Length * 2 + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0), () =>
+        Widgets.Card($"##card_part_{id}{part.Id}", 30 + part.Colors.Length * 2 + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") || (part.Id == "fury" && def.Abbr == "MNK") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0), () =>
         {
             SizeControls(part.Label, element.Layout);
 
@@ -584,6 +642,10 @@ internal sealed class JobGaugeEditor
             // The Viper's row of coils: reverse the order of Serpent's Tail, Twinfang and Twinblood when they light up.
             if (part.Id == "ogcd" && def.Abbr == "VPR")
                 Check($"Reverse the order of Serpent's Tail, Twinfang and Twinblood##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);
+
+            // The Monk's Fury stacks: reverse the order (Coeurl's first, Opo-opo's last).
+            if (part.Id == "fury" && def.Abbr == "MNK")
+                Check($"Reverse the order (Coeurl first, Opo-opo last)##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);
 
             // A row with a refresh warning (the DoTs): from how many seconds left the bar changes colour (and where its mark is).
             if (part.WarnSeconds > 0f)

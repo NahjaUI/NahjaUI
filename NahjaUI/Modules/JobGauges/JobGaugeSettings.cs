@@ -30,6 +30,9 @@ public class JobGaugesSettings
 
     public ScholarGaugeSettings Scholar { get; set; } = new();
 
+    /// <summary>The MP bar of the Summoner (the rest of its gauge is the generic one, see Extra).</summary>
+    public SummonerGaugeSettings Summoner { get; set; } = new();
+
     public AstrologianGaugeSettings Astrologian { get; set; } = new();
 
     public SageGaugeSettings Sage { get; set; } = new();
@@ -65,6 +68,12 @@ public class JobGaugesSettings
 public class WhiteMageGaugeSettings
 {
     public bool Enabled { get; set; } = true;
+
+    /// <summary>Color the MP bar while there is less than 2400 MP (what Raise costs): there is not enough to raise someone.</summary>
+    public bool ColorMpBar { get; set; } = true;
+
+    /// <summary>The same red as the MP bar of the Dark Knight and the Red Mage.</summary>
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
 
     public bool ShowBloodLilies { get; set; } = true;
 
@@ -555,11 +564,25 @@ public class GunbreakerGaugeSettings
     }
 }
 
+/// <summary>The MP bar of the Summoner: it turns red below 2400 MP, the cost of Resurrection.</summary>
+[Serializable]
+public class SummonerGaugeSettings
+{
+    public bool ColorMpBar { get; set; } = true;
+
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
+}
+
 /// <summary>The Scholar gauge: the Aetherflow stacks (three pips) and the Faerie Gauge (a bar; while the Seraph is out it shows her time left).</summary>
 [Serializable]
 public class ScholarGaugeSettings
 {
     public bool Enabled { get; set; } = true;
+
+    /// <summary>Color the MP bar while there is less than 2400 MP (what Resurrection costs): there is not enough to raise someone.</summary>
+    public bool ColorMpBar { get; set; } = true;
+
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
 
     /// <summary>Write the Faerie Gauge value (or the seconds of the Seraph) on the bar.</summary>
     public bool ShowNumber { get; set; } = true;
@@ -603,6 +626,11 @@ public class AstrologianGaugeSettings
 {
     public bool Enabled { get; set; } = true;
 
+    /// <summary>Color the MP bar while there is less than 2400 MP (what Ascend costs): there is not enough to raise someone.</summary>
+    public bool ColorMpBar { get; set; } = true;
+
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
+
     /// <summary>Show the Crown card (Lord or Lady of Crowns).</summary>
     public bool ShowCrown { get; set; } = true;
 
@@ -644,6 +672,11 @@ public class AstrologianGaugeSettings
 public class SageGaugeSettings
 {
     public bool Enabled { get; set; } = true;
+
+    /// <summary>Color the MP bar while there is less than 2400 MP (what Egeiro costs): there is not enough to raise someone.</summary>
+    public bool ColorMpBar { get; set; } = true;
+
+    public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
 
     public bool ShowAddersting { get; set; } = true;
 

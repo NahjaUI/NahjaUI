@@ -65,8 +65,8 @@ public class Configuration : IPluginConfiguration
     // Size of the text in the NahjaUI windows, in logical pixels (see OverlayFonts.MenuTextSizes).
     public int MenuTextSize { get; set; } = 15;
 
-    // General page: an action used with the mouse over one of our frames goes to that frame's unit (see MouseoverActions). Off by default.
-    public bool MouseoverActions { get; set; }
+    // General page: an action used with the mouse over one of our frames goes to that frame's unit (see MouseoverActions). On by default (it can be turned off in Others > Mouse).
+    public bool MouseoverActions { get; set; } = true;
 
     // Appearance page: the slow animated background of the setup window and the menu (a plain one when off).
     public bool AnimatedBackground { get; set; } = true;

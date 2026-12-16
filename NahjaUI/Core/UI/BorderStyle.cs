@@ -28,6 +28,22 @@ internal static class BorderStyle
     public static void IconRect(ImDrawListPtr drawList, Vector2 min, Vector2 max, uint color, float rounding, ImDrawFlags flags, float baseThickness, bool highlight = false)
         => Rect(drawList, min, max, color, rounding, flags, baseThickness, IconPx, highlight);
 
+    /// <summary>
+    /// A colored ring on an icon that starts exactly where the normal border (<see cref="IconRect"/> with <paramref name="borderThickness"/>) starts and grows only
+    /// inward, so it never sticks out past the black border and the separation between icons does not change.
+    /// <paramref name="width"/> is the thickness of the ring at the UI scale, before the setting of the icon borders multiplies it.
+    /// </summary>
+    public static void IconRing(ImDrawListPtr drawList, Vector2 min, Vector2 max, uint color, float rounding, ImDrawFlags flags, float borderThickness, float width)
+    {
+        var thickness = width * Math.Max(IconPx, 1);
+        if (thickness <= 0f)
+            return;
+
+        // The outer edge of the normal border is half its base thickness outside the icon; the ring starts there and goes in.
+        var inset = MathF.Max(0f, (thickness - borderThickness) / 2f);
+        drawList.AddRect(min + new Vector2(inset), max - new Vector2(inset), color, MathF.Max(0f, rounding - inset), flags, thickness);
+    }
+
     private static void Rect(ImDrawListPtr drawList, Vector2 min, Vector2 max, uint color, float rounding, ImDrawFlags flags, float baseThickness, int px, bool highlight)
     {
         var steps = highlight ? Math.Max(px, 1) : px;

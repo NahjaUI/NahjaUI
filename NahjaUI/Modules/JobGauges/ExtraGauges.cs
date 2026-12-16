@@ -32,11 +32,15 @@ internal static class ExtraGauges
     {
         new(20, "MNK", "Monk", new GaugePartDef[]
         {
-            new("chakra", "Chakra", 6, new[] { C(1f, 0.72f, 0.25f) }, new[] { "Chakra" }),
-            new("blitz", "Beast Chakra", 6, new[] { C(1f, 0.80f, 0.30f), C(0.40f, 0.85f, 0.45f), C(0.90f, 0.35f, 0.30f) }, new[] { "Opo-opo", "Raptor", "Coeurl" }),
-            new("nadi", "Nadi", 6, new[] { C(0.70f, 0.50f, 1f), C(1f, 0.60f, 0.25f) }, new[] { "Lunar", "Solar" })
+            // The colors are the ones of the game's gauge (the Lodestone job guide): yellow chakra, pink Opo-opo, purple Raptor, green Coeurl; the Fury stacks are
+            // diamonds (pink-red, purple and cyan), and the two Nadi are strong so they can be told apart (Lunar pink, Solar yellow).
+            new("fury", "Fury", 6, new[] { C(0.93f, 0.33f, 0.50f), C(0.55f, 0.35f, 0.90f), C(0.10f, 0.90f, 0.95f) }, new[] { "Opo-opo's Fury", "Raptor's Fury", "Coeurl's Fury" }, Level: 18),
+            new("chakra", "Chakra", 6, new[] { C(1f, 0.85f, 0.35f) }, new[] { "Chakra" }, Level: 15),
+            new("blitz", "Beast Chakra", 6, new[] { C(1f, 0.35f, 0.65f), C(0.60f, 0.40f, 0.95f), C(0.30f, 0.90f, 0.40f) }, new[] { "Opo-opo", "Raptor", "Coeurl" }, Level: 60),
+            new("nadi", "Nadi", 6, new[] { C(1f, 0.40f, 0.82f), C(1f, 0.85f, 0.10f) }, new[] { "Lunar", "Solar" }, Level: 60)
         }, new[] { "JobHudMNK0", "JobHudMNK1" }, new GaugePartSnapshot[]
         {
+            new("fury", GaugePartKind.Slots, 0, 4, SlotColors: new[] { 0, 1, 2, -1 }),
             new("chakra", GaugePartKind.Pips, 3, 5),
             new("blitz", GaugePartKind.Slots, 0, 3, SlotColors: new[] { 0, 1, -1 }),
             new("nadi", GaugePartKind.Slots, 0, 2, SlotColors: new[] { 0, -1 })

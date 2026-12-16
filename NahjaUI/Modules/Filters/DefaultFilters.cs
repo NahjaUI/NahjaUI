@@ -42,6 +42,7 @@ internal static class DefaultFilters
             // Healers
             "Sacred Soil", "Kerachole", "Holos", "Collective Unconscious", "Exaltation", "Neutral Sect", "Temperance", "Divine Grace",
             "Expedient", "Seraphic Veil", "Fey Illumination", "Aquaveil", "Taurochole", "Krasis", "Zoe", "Philosophia", "Macrocosmos",
+            "#1219", // Confession (Plenary Indulgence), by id
             // Role actions of the DPS (the first ones are on your party; Feint, Addle, Reprisal and Dismantled are on the enemy)
             "Troubadour", "Tactician", "Shield Samba", "Magick Barrier", "Tengentsu", "Tengentsu's Foresight",
             // "+Reprisal": the game table has more than one status with that name and the lowest id is an old one that never appears
@@ -58,7 +59,8 @@ internal static class DefaultFilters
         {
             "Regen", "Medica II", "Asylum", "Aspected Benefic", "Aspected Helios", "Whispering Dawn", "Excogitation", "Wheel of Fortune",
             "Physis II", "Fey Union", "Equilibrium", "Thrill of Battle", "Kardia", "Soteria", "Embrace", "Eukrasian Diagnosis (HoT)",
-            "Helios Conjunction", "Lustrate"
+            "Helios Conjunction", "Lustrate",
+            "#3904" // Divine Aura (by id: "#" is a status id, not a name)
         }),
         new(RaiseId, "Raise", new[] { "Raise" }),
         // Only the "Dance Partner" that the partner carries (the "+" means every status with that name). The Dancer's own Closed Position is not
@@ -257,6 +259,15 @@ internal static class DefaultFilters
     {
         foreach (var name in definition.Statuses)
         {
+            // "#3904" is the id of a status, for the ones that the name does not give (or that share it with an old one).
+            if (name.StartsWith('#') && uint.TryParse(name.AsSpan(1), out var fixedId))
+            {
+                if (!filter.StatusIds.Contains(fixedId))
+                    filter.StatusIds.Add(fixedId);
+
+                continue;
+            }
+
             if (name.StartsWith('+'))
             {
                 var every = IdsNamed(name.Substring(1));

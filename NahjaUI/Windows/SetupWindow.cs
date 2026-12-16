@@ -279,7 +279,7 @@ public sealed class SetupWindow : Window
         ImGui.Spacing();
         ImGui.TextWrapped("This takes less than a minute. You choose a starting point, and everything can be changed later from the menu.");
         ImGui.Spacing();
-        Muted("NahjaUI only reads the game and draws. The one exception is the optional Mouseover actions switch (General page), which is off unless you turn it on.");
+        Muted("NahjaUI only reads the game and draws. The one exception is the Mouseover actions switch (Others page, Mouse tab): it is on by default and you can turn it off there.");
     }
 
     private void DrawReplaced()
@@ -455,6 +455,10 @@ public sealed class SetupWindow : Window
 
         if (Widgets.PrimaryButton(nextLabel))
         {
+            // Leaving the "what do you want to see" step with trackers: the jobs that have none yet get theirs (jobs not played for a long time, or added after the install).
+            if (step == 2 && package != SetupPackage.Essential)
+                plugin.ImportMissingPresets();
+
             if (step < StepCount - 1)
                 step++;
             else

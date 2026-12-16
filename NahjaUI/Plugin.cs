@@ -603,17 +603,31 @@ public sealed class Plugin : IDalamudPlugin
 
     private int presetImportIndex;
 
+    // The setup asked for the trackers of the jobs that have none yet (see ImportMissingPresets).
+    private bool missingPresetsPending;
+
+    /// <summary>
+    /// Brings the trackers of every job that has none (the setup calls it when the user leaves the "what do you want to see" step with trackers).
+    /// Jobs that already have trackers are not touched: neither their trackers nor their places.
+    /// </summary>
+    internal void ImportMissingPresets()
+    {
+        presetImportIndex = 0;
+        missingPresetsPending = true;
+    }
+
     // A new install comes with the trackers of every job: one job per frame (so the game does not hitch), once the player is in the game.
     // The jobs that already have trackers are left alone. They can be imported again from the Presets button of the tracker list.
     private void ImportDefaultPresets()
     {
-        if (Configuration.AllPresetsImported || !GameData.Current.IsLoggedIn)
+        if ((Configuration.AllPresetsImported && !missingPresetsPending) || !GameData.Current.IsLoggedIn)
             return;
 
         var names = NahjaUI.Modules.Trackers.JobSetups.Names;
         if (presetImportIndex >= names.Length)
         {
             Configuration.AllPresetsImported = true;
+            missingPresetsPending = false;
             RequestSave();
             return;
         }
@@ -621,11 +635,14 @@ public sealed class Plugin : IDalamudPlugin
         var name = names[presetImportIndex++];
         try
         {
-            if (!NahjaUI.Modules.Trackers.JobSetups.IsSetUp(TrackerSystem, name))
+            var wasSetUp = NahjaUI.Modules.Trackers.JobSetups.IsSetUp(TrackerSystem, name);
+            if (!wasSetUp)
                 NahjaUI.Modules.Trackers.JobSetups.Apply(this, TrackerSystem, name);
 
             // Every job gets the standard column, also the ones the default settings bring set up with their own old places.
-            NahjaUI.Modules.Trackers.JobSetups.Arrange(this, TrackerSystem, name);
+            // When the setup asks only for the missing jobs, the ones that already had trackers keep their places.
+            if (!missingPresetsPending || !wasSetUp)
+                NahjaUI.Modules.Trackers.JobSetups.Arrange(this, TrackerSystem, name);
         }
         catch (System.Exception ex)
         {

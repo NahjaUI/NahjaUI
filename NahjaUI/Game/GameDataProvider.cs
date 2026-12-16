@@ -702,6 +702,11 @@ internal sealed class GameDataProvider : IDisposable
     {
         var gauge = Plugin.JobGauges.Get<MNKGauge>();
 
+        // The Fury stacks of Dawntrail (they replaced Disciplined Fist, Demolish and the forms) are part of the gauge: one Opo-opo, one Raptor and up to two Coeurl.
+        var opo = gauge.OpoOpoFury;
+        var raptor = gauge.RaptorFury;
+        var coeurl = gauge.CoeurlFury;
+
         // The index of the colour of the row for each chakra: 0 Opo-opo, 1 Raptor, 2 Coeurl. The names of the enum are used because
         // the numbers have changed between versions of Dalamud.
         static int Chakra(string name) => name.Contains("opo", StringComparison.OrdinalIgnoreCase) ? 0
@@ -724,7 +729,9 @@ internal sealed class GameDataProvider : IDisposable
         {
             Pips("chakra", gauge.Chakra, 5),
             Slots("blitz", Chakra(gauge.BeastChakra1.ToString()), Chakra(gauge.BeastChakra2.ToString()), Chakra(gauge.BeastChakra3.ToString())),
-            Slots("nadi", lunar ? 0 : -1, solar ? 1 : -1)
+            Slots("nadi", lunar ? 0 : -1, solar ? 1 : -1),
+            // Four slots: Opo-opo, Raptor and the two of Coeurl. The index of the colour is the same as the one of the Beast Chakra row.
+            Slots("fury", opo > 0 ? 0 : -1, raptor > 0 ? 1 : -1, coeurl > 0 ? 2 : -1, coeurl > 1 ? 2 : -1)
         };
     }
 
@@ -1345,8 +1352,9 @@ internal sealed class GameDataProvider : IDisposable
     private static readonly Dictionary<(uint Job, string Row), string> RowUnlockActions = new()
     {
         [(20, "chakra")] = "Steel Peak",
-        [(20, "blitz")] = "Perfect Balance",
+        [(20, "blitz")] = "Masterful Blitz",
         [(20, "nadi")] = "Masterful Blitz",
+        [(20, "fury")] = "Twin Snakes",
         [(22, "lotd")] = "Geirskogul",
         [(22, "focus")] = "Wyrmwind Thrust",
         [(30, "ninki")] = "Mug",

@@ -329,12 +329,10 @@ internal sealed class JobsEditor
 
         if (jobId == 24)
         {
-            // The White Mage: one tab each, in the order the job learns them: the Dia bar (Aero, level 4), the lilies (52) and the blood lilies (74). The Dia bar is a row
-            // of the generic gauge and does not depend on the lily gauge; the lilies have the "Active" switch of the gauge (off: the game's own gauge is shown) and the
-            // blood lilies their own.
+            // The White Mage: one tab each, in the order the job learns them: the MP bar (Raise, level 12), the lilies (52) and the blood lilies (74). Dia is a tracker, not
+            // a gauge. The lilies have the "Active" switch of the gauge (off: the game's own gauge is shown) and the blood lilies their own.
             var whiteMage = settings.WhiteMage;
-            var dia = settings.Extra.For("WHM").Part("dia");
-            gauge.Add(new Item("g:dia", "Dia", () => dia.Show, value => dia.Show = value, () => editor.DrawGaugePart(jobId, "dia"), NeedsGauge: false));
+            gauge.Add(new Item("whm:mp", "MP Bar", null, null, () => editor.DrawWhiteMageMpPage(), NeedsGauge: false));
             gauge.Add(new Item("whm:lilies", "Lilies", () => whiteMage.Enabled, value => whiteMage.Enabled = value, () => editor.DrawWhiteMageLiliesPage(), NeedsGauge: false,
                 Tip: "Off: the game's own White Mage gauge is shown instead"));
             gauge.Add(new Item("whm:blood", "Blood lilies", () => whiteMage.ShowBloodLilies, value => whiteMage.ShowBloodLilies = value, () => editor.DrawWhiteMageBloodLiliesPage(), NeedsGauge: false));
@@ -344,6 +342,10 @@ internal sealed class JobsEditor
             // A generic gauge: one switch, and each row with its own switch and settings, in the order the job learns them.
             var job = settings.Extra.For(def.Abbr);
             master = new Master(() => job.Enabled, value => job.Enabled = value);
+
+            // The Summoner has its MP bar tab first: Resurrection is learned at level 12, before its gauge.
+            if (jobId == 27)
+                gauge.Add(new Item("smn:mp", "MP Bar", null, null, () => editor.DrawSummonerMpPage(), NeedsGauge: false));
 
             // The Reaper starts with its combo (Slice, level 1), before the Soul gauge.
             if (jobId == 39)
@@ -392,7 +394,14 @@ internal sealed class JobsEditor
         else if (JobGaugeEditor.HasCards(jobId))
         {
             // Jobs with a gauge of their own (tanks, healers, Red Mage, Warrior...): one item that opens its cards. The other jobs (crafters, gatherers,
-            // Beastmaster, Blue Mage) have no gauge.
+            // Beastmaster, Blue Mage) have no gauge. The healers that raise (Scholar, Astrologian, Sage) have the MP bar tab first: their raise is learned at level 12, before the gauge.
+            if (jobId == 28)
+                gauge.Add(new Item("sch:mp", "MP Bar", null, null, () => editor.DrawScholarMpPage(), NeedsGauge: false));
+            else if (jobId == 33)
+                gauge.Add(new Item("ast:mp", "MP Bar", null, null, () => editor.DrawAstrologianMpPage(), NeedsGauge: false));
+            else if (jobId == 40)
+                gauge.Add(new Item("sge:mp", "MP Bar", null, null, () => editor.DrawSageMpPage(), NeedsGauge: false));
+
             gauge.Add(new Item("gauge", "Gauge", null, null, () => editor.DrawJobCards(jobId)));
         }
 

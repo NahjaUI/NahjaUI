@@ -418,7 +418,7 @@ internal sealed class StatusRowRenderer
         // An enfeeblement that a cleanse can remove gets a coloured border (the color of the Appearance page). Only on friendly units, since
         // Esuna cannot be used on an enemy, and not in PvP, where there is no Esuna.
         if (friendly && !plugin.GameData.Current.Context.InPvP && GameNames.StatusCategory(status.Id) == 2 && GameNames.StatusCanDispel(status.Id))
-            BorderStyle.IconRect(drawList, pos, pos + size, ImGui.GetColorU32(GlobalColors.Current.DispelBorder), rounding, ImDrawFlags.None, thickness * 2f, true);
+            BorderStyle.IconRing(drawList, pos, pos + size, ImGui.GetColorU32(GlobalColors.Current.DispelBorder), rounding, ImDrawFlags.None, thickness, thickness * 2f);
 
         // The text size is in logical pixels (the fonts are already built scaled).
         var timerPx = Math.Clamp(row.TimerSize, 4, 64);

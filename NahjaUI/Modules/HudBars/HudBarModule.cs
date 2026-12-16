@@ -394,23 +394,28 @@ internal sealed class HudBarModule : IDisposable
         // Clicks only make sense on a real unit, and not while the boxes are being moved (they use the same place).
         // The target of target only selects with the left click: the game gives it no menu.
         if (isReal && !plugin.Layout.UnlockMode)
-            HandleClicks(element, unit, !ReferenceEquals(settings, plugin.Configuration.HudBars.TargetOfTarget));
+        {
+            var isToT = ReferenceEquals(settings, plugin.Configuration.HudBars.TargetOfTarget);
+
+            // The target of target shown as just its name (no frame): the click stays, but there is no bar to light up.
+            HandleClicks(element, unit, !isToT, veil: !isToT || settings.ShowFrame);
+        }
     }
 
     // ---------------------------------------------------------------- clicks
 
     // A see-through window exactly over the frame takes the mouse clicks, so the game does not get them.
     // Left click targets the unit. Right click opens the game's own menu for the unit.
-    private void HandleClicks(LayoutElement element, UnitSnapshot unit, bool contextMenu)
+    private void HandleClicks(LayoutElement element, UnitSnapshot unit, bool contextMenu, bool veil = true)
     {
         var (pos, size) = LayoutManager.GetRect(element.Layout);
-        HandleClicks(element.Id, pos, size, unit, contextMenu);
+        HandleClicks(element.Id, pos, size, unit, contextMenu, veil: veil);
     }
 
     // The same, for a box that is not a layout element of its own (the bars of the party list).
     // hitPos and hitSize: a bigger place that answers to the mouse than the one that is drawn (the veil stays on the bar). The Enmity List uses it so the whole row
     // of an enemy, and not only its thin bar, takes the mouseover and the click.
-    internal void HandleClicks(string id, Vector2 pos, Vector2 size, UnitSnapshot unit, bool contextMenu = true, Vector2? hitPos = null, Vector2? hitSize = null)
+    internal void HandleClicks(string id, Vector2 pos, Vector2 size, UnitSnapshot unit, bool contextMenu = true, Vector2? hitPos = null, Vector2? hitSize = null, bool veil = true)
     {
         if (size.X < 1f || size.Y < 1f)
             return;
@@ -434,12 +439,13 @@ internal sealed class HudBarModule : IDisposable
         cursorWanted = true;
         mouseOverEntityId = unit.EntityId;
 
-        // A light veil over the frame tells where the mouse is (and which unit a mouseover action will use).
-        ImGui.GetBackgroundDrawList().AddRectFilled(
-            pos,
-            pos + size,
-            ImGui.GetColorU32(new Vector4(1f, 1f, 1f, HoverLightenAlpha)),
-            MathF.Round(GlobalColors.Current.Rounding * UiScale.Overlay));
+        // A light veil over the frame tells where the mouse is (and which unit a mouseover action will use). Not when there is no frame to light up.
+        if (veil)
+            ImGui.GetBackgroundDrawList().AddRectFilled(
+                pos,
+                pos + size,
+                ImGui.GetColorU32(new Vector4(1f, 1f, 1f, HoverLightenAlpha)),
+                MathF.Round(GlobalColors.Current.Rounding * UiScale.Overlay));
 
         if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
@@ -533,6 +539,25 @@ internal sealed class HudBarModule : IDisposable
         var redMageSettings = plugin.Configuration.JobGauges.RedMage;
         if (ReferenceEquals(element, MpElement) && redMageSettings.ColorMpBar && unit is { JobId: 35, Level: >= 64 } && unit.Mp < 2400)
             fillColor = redMageSettings.MpLowColor;
+
+        // The jobs that raise with an MP cost of 2400 (the Red Mage with Verraise from level 64, the healers with their raise from level 12): below that there is not
+        // enough MP to raise someone, and the bar changes color.
+        if (ReferenceEquals(element, MpElement))
+        {
+            var jobGauges = plugin.Configuration.JobGauges;
+            if (unit is { JobId: 35, Level: >= 64 } && jobGauges.RedMage.ColorMpBar && unit.Mp < 2400)
+                fillColor = jobGauges.RedMage.MpLowColor;
+            else if (unit is { JobId: 24, Level: >= 12 } && jobGauges.WhiteMage.ColorMpBar && unit.Mp < 2400)
+                fillColor = jobGauges.WhiteMage.MpLowColor;
+            else if (unit is { JobId: 26 or 27, Level: >= 12 } && jobGauges.Summoner.ColorMpBar && unit.Mp < 2400)
+                fillColor = jobGauges.Summoner.MpLowColor;
+            else if (unit is { JobId: 28, Level: >= 12 } && jobGauges.Scholar.ColorMpBar && unit.Mp < 2400)
+                fillColor = jobGauges.Scholar.MpLowColor;
+            else if (unit is { JobId: 33, Level: >= 12 } && jobGauges.Astrologian.ColorMpBar && unit.Mp < 2400)
+                fillColor = jobGauges.Astrologian.MpLowColor;
+            else if (unit is { JobId: 40, Level: >= 12 } && jobGauges.Sage.ColorMpBar && unit.Mp < 2400)
+                fillColor = jobGauges.Sage.MpLowColor;
+        }
 
         var scale = UiScale.Overlay;
         var (pos, size) = LayoutManager.GetRect(element.Layout);
