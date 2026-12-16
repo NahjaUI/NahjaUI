@@ -89,7 +89,7 @@ internal sealed class StatusEffectsModule : IDisposable
 
     private void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
-        if (!plugin.Configuration.StatusEffects.Enabled)
+        if (!plugin.Configuration.StatusEffects.Enabled || !plugin.CanHideNative("status effects"))
             return;
 
         hider.Hide(args);
@@ -97,10 +97,16 @@ internal sealed class StatusEffectsModule : IDisposable
 
     // ---------------------------------------------------------------- drawing
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative()
+    {
+        var settings = plugin.Configuration.StatusEffects;
+        hider.ShowAgain(_ => settings.Enabled && plugin.CanHideNative("status effects"));
+    }
+
     public void Draw()
     {
         var settings = plugin.Configuration.StatusEffects;
-        hider.ShowAgain(_ => settings.Enabled);
         var snapshot = plugin.GameData.Current;
 
         // Never during combat: made-up data must not stay in a real fight (unlock mode is a choice of the player).

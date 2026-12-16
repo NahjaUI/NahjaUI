@@ -126,7 +126,7 @@ internal sealed class AllianceListModule : IDisposable
 
     private unsafe void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
-        if (!plugin.Configuration.HudBars.Alliance.Enabled)
+        if (!plugin.Configuration.HudBars.Alliance.Enabled || !plugin.CanHideNative("alliance list", "alliance"))
             return;
 
         hider.Hide(args);
@@ -134,10 +134,16 @@ internal sealed class AllianceListModule : IDisposable
 
     // ---------------------------------------------------------------- drawing
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative()
+    {
+        var settings = plugin.Configuration.HudBars.Alliance;
+        hider.ShowAgain(_ => settings.Enabled && plugin.CanHideNative("alliance list", "alliance"));
+    }
+
     public void Draw()
     {
         var settings = plugin.Configuration.HudBars.Alliance;
-        hider.ShowAgain(_ => settings.Enabled);
 
         // Never during combat: made-up data must not stay in a real fight (unlock mode is a choice of the player).
         var preview = ((PreviewRequested || plugin.Layout.IsPreviewing(AllianceElement.Id)) && !plugin.GameData.Current.Context.InCombat) || plugin.Layout.UnlockMode;

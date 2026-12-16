@@ -91,7 +91,7 @@ internal sealed class DutyActionsModule : IDisposable
     private void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
         var settings = plugin.Configuration.DutyActions;
-        if (settings.Enabled)
+        if (settings.Enabled && plugin.CanHideNative("duty actions"))
             hider.Hide(args);
     }
 
@@ -103,13 +103,18 @@ internal sealed class DutyActionsModule : IDisposable
         hider.ShowAll();
     }
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative()
+    {
+        var settings = plugin.Configuration.DutyActions;
+        hider.ShowAgain(_ => settings.Enabled && plugin.CanHideNative("duty actions"));
+    }
+
     public void Draw()
     {
         var settings = plugin.Configuration.DutyActions;
         var preview = previewThisFrame || plugin.Layout.IsPreviewing(Element.Id) || plugin.Layout.UnlockMode;
         previewThisFrame = false;
-
-        hider.ShowAgain(_ => settings.Enabled);
 
         if (!settings.Enabled)
             return;

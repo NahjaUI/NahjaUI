@@ -29,6 +29,16 @@ internal sealed class GameDataProvider : IDisposable
     private long frame;
     private int consecutiveErrors;
 
+    // The sections of the snapshot that failed to read in the frame being built, and the ones already logged (one log line per failure, not one per frame).
+    private readonly HashSet<string> failedNow = new();
+    private readonly HashSet<string> failedLogged = new();
+    private readonly HashSet<string> knownSections = new();
+
+    /// <summary>The names of the sections of the snapshot that have been read so far (the plugin checks the health of each one every frame).</summary>
+    public IReadOnlyCollection<string> KnownSections => knownSections;
+
+    private static readonly HashSet<string> AllFailed = new() { GameSnapshot.AllSections };
+
     // The game only refreshes the remaining time of many statuses every few seconds (the ones of other players, for example).
     // To show a smooth countdown, the first time a given value is seen is remembered and the time that has passed since then
     // is taken off. When the game sends a new value, it wins. Key = (unit, status, who applied it).
@@ -110,7 +120,7 @@ internal sealed class GameDataProvider : IDisposable
         catch (Exception ex)
         {
             // One failing frame must never break the plugin: show an empty snapshot and log the first error only.
-            Current = GameSnapshot.Empty with { Frame = frame };
+            Current = GameSnapshot.Empty with { Frame = frame, FailedSections = AllFailed };
             LastError = ex.Message;
 
             consecutiveErrors++;
@@ -121,9 +131,31 @@ internal sealed class GameDataProvider : IDisposable
         LastBuildMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
+    // Reads one section of the snapshot on its own. If the read fails (a game update moved something), only that section stays empty and
+    // the rest of the snapshot is built as usual. The failure is remembered for this frame (GameSnapshot.Failed) and logged once.
+    private T Section<T>(string name, Func<T> read, T fallback)
+    {
+        knownSections.Add(name);
+        try
+        {
+            var value = read();
+            if (failedLogged.Count > 0)
+                failedLogged.Remove(name);
+            return value;
+        }
+        catch (Exception ex)
+        {
+            failedNow.Add(name);
+            if (failedLogged.Add(name))
+                Plugin.Log.Error(ex, $"NahjaUI: failed to read the '{name}' section of the game snapshot.");
+            return fallback;
+        }
+    }
+
     private GameSnapshot Build()
     {
         frame++;
+        failedNow.Clear();
 
         var localPlayer = Plugin.ObjectTable.LocalPlayer;
         if (localPlayer is null || !Plugin.PlayerState.IsLoaded)
@@ -138,18 +170,21 @@ internal sealed class GameDataProvider : IDisposable
 
         // The game's option to show the party list while alone (the name says "off": 0 means it is shown).
         // It can live in the UI control options or in the UI config ones depending on the game version: both are asked.
-        var soloRaw = -1;
-        if (Plugin.GameConfig.UiControl.TryGet("PartyListSoloOff", out uint rawValue))
-            soloRaw = (int)rawValue;
-        else if (Plugin.GameConfig.UiConfig.TryGet("PartyListSoloOff", out uint rawConfigValue))
-            soloRaw = (int)rawConfigValue;
+        var soloRaw = Section("solo option", () =>
+        {
+            if (Plugin.GameConfig.UiControl.TryGet("PartyListSoloOff", out uint rawValue))
+                return (int)rawValue;
+            if (Plugin.GameConfig.UiConfig.TryGet("PartyListSoloOff", out uint rawConfigValue))
+                return (int)rawConfigValue;
+            return -1;
+        }, -1);
 
         var soloShown = soloRaw == 0;
 
         // The chocobo companion, out or not (the list of the game only shows it in a party; the trackers count it as a party member).
-        var companion = FindChocobo(localPlayer);
+        var companion = Section<IBattleNpc?>("companion", () => FindChocobo(localPlayer), null);
 
-        var context = new ContextSnapshot(
+        var context = Section("context", () => new ContextSnapshot(
             Plugin.ClientState.TerritoryType,
             Plugin.Condition[ConditionFlag.InCombat],
             Plugin.Condition[ConditionFlag.BoundByDuty],
@@ -159,41 +194,43 @@ internal sealed class GameDataProvider : IDisposable
             Plugin.ClientState.IsPvP,
             Plugin.ClientState.IsPvPExcludingDen,
             localPlayer.StatusFlags.HasFlag(StatusFlags.WeaponOut),
-            companion is not null);
+            companion is not null), ContextSnapshot.None);
 
+        // The player is the base of everything: if it cannot be read, the whole snapshot stays empty (see OnUpdate).
         var player = WithGaugeStatuses(ToUnit(localPlayer));
-        var targetUnit = ToUnit(target);
+        var targetUnit = Section("target", () => ToUnit(target), null);
 
         var snapshot = new GameSnapshot(
             true,
             player,
             targetUnit,
-            ToUnit(Plugin.TargetManager.FocusTarget),
-            ToUnit(TargetOfTarget(target, localPlayer)),
-            BuildParty(),
+            Section("focus", () => ToUnit(Plugin.TargetManager.FocusTarget), null),
+            Section("target of target", () => ToUnit(TargetOfTarget(target, localPlayer)), null),
+            Section<IReadOnlyList<UnitSnapshot>>("party", BuildParty, Array.Empty<UnitSnapshot>()),
             context,
-            BuildCooldowns(),
+            Section<IReadOnlyDictionary<uint, CooldownSnapshot>>("cooldowns", BuildCooldowns, new Dictionary<uint, CooldownSnapshot>()),
             frame,
-            BuildWhiteMageGauge(player),
-            BuildWarriorGauge(player),
-            BuildChocobo(soloShown, companion),
-            BuildNamePlates(),
-            BuildPaladinGauge(player),
-            BuildCombo(),
-            BuildEnmityList(localPlayer),
-            BuildRedMageGauge(player),
-            BuildLimitBreak(context),
-            BuildFrontlineGauge(context),
-            BuildDarkKnightGauge(player),
-            BuildGunbreakerGauge(player),
-            BuildScholarGauge(player),
-            BuildAstrologianGauge(player),
-            BuildSageGauge(player),
-            BuildExtraGauge(player, targetUnit),
-            BuildGcd(),
-            BuildAlliance(),
-            BuildAllianceLetters(),
-            BuildOwnAllianceLetter());
+            Section("white mage gauge", () => BuildWhiteMageGauge(player), null),
+            Section("warrior gauge", () => BuildWarriorGauge(player), null),
+            Section("chocobo", () => BuildChocobo(soloShown, companion), null),
+            Section<IReadOnlyList<NamePlateSnapshot>?>("nameplates", BuildNamePlates, null),
+            Section("paladin gauge", () => BuildPaladinGauge(player), null),
+            Section<ComboSnapshot?>("combo", BuildCombo, null),
+            Section<IReadOnlyList<EnemyEntrySnapshot>?>("enmity list", () => BuildEnmityList(localPlayer), null),
+            Section("red mage gauge", () => BuildRedMageGauge(player), null),
+            Section("limit break", () => BuildLimitBreak(context), null),
+            Section("frontline", () => BuildFrontlineGauge(context), null),
+            Section("dark knight gauge", () => BuildDarkKnightGauge(player), null),
+            Section("gunbreaker gauge", () => BuildGunbreakerGauge(player), null),
+            Section("scholar gauge", () => BuildScholarGauge(player), null),
+            Section("astrologian gauge", () => BuildAstrologianGauge(player), null),
+            Section("sage gauge", () => BuildSageGauge(player), null),
+            Section("extra gauge", () => BuildExtraGauge(player, targetUnit), null),
+            Section<GcdSnapshot?>("gcd", BuildGcd, null),
+            Section<IReadOnlyList<UnitSnapshot?>?>("alliance", BuildAlliance, null),
+            Section<string?>("alliance letters", BuildAllianceLetters, null),
+            Section("own alliance letter", BuildOwnAllianceLetter, '\0'),
+            failedNow.Count > 0 ? new HashSet<string>(failedNow) : null);
 
         // The statuses seen this frame are the ones to remember for the next one.
         (statusClock, nextStatusClock) = (nextStatusClock, statusClock);

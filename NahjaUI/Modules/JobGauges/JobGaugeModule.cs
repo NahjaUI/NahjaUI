@@ -421,9 +421,40 @@ internal sealed partial class JobGaugeModule : IDisposable
         hider.Hide(args);
     }
 
+    // The section of the game data that holds what each game gauge window shows.
+    private string GaugeSection(string windowName)
+    {
+        if (windowName == NativeFrontline)
+            return "frontline";
+
+        if (windowName == NativeLimitBreak)
+            return "limit break";
+
+        if (ExtraGauges.JobOfWindow.ContainsKey(windowName))
+            return "extra gauge";
+
+        return windowName switch
+        {
+            NativeWarriorGauge => "warrior gauge",
+            NativePaladinGauge => "paladin gauge",
+            NativeRedMageGauge => "red mage gauge",
+            NativeDarkKnightGauge or NativeDarkside => "dark knight gauge",
+            NativeGunbreakerGauge => "gunbreaker gauge",
+            NativeArcanistGauge => plugin.GameData.Current.Player?.JobId == SummonerJobId ? "extra gauge" : "scholar gauge",
+            NativeScholarGauge or NativeScholarGauge2 => "scholar gauge",
+            NativeAstrologianGauge or NativeAstrologianGauge2 => "astrologian gauge",
+            NativeSageGauge or NativeSageGauge2 => "sage gauge",
+            _ => "white mage gauge"
+        };
+    }
+
     // Does this module want the game's gauge window hidden right now?
     private bool HidesNative(string windowName)
     {
+        // The game's gauge stays when this module is not working or the data of that gauge could not be read.
+        if (!plugin.CanHideNative("job gauges", GaugeSection(windowName)))
+            return false;
+
         // The Frontline gauge only exists in PvP, and only while ours is really drawn (the game gave us its values).
         if (windowName == NativeFrontline)
             return plugin.GameData.Current.Context.InPvPMatch && plugin.Configuration.JobGauges.Frontline is { Enabled: true }
@@ -509,9 +540,11 @@ internal sealed partial class JobGaugeModule : IDisposable
             plugin.GameCover.Draw(pos, size, 120f * UiScale.Overlay, draw);
     }
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative() => hider.ShowAgain(HidesNative);
+
     private void DrawGauges()
     {
-        hider.ShowAgain(HidesNative);
         var snapshot = plugin.GameData.Current;
 
         // Unlock mode started from the Jobs page: everything behaves as in PvE or in PvP, as that page asked, whatever the player is doing.

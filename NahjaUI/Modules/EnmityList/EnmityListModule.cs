@@ -90,7 +90,7 @@ internal sealed class EnmityListModule : IDisposable
     private unsafe void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
         var settings = plugin.Configuration.EnmityList;
-        if (!settings.Enabled)
+        if (!settings.Enabled || !plugin.CanHideNative("enmity list", "enmity list"))
             return;
 
         // The enmity list does not exist in PvP: the game's own is left alone.
@@ -100,11 +100,18 @@ internal sealed class EnmityListModule : IDisposable
         hider.Hide(args);
     }
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative()
+    {
+        var settings = plugin.Configuration.EnmityList;
+        var inPvp = plugin.GameData.Current.Context.InPvP;
+        hider.ShowAgain(_ => settings.Enabled && !inPvp && plugin.CanHideNative("enmity list", "enmity list"));
+    }
+
     public void Draw()
     {
         var settings = plugin.Configuration.EnmityList;
         var inPvp = plugin.GameData.Current.Context.InPvP;
-        hider.ShowAgain(_ => settings.Enabled && !inPvp);
 
         // Tell the provider whether to read the list at all (it costs nothing while this is off, or in PvP).
         plugin.GameData.WantEnmityList = settings.Enabled && !inPvp;

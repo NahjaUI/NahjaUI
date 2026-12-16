@@ -292,6 +292,22 @@ public sealed class Plugin : IDalamudPlugin
 
         Guard("cover areas", GameCover.DrawAreas);
 
+        // The game windows we replaced come back by themselves when their replacement is not working (see ModuleHealth).
+        var healthSnapshot = GameData.Current;
+        health.FrameData(NahjaUI.Game.GameSnapshot.AllSections, !healthSnapshot.Failed(NahjaUI.Game.GameSnapshot.AllSections));
+        foreach (var section in GameData.KnownSections)
+            health.FrameData(section, !healthSnapshot.Failed(section));
+
+        Guard("native frames", HudBarSystem.RestoreNative);
+        Guard("native status effects", StatusEffectsSystem.RestoreNative);
+        Guard("native party list", PartyListSystem.RestoreNative);
+        Guard("native alliance list", AllianceListSystem.RestoreNative);
+        Guard("native enmity list", EnmityListSystem.RestoreNative);
+        Guard("native progress bars", ProgressBarSystem.RestoreNative);
+        Guard("native job gauges", JobGaugeSystem.RestoreNative);
+        Guard("native duty actions", DutyActionsSystem.RestoreNative);
+        Guard("native nameplates", NamePlateSystem.RestoreNative);
+
         // Drawn first, so the nameplates stay under every frame (the player's, the target's, the enemies', the party's).
         Guard("nameplates", NamePlateSystem.Draw);
         Guard("frames", HudBarSystem.Draw);
@@ -521,6 +537,29 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly System.Collections.Generic.Dictionary<string, GuardState> guards = new();
 
+    // Which parts are working right now. The game's windows that we replace are hidden only while their replacement is healthy.
+    private readonly NahjaUI.Game.ModuleHealth health = new();
+
+    /// <summary>True if the game window replaced by this part may stay hidden: the part draws without errors and the game data it needs could be read.</summary>
+    internal bool CanHideNative(string part) => health.IsHealthy(part) && health.IsDataHealthy(NahjaUI.Game.GameSnapshot.AllSections);
+
+    /// <summary>The same, and the section of the game data that the part reads for this window must have been read well too.</summary>
+    internal bool CanHideNative(string part, string section) => CanHideNative(part) && health.IsDataHealthy(section);
+
+    internal bool CanHideNative(string part, string[] sections)
+    {
+        if (!CanHideNative(part))
+            return false;
+
+        foreach (var section in sections)
+        {
+            if (!health.IsDataHealthy(section))
+                return false;
+        }
+
+        return true;
+    }
+
     // Runs one part of the frame. An error is written to the log (once per pause, not once per frame); after 3 failures in a row the
     // part rests for 10 seconds and then tries again, so a broken part costs nothing and a temporary problem fixes itself.
     private void Guard(string name, System.Action action)
@@ -535,9 +574,11 @@ public sealed class Plugin : IDalamudPlugin
         {
             action();
             state.Failures = 0;
+            health.Frame(name, true);
         }
         catch (System.Exception ex)
         {
+            health.Frame(name, false);
             state.Failures++;
             if (state.Failures >= 3)
             {

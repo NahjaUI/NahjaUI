@@ -281,6 +281,11 @@ internal sealed class HudBarModule : IDisposable
     {
         var frames = plugin.Configuration.HudBars;
 
+        // The game's window stays when this module is not working or the data of the unit it shows could not be read.
+        var section = windowName == NativeFocusBar ? "focus" : "target";
+        if (windowName == NativePlayerBar ? !plugin.CanHideNative("frames") : !plugin.CanHideNative("frames", section))
+            return false;
+
         switch (windowName)
         {
             case NativeTargetStatuses:
@@ -305,9 +310,11 @@ internal sealed class HudBarModule : IDisposable
 
     // ---------------------------------------------------------------- drawing
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative() => hider.ShowAgain(HidesNative);
+
     public void Draw()
     {
-        hider.ShowAgain(HidesNative);
         var snapshot = plugin.GameData.Current;
         // The preview of a page of the menu is never shown during combat (made-up data must not stay in a real fight); unlock mode is a choice of the player.
         var menuPreview = (PreviewRequested

@@ -31,6 +31,9 @@ internal sealed class PartyListModule : IDisposable
 
     private static readonly string[] NativeLists = { NativePartyList };
 
+    // The sections of the game data this list needs: if one fails, the game's list stays.
+    private static readonly string[] HealthSections = { "party", "context" };
+
     // Class job ids of the roles and of the jobs that can raise a dead member.
     private static readonly uint[] TankJobs = { 1, 19, 3, 21, 32, 37 };
     private static readonly uint[] HealerJobs = { 6, 24, 26, 28, 33, 40 };
@@ -196,18 +199,23 @@ internal sealed class PartyListModule : IDisposable
     private unsafe void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
         var look = plugin.Configuration.HudBars.Party.Look;
-        if (!look.Enabled)
+        if (!look.Enabled || !plugin.CanHideNative("party list", HealthSections))
             return;
 
         hider.Hide(args);
+    }
+
+    /// <summary>Gives the game's list back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative()
+    {
+        var look = plugin.Configuration.HudBars.Party.Look;
+        hider.ShowAgain(_ => look.Enabled && plugin.CanHideNative("party list", HealthSections));
     }
 
     // ---------------------------------------------------------------- drawing
 
     public void Draw()
     {
-        var hideLook = plugin.Configuration.HudBars.Party.Look;
-        hider.ShowAgain(_ => hideLook.Enabled);
         var snapshot = plugin.GameData.Current;
         // The page of the menu asks for the preview every frame it is open; never during combat, so a made-up member can't stay in a real fight.
         var menuPreview = PreviewRequested && !snapshot.Context.InCombat;

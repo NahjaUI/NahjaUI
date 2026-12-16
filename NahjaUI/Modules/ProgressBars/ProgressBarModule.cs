@@ -92,11 +92,7 @@ internal sealed class ProgressBarModule : IDisposable
     // Runs right before the game draws one of its own progress bars: marking it invisible makes the game skip it.
     private unsafe void OnNativePreDraw(AddonEvent type, AddonArgs args)
     {
-        var settings = args.AddonName == NativePlayerBar
-            ? plugin.Configuration.ProgressBars.Player
-            : plugin.Configuration.ProgressBars.Target;
-
-        if (!settings.Enabled)
+        if (!HidesNative(args.AddonName))
             return;
 
         // Skipping the game's own drawing hides the bar completely. Only clearing the "visible" flag was not enough:
@@ -114,12 +110,19 @@ internal sealed class ProgressBarModule : IDisposable
     private bool HidesNative(string windowName)
     {
         var settings = windowName == NativePlayerBar ? plugin.Configuration.ProgressBars.Player : plugin.Configuration.ProgressBars.Target;
+
+        // The game's bar stays when this module is not working or (for the target's) the data of the target could not be read.
+        if (windowName == NativePlayerBar ? !plugin.CanHideNative("progress bars") : !plugin.CanHideNative("progress bars", "target"))
+            return false;
+
         return settings.Enabled;
     }
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative() => hider.ShowAgain(HidesNative);
+
     public void Draw()
     {
-        hider.ShowAgain(HidesNative);
         var snapshot = plugin.GameData.Current;
         // Never during combat: a made-up cast must not stay in a real fight (unlock mode is a choice of the player).
         var preview = (PreviewRequested && !snapshot.Context.InCombat) || plugin.Layout.UnlockMode;

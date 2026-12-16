@@ -249,8 +249,15 @@ internal sealed record GameSnapshot(
     GcdSnapshot? Gcd = null,
     IReadOnlyList<UnitSnapshot?>? Alliance = null,
     string? AllianceLetters = null,
-    char OwnAllianceLetter = '\0')
+    char OwnAllianceLetter = '\0',
+    IReadOnlySet<string>? FailedSections = null)
 {
+    /// <summary>True when the read of this section of the snapshot failed this frame (a game update moved something). The section is then empty.</summary>
+    public bool Failed(string section) => FailedSections is not null && (FailedSections.Contains(section) || FailedSections.Contains(AllSections));
+
+    /// <summary>Marks the whole snapshot as failed (the base of it could not be read).</summary>
+    public const string AllSections = "*";
+
     public static readonly GameSnapshot Empty = new(
         false, null, null, null, null, Array.Empty<UnitSnapshot>(), ContextSnapshot.None,
         new Dictionary<uint, CooldownSnapshot>(), 0);

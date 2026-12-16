@@ -195,7 +195,7 @@ internal sealed class NamePlateModule : IDisposable
         var settings = plugin.Configuration.NamePlates;
         // The game's progress bar of the target goes away when our progress bar replaces it for the enemies.
         var replaced = settings.EnemyNpcs.Active && settings.EnemyNpcs.ShowProgressBar || settings.EnemyPlayers.Active && settings.EnemyPlayers.ShowProgressBar;
-        if (!settings.Enabled || !replaced)
+        if (!settings.Enabled || !replaced || !plugin.CanHideNative("nameplates", "nameplates"))
             return;
 
         hider.Hide(args);
@@ -205,7 +205,7 @@ internal sealed class NamePlateModule : IDisposable
     private unsafe void OnNativeTargetCursorPreDraw(AddonEvent type, AddonArgs args)
     {
         var settings = plugin.Configuration.NamePlates;
-        if (!settings.Enabled)
+        if (!settings.Enabled || !plugin.CanHideNative("nameplates", "nameplates"))
             return;
 
         hider.Hide(args);
@@ -215,7 +215,7 @@ internal sealed class NamePlateModule : IDisposable
     private bool HidesNative(string windowName)
     {
         var settings = plugin.Configuration.NamePlates;
-        if (!settings.Enabled)
+        if (!settings.Enabled || !plugin.CanHideNative("nameplates", "nameplates"))
             return false;
 
         if (windowName != NativeTargetCursor[0])
@@ -226,9 +226,11 @@ internal sealed class NamePlateModule : IDisposable
         return true;
     }
 
+    /// <summary>Gives the game's window back when ours is off or not working. Runs every frame from Plugin.Draw, even while our Draw is resting after a failure.</summary>
+    public void RestoreNative() => hider.ShowAgain(HidesNative);
+
     public void Draw()
     {
-        hider.ShowAgain(HidesNative);
         var settings = plugin.Configuration.NamePlates;
 
         // Tell the provider whether to read the plates at all (it costs nothing while this is off).
