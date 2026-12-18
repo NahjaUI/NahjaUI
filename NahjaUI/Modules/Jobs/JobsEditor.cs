@@ -351,6 +351,10 @@ internal sealed class JobsEditor
             if (jobId == 39)
                 gauge.Add(new Item("rpr:combo", "Combo", null, null, () => editor.DrawReaperComboPage()));
 
+            // The Dragoon starts with its combo (True Thrust, level 1), before the Life of the Dragon bar.
+            if (jobId == 22)
+                gauge.Add(new Item("drg:combo", "Combo", null, null, () => editor.DrawDragoonComboPage()));
+
             foreach (var part in def.Parts.Where(row => row.Listed).OrderBy(row => row.Level))
             {
                 var partSettings = job.Part(part.Id);
@@ -448,6 +452,15 @@ internal sealed class JobsEditor
                 auras.Add(new AuraSwitch("Dark Arts", () => darkKnight.ShowDarkArtsAura, value => darkKnight.ShowDarkArtsAura = value, "Edge of Shadow and Flood of Shadow cost no MP"));
                 auras.Add(new AuraSwitch("Salt and Darkness", () => darkKnight.ShowSaltAndDarknessAura, value => darkKnight.ShowSaltAndDarknessAura = value, "Salted Earth is on and Salt and Darkness is ready: it can be used once for each Salted Earth"));
                 auras.Add(new AuraSwitch("Disesteem", () => darkKnight.ShowDisesteemAura, value => darkKnight.ShowDisesteemAura = value, "Scorn is on (30 seconds after Living Shadow): Disesteem can be used"));
+                break;
+            case 22:
+                // In the order the Dragoon learns them: Mirage Dive (68), Nastrond (70), Stardiver (80), Rise of the Dragon (92) and Starcross (100).
+                var dragoon = settings.Dragoon;
+                auras.Add(new AuraSwitch("Mirage Dive", () => dragoon.ShowMirageDiveAura, value => dragoon.ShowMirageDiveAura = value, "Dive Ready, 15 seconds after Jump or High Jump"));
+                auras.Add(new AuraSwitch("Nastrond", () => dragoon.ShowNastrondAura, value => dragoon.ShowNastrondAura = value, "Nastrond Ready, 30 seconds after Geirskogul"));
+                auras.Add(new AuraSwitch("Stardiver", () => dragoon.ShowStardiverAura, value => dragoon.ShowStardiverAura = value, "Life of the Dragon is on and Stardiver is ready (the same place as Starcross)"));
+                auras.Add(new AuraSwitch("Rise of the Dragon", () => dragoon.ShowRiseOfTheDragonAura, value => dragoon.ShowRiseOfTheDragonAura = value, "Dragon's Flight, 30 seconds after Dragonfire Dive"));
+                auras.Add(new AuraSwitch("Starcross", () => dragoon.ShowStarcrossAura, value => dragoon.ShowStarcrossAura = value, "Starcross Ready, 20 seconds after Stardiver (the same place as Stardiver)"));
                 break;
             case 21:
                 // In the order the Warrior learns them: Primal Rend (90), Primal Wrath (96) and Primal Ruination (100).

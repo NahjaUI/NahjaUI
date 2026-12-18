@@ -87,6 +87,8 @@ internal sealed partial class JobGaugeModule
         "disesteem_left", "disesteem_right", "disesteem_left_gray", "disesteem_right_gray",
         "salt_and_darkness", "salt_and_darkness_gray",
         "dark_arts", "dark_arts_gray",
+        "nastrond_left", "nastrond_right", "nastrond_left_gray", "nastrond_right_gray", "stardiver_left", "stardiver_right", "stardiver_left_gray", "stardiver_right_gray",
+        "starcross_left", "starcross_right", "starcross_left_gray", "starcross_right_gray", "rise_of_the_dragon", "rise_of_the_dragon_gray", "mirage_dive", "mirage_dive_gray",
         "prefulgence", "prefulgence_gray", "thorned_flourish", "thorned_flourish_gray"
     };
 

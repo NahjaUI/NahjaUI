@@ -67,13 +67,14 @@ internal sealed partial class JobGaugeModule
             Height = 90
         });
 
-        // Above the arch of Fan Dance IV (Flourish and Standard Finish can give both at once).
+        // Hung from the arch of Fan Dance IV, above it (Flourish and Standard Finish can give both at once).
         LastDanceElement = plugin.Layout.Register("gauge.dnc.lastdance", "Dancer Last Dance aura", new ElementLayout
         {
+            AttachTo = "gauge.dnc.fourfold",
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
-            OffsetY = -60,
+            OffsetY = -30,
             Width = 150,
             Height = 90
         });

@@ -422,6 +422,53 @@ internal sealed class JobGaugeEditor
         DrawReaperCombo(plugin.Configuration.JobGauges.Reaper);
     }
 
+    internal void DrawDragoonComboPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 22;
+        DrawDragoonCombo(plugin.Configuration.JobGauges.Dragoon);
+    }
+
+    // The combo pips of the Dragoon (like the Reaper's).
+    private void DrawDragoonCombo(DragoonGaugeSettings settings)
+    {
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_drg_combo", 11, () =>
+        {
+            Widgets.SectionLabel("Combo");
+            Check("Show the combo pips (up to 5 for the single-target combo, 3 for the area combo)", settings.ShowCombo, v => settings.ShowCombo = v);
+            Check("Show empty combo pips while there is no combo", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            Check("Start the combo pips from the right: the first step is the one on the right (all combos)", plugin.Configuration.JobGauges.ComboFromRight, v => plugin.Configuration.JobGauges.ComboFromRight = v);
+            ImGui.Spacing();
+            SizeControls("Combo pips", plugin.JobGaugeSystem.DragoonComboElement.Layout);
+            Slider("Space between the combo pips (px)", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
+            ImGui.Spacing();
+
+            var color = settings.ComboPipColor;
+            if (Widgets.ColorSetting("Pip color (Vorpal Thrust line)##drg_combo", ref color, original.ComboPipColor))
+            {
+                settings.ComboPipColor = color;
+                plugin.RequestSave();
+            }
+
+            // The other single-target line (Disembowel, Chaos Thrust, Wheeling Thrust): its pips have this color from the second step.
+            var disembowelColor = settings.DisembowelColor;
+            if (Widgets.ColorSetting("Pip color (Disembowel line)##drg_disembowel", ref disembowelColor, original.DisembowelColor))
+            {
+                settings.DisembowelColor = disembowelColor;
+                plugin.RequestSave();
+            }
+
+            // The area combo (Doom Spike, Sonic Thrust, Coerthan Torment): three pips in another color.
+            var aoeColor = settings.AoeColor;
+            if (Widgets.ColorSetting("AoE pip color##drg_aoe", ref aoeColor, original.AoeColor))
+            {
+                settings.AoeColor = aoeColor;
+                plugin.RequestSave();
+            }
+        });
+    }
+
     // The combo pips of the Reaper (like the Paladin's).
     private void DrawReaperCombo(ReaperGaugeSettings settings)
     {

@@ -48,8 +48,10 @@ internal static class ExtraGauges
 
         new(22, "DRG", "Dragoon", new GaugePartDef[]
         {
-            new("lotd", "Life of the Dragon", 6, new[] { C(0.90f, 0.40f, 0.30f) }, new[] { "Life of the Dragon" }),
-            new("focus", "Firstminds' Focus", 6, new[] { C(0.55f, 0.75f, 1f) }, new[] { "Focus" })
+            // The colors of the game's gauge (the Lodestone job guide image): Life of the Dragon is red; Blood of the Dragon, which it replaces at level 70, is cyan.
+            new("lotd", "Life of the Dragon", 6, new[] { C(0.88f, 0.26f, 0.26f), C(0.28f, 0.74f, 0.91f) }, new[] { "Life of the Dragon", "Blood of the Dragon" }),
+            // The chevrons of the game's gauge: a glowing pink-white (measured on the Lodestone job guide image).
+            new("focus", "Firstminds' Focus", 6, new[] { C(0.96f, 0.72f, 0.96f) }, new[] { "Focus" })
         }, new[] { "JobHudDRG0" }, new GaugePartSnapshot[]
         {
             new("lotd", GaugePartKind.Bar, 12000, 20000, Text: "12"),

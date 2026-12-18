@@ -709,7 +709,7 @@ internal sealed class GameDataProvider : IDisposable
         GaugePartSnapshot[]? parts = player.JobId switch
         {
             20 => BuildMonk(),
-            22 => BuildDragoon(),
+            22 => BuildDragoon(player),
             30 => BuildNinja(),
             34 => BuildSamurai(),
             39 => BuildReaper(),
@@ -772,14 +772,17 @@ internal sealed class GameDataProvider : IDisposable
         };
     }
 
-    private static GaugePartSnapshot[] BuildDragoon()
+    private static GaugePartSnapshot[] BuildDragoon(UnitSnapshot player)
     {
         var gauge = Plugin.JobGauges.Get<DRGGauge>();
         float life = gauge.IsLOTDActive ? Math.Max((short)0, gauge.LOTDTimer) : 0f;
 
+        // Life of the Dragon is the upgrade of Blood of the Dragon (level 70 and its quest, the one that gives Nastrond): same timer, another colour (0 red, 1 cyan).
+        var variant = GaugeLearned(player, 22, "Nastrond") ? 0 : 1;
+
         return new[]
         {
-            Bar("lotd", life, 20000f, life > 0f ? Secs(life) : null),
+            Bar("lotd", life, 20000f, life > 0f ? Secs(life) : null, variant),
             Pips("focus", gauge.FirstmindsFocusCount, 2)
         };
     }

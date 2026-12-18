@@ -57,13 +57,14 @@ internal sealed partial class JobGaugeModule
 
     private void RegisterFreeCureElement()
     {
-        // Above the character, like the arch of Thunderhead (the two jobs never meet).
+        // Hung from the arch of Divine Grace, above it (the two can be on together).
         FreeCureElement = plugin.Layout.Register("gauge.whm.freecure", "White Mage Freecure aura", new ElementLayout
         {
+            AttachTo = "gauge.whm.divinegrace",
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
-            OffsetY = -60,
+            OffsetY = -30,
             Width = 150,
             Height = 90
         });

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.9.0</Version>
+    <Version>0.6.9.1</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Nahja Stark</Author>
     <Name>NahjaUI</Name>
@@ -104,6 +104,22 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\salt_and_darkness_gray.png" LogicalName="Aura.salt_and_darkness_gray.png" />
     <EmbeddedResource Include="Assets\Auras\dark_arts.png" LogicalName="Aura.dark_arts.png" />
     <EmbeddedResource Include="Assets\Auras\dark_arts_gray.png" LogicalName="Aura.dark_arts_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\nastrond_left.png" LogicalName="Aura.nastrond_left.png" />
+    <EmbeddedResource Include="Assets\Auras\nastrond_left_gray.png" LogicalName="Aura.nastrond_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\nastrond_right.png" LogicalName="Aura.nastrond_right.png" />
+    <EmbeddedResource Include="Assets\Auras\nastrond_right_gray.png" LogicalName="Aura.nastrond_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\stardiver_left.png" LogicalName="Aura.stardiver_left.png" />
+    <EmbeddedResource Include="Assets\Auras\stardiver_left_gray.png" LogicalName="Aura.stardiver_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\stardiver_right.png" LogicalName="Aura.stardiver_right.png" />
+    <EmbeddedResource Include="Assets\Auras\stardiver_right_gray.png" LogicalName="Aura.stardiver_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\starcross_left.png" LogicalName="Aura.starcross_left.png" />
+    <EmbeddedResource Include="Assets\Auras\starcross_left_gray.png" LogicalName="Aura.starcross_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\starcross_right.png" LogicalName="Aura.starcross_right.png" />
+    <EmbeddedResource Include="Assets\Auras\starcross_right_gray.png" LogicalName="Aura.starcross_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\rise_of_the_dragon.png" LogicalName="Aura.rise_of_the_dragon.png" />
+    <EmbeddedResource Include="Assets\Auras\rise_of_the_dragon_gray.png" LogicalName="Aura.rise_of_the_dragon_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\mirage_dive.png" LogicalName="Aura.mirage_dive.png" />
+    <EmbeddedResource Include="Assets\Auras\mirage_dive_gray.png" LogicalName="Aura.mirage_dive_gray.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_3_marks_left.png" LogicalName="Aura.atonement_3_marks_left.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_2_marks_left.png" LogicalName="Aura.atonement_2_marks_left.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_1_marks_left.png" LogicalName="Aura.atonement_1_marks_left.png" />

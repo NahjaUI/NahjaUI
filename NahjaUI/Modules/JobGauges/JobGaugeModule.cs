@@ -37,6 +37,8 @@ internal sealed partial class JobGaugeModule : IDisposable
 
     private const uint ReaperJobId = 39;
 
+    private const uint DragoonJobId = 22;
+
     // The game's own Red Mage gauge.
     private const string NativeRedMageGauge = "JobHudRDM0";
 
@@ -201,6 +203,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         RegisterPaladinComboElement();
         RegisterReaperComboElement();
         RegisterDarkKnightComboElement();
+        RegisterDragoonComboElement();
+        RegisterDragoonAuraElements();
 
         DarkBloodElement = plugin.Layout.Register("gauge.drk.blood", "Dark Knight Blood", new ElementLayout
         {
@@ -639,6 +643,11 @@ internal sealed partial class JobGaugeModule : IDisposable
             SaltAndDarknessElement.IsHidden = true;
             DarkArtsElement.IsHidden = true;
             ReaperComboElement.IsHidden = true;
+            DragoonComboElement.IsHidden = true;
+            NastrondElement.IsHidden = true;
+            StardiverElement.IsHidden = true;
+            RiseOfTheDragonElement.IsHidden = true;
+            MirageDiveElement.IsHidden = true;
             EnhancedHarpeElement.IsHidden = true;
             ReaperInnerAuraElement.IsHidden = true;
             GoringBladeElement.IsHidden = true;
@@ -713,6 +722,16 @@ internal sealed partial class JobGaugeModule : IDisposable
         ConfiteorElement.IsHidden = !isPaladin || !plugin.Configuration.JobGauges.Paladin.ShowConfiteorAura;
         SyncAspectWidth(AtonementElement, AtonementAspect);
         SyncAspectWidth(ConfiteorElement, ConfiteorAspect);
+
+        var isDragoon = player is null || player.JobId == DragoonJobId;
+        DragoonComboElement.IsHidden = !isDragoon || !plugin.Configuration.JobGauges.Dragoon.ShowCombo;
+        var dragoonAuras = plugin.Configuration.JobGauges.Dragoon;
+        NastrondElement.IsHidden = !isDragoon || !dragoonAuras.ShowNastrondAura;
+        StardiverElement.IsHidden = !isDragoon || !(dragoonAuras.ShowStardiverAura || dragoonAuras.ShowStarcrossAura);
+        RiseOfTheDragonElement.IsHidden = !isDragoon || !dragoonAuras.ShowRiseOfTheDragonAura;
+        MirageDiveElement.IsHidden = !isDragoon || !dragoonAuras.ShowMirageDiveAura;
+        SyncAspectWidth(NastrondElement, DragoonLateralAspect);
+        SyncAspectWidth(StardiverElement, DragoonLateralAspect);
 
         var isReaper = player is null || player.JobId == ReaperJobId;
         ReaperComboElement.IsHidden = !isReaper || !plugin.Configuration.JobGauges.Reaper.ShowCombo;
@@ -848,6 +867,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         DrawEnhancedHarpeAura(plugin.Configuration.JobGauges.Reaper, player, previewJob, unlock, isReaper);
         DrawReaperSideAuras(plugin.Configuration.JobGauges.Reaper, player, previewJob, unlock, isReaper);
         DrawReaperComboPips(snapshot, player, previewJob, unlock, isReaper);
+        DrawDragoonComboPips(snapshot, player, previewJob, unlock, isDragoon);
+        DrawDragoonAuras(plugin.Configuration.JobGauges.Dragoon, snapshot, player, previewJob, unlock, isDragoon);
 
         var darkKnight = plugin.Configuration.JobGauges.DarkKnight;
         if (darkKnight.Enabled)
@@ -993,7 +1014,8 @@ internal sealed partial class JobGaugeModule : IDisposable
                 // Hung from another mirrored aura (the left arc of another one): both mirror about the SAME axis, the one of that aura, not about the middle of its box.
                 if (ReferenceEquals(other, SacredSightElement) || ReferenceEquals(other, AtonementElement) || ReferenceEquals(other, ConfiteorElement)
                     || ReferenceEquals(other, WarriorRendElement) || ReferenceEquals(other, WarriorRuinationElement)
-                    || ReferenceEquals(other, DeliriumElement) || ReferenceEquals(other, DisesteemElement) || ReferenceEquals(other, RedProcAurasElement))
+                    || ReferenceEquals(other, DeliriumElement) || ReferenceEquals(other, DisesteemElement) || ReferenceEquals(other, RedProcAurasElement)
+                    || ReferenceEquals(other, NastrondElement) || ReferenceEquals(other, StardiverElement))
                     return MirrorAxisX(other, depth + 1);
 
                 var (otherPos, otherSize) = LayoutManager.GetRect(other.Layout);

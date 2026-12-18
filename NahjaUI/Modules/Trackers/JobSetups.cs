@@ -81,7 +81,7 @@ internal static class JobSetups
         ["Astrologian"] = new Job(33, "AST", p => new[] { p.JobGaugeSystem.CrownElement, p.JobGaugeSystem.CardsElement }, AstrologianRotation, AstrologianCooldowns, AstrologianDefensives),
         ["Sage"] = new Job(40, "SGE", p => new[] { p.JobGaugeSystem.AddersgallElement, p.JobGaugeSystem.AdderstingElement }, SageRotation, SageCooldowns, SageDefensives, Moves: new[] { new Move("Icarus") }),
         ["Monk"] = new Job(20, "MNK", p => p.JobGaugeSystem.ElementsOf("MNK"), MonkRotation, MonkCooldowns, MonkDefensives, Moves: new[] { new Move("Thunderclap", true) }),
-        ["Dragoon"] = new Job(22, "DRG", p => BottomUp(p.JobGaugeSystem.ElementsOf("DRG")), DragoonRotation, DragoonCooldowns, NoAbilities, Moves: new[] { new Move("Winged Glide", true), new Move("Elusive Jump") }),
+        ["Dragoon"] = new Job(22, "DRG", p => BottomUp(p.JobGaugeSystem.ElementsOf("DRG")).Prepend(p.JobGaugeSystem.DragoonComboElement).ToArray(), DragoonRotation, DragoonCooldowns, NoAbilities, Moves: new[] { new Move("Winged Glide", true), new Move("Elusive Jump") }),
         ["Ninja"] = new Job(30, "NIN", p => BottomUp(p.JobGaugeSystem.ElementsOf("NIN")), NinjaRotation, NinjaCooldowns, NinjaDefensives, Moves: new[] { new Move("Shukuchi", true) }),
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
         ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")).Append(p.JobGaugeSystem.ReaperComboElement).ToArray(), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress", Effect: "Threshold") }, Stance: "Soulsow"),
@@ -893,7 +893,7 @@ internal static class JobSetups
     {
         // From the longest cooldown to the shortest. No abilities light up here (no glow): the game turns the button of Requiescat into
         // Imperator by itself, so one ability is enough; its icon is shown while the effect is on, and the effect counts its stacks.
-        b.Cd(row, "Imperator", new[] { "Requiescat" }, new[] { "Requiescat" }, glow: false, effectStacks: true, abilityIcon: true);
+        b.Cd(row, "Imperator", new[] { "Requiescat" }, new[] { "Requiescat" }, glow: false, effectStacks: true);
         b.Cd(row, "Fight or Flight", new[] { "Fight or Flight" }, new[] { "Fight or Flight" }, glow: false);
         b.Cd(row, "Circle of Scorn", new[] { "Circle of Scorn" }, glow: false);
         b.Cd(row, "Expiacion", new[] { "Spirits Within" }, glow: false);
@@ -947,7 +947,7 @@ internal static class JobSetups
 
         // The game turns the button of Berserk into Inner Release by itself: one ability, and an effect for each version.
         // Its icon is shown while the effect is on, and the effect counts its stacks.
-        b.Cd(row, "Inner Release", new[] { "Berserk" }, new[] { "Berserk", "Inner Release" }, glow: false, effectStacks: true, abilityIcon: true);
+        b.Cd(row, "Inner Release", new[] { "Berserk" }, new[] { "Berserk", "Inner Release" }, glow: false, effectStacks: true);
         b.Cd(row, "Upheaval", new[] { "Upheaval" }, glow: false);
         b.Cd(row, "Onslaught", new[] { "Onslaught" }, charges: true, glow: false);
     }
@@ -976,7 +976,7 @@ internal static class JobSetups
         // the same button) go under the enhancements, then the combo. Bloodspiller and Edge of Shadow have no
         // glow of their own and the gauge shows when to spend them.
         b.Enhancement(row, "Scorn");
-        b.Chain(row, "Delirium", "Scarlet Delirium", "Comeuppance", "Torcleaver");
+        b.Chain(row, false, "Delirium", "Scarlet Delirium", "Comeuppance", "Torcleaver");
 
         // Dark Arts: a proc (a free Edge of Shadow), not always the top priority.
         b.Enhancement(row, "Dark Arts");
@@ -996,7 +996,7 @@ internal static class JobSetups
 
         // The game turns the button of Blood Weapon into Delirium by itself: one ability, and an effect for each version.
         // Its icon is shown while the effect is on, and the effect counts its stacks.
-        b.Cd(row, "Delirium", new[] { "Blood Weapon" }, new[] { "Delirium", "Blood Weapon" }, glow: false, effectStacks: true, abilityIcon: true);
+        b.Cd(row, "Delirium", new[] { "Blood Weapon" }, glow: false);
 
         // Carve and Spit and Abyssal Drain are two buttons that share their cooldown: only the single-target one is tracked
         // (like Upheaval for the Warrior, which has Orogeny as its AoE twin).
@@ -1074,7 +1074,7 @@ internal static class JobSetups
         b.Enfeeblement(row, "Dia", "Aero II", "Aero");
         b.Enhancement(row, "Freecure", enabled: false);
         b.Enhancement(row, "Divine Grace", enabled: false);
-        b.Enhancement(row, "Sacred Sight", stacks: true, iconAbility: "Glare IV", enabled: false);
+        b.Enhancement(row, "Sacred Sight", stacks: true, enabled: false);
     }
 
     private static void WhiteMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -1087,7 +1087,7 @@ internal static class JobSetups
     private static void WhiteMageDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // The ones that cover the party (Plenary Indulgence gives the status Confession), then Benediction, then the individual ones.
-        b.Cd(row, "Liturgy of the Bell", new[] { "Liturgy of the Bell" }, new[] { "Liturgy of the Bell" }, glow: false, effectStacks: true, abilityIcon: true);
+        b.Cd(row, "Liturgy of the Bell", new[] { "Liturgy of the Bell" }, new[] { "Liturgy of the Bell" }, glow: false, effectStacks: true);
         b.Cd(row, "Temperance", new[] { "Temperance" }, new[] { "Temperance" }, glow: false);
         b.Cd(row, "Asylum", new[] { "Asylum" }, new[] { "Asylum" }, glow: false);
         b.Cd(row, "Plenary Indulgence", new[] { "Plenary Indulgence" }, new[] { "Confession" }, glow: false);
@@ -1239,33 +1239,22 @@ internal static class JobSetups
 
     private static void DragoonRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // The DoT and Power Surge always up, then what the other buttons give (the Draconian Fire combo, Mirage Dive, the Life of the Dragon
-        // follow-ups, Wyrmwind Thrust), then the combo finishers. The single-target ones first, then the AoE one.
-        b.Enfeeblement(row, "Chaotic Spring", "Chaos Thrust");
-        b.Upkeep(row, "Power Surge");
-        b.Enhancement(row, "Draconian Fire");
-        b.Enhancement(row, "Dive Ready");
-        b.Enhancement(row, "Nastrond Ready");
-        b.Enhancement(row, "Starcross Ready");
-        b.Enhancement(row, "Firstminds' Focus", stacks: true);
-
-        foreach (var step in new[] { "Wheeling Thrust", "Fang and Claw" })
-            b.Step(row, step);
-
-        // Full Thrust is upgraded into Heavens' Thrust by the game: one tracker, named after the newest.
-        b.Step(row, "Full Thrust", "Heavens' Thrust");
-        b.Step(row, "Coerthan Torment");
+        // The DoT first (Chaotic Spring, Chaos Thrust below level 86): quiet while it has time, full color with 6 seconds or less, red while it is missing. Then Power Surge
+        // (the one that always has to be up; quiet like Surging Tempest of the Warrior: only while an enemy is targeted or you are in combat). The combo tracker shows the steps
+        // (Wheeling Thrust, Fang and Claw, Full Thrust, Coerthan Torment...); Draconian Fire, Dive Ready, Nastrond Ready, Starcross Ready and Firstminds' Focus are not wanted as trackers.
+        b.TargetedEnfeeblement(row, "Chaotic Spring", "Chaos Thrust");
+        b.QuietUpkeep(row, true, "Power Surge");
     }
 
     private static void DragoonCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // From the longest cooldown to the shortest. The jumps hit, so they stay here.
-        b.Cd(row, "Dragonfire Dive", new[] { "Dragonfire Dive" });
-        b.Cd(row, "Battle Litany", new[] { "Battle Litany" }, new[] { "Battle Litany" });
-        b.Cd(row, "Lance Charge", new[] { "Lance Charge" }, new[] { "Lance Charge" });
-        b.Cd(row, "Geirskogul", new[] { "Geirskogul" }, new[] { "Life of the Dragon" });
-        b.Cd(row, "Life Surge", new[] { "Life Surge" }, new[] { "Life Surge" }, charges: true);
-        b.Cd(row, "High Jump", new[] { "Jump", "High Jump" });
+        // From the longest cooldown to the shortest. The jumps hit, so they stay here. Only the cooldown, no glow and no effect (the gauge and the combo say the rest).
+        b.Cd(row, "Dragonfire Dive", new[] { "Dragonfire Dive" }, glow: false);
+        b.Cd(row, "Battle Litany", new[] { "Battle Litany" }, glow: false);
+        b.Cd(row, "Lance Charge", new[] { "Lance Charge" }, glow: false);
+        b.Cd(row, "Geirskogul", new[] { "Geirskogul" }, glow: false);
+        b.Cd(row, "Life Surge", new[] { "Life Surge" }, charges: true, glow: false);
+        b.Cd(row, "High Jump", new[] { "Jump", "High Jump" }, glow: false);
     }
 
     // ---- Ninja
@@ -1518,7 +1507,8 @@ internal static class JobSetups
 
     // Abilities that are never installed as a tracker, not even by the safety net that adds every ability with a cooldown.
     // Orogeny shares its cooldown with Upheaval (only Upheaval is tracked), and Damnation and Bloodwhetting are only tracked as defensives.
-    private static readonly HashSet<string> NeverTracked = new(StringComparer.OrdinalIgnoreCase) { "Transpose", "Closed Position", "Orogeny", "Damnation", "Bloodwhetting", "Engagement", "Enshroud" };
+    // Six-sided Star (Monk) is not wanted as a tracker, nor are the Dragoon's Spineshatter Dive, Stardiver, Wyrmwind Thrust, Mirage Dive, Nastrond, Starcross and Piercing Talon (Sandro's default configuration does not have them).
+    private static readonly HashSet<string> NeverTracked = new(StringComparer.OrdinalIgnoreCase) { "Transpose", "Closed Position", "Orogeny", "Damnation", "Bloodwhetting", "Engagement", "Enshroud", "Six-sided Star", "Spineshatter Dive", "Stardiver", "Wyrmwind Thrust", "Mirage Dive", "Nastrond", "Starcross", "Piercing Talon" };
 
     private static void BlackMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
@@ -1584,10 +1574,10 @@ internal static class JobSetups
     {
         // The order of the Red Mage that plays it: Manafication, Displacement, Corps-a-corps, Embolden, Acceleration, Contre Sixte and Fleche.
         // Only Manafication lights up (the others do not). Engagement is not tracked: it shares its charges with Displacement, so Displacement alone is enough.
-        b.Cd(row, "Manafication", new[] { "Manafication" }, new[] { "Manafication" }, effectStacks: true);
+        b.Cd(row, "Manafication", new[] { "Manafication" }, glow: false);
         b.Cd(row, "Displacement", new[] { "Displacement" }, charges: true, glow: false);
         b.Cd(row, "Corps-a-corps", new[] { "Corps-a-corps" }, charges: true, glow: false);
-        b.Cd(row, "Embolden", new[] { "Embolden" }, new[] { "Embolden" }, glow: false);
+        b.Cd(row, "Embolden", new[] { "Embolden" }, glow: false);
         b.Cd(row, "Acceleration", new[] { "Acceleration" }, new[] { "Acceleration" }, charges: true, glow: false);
         b.Cd(row, "Contre Sixte", new[] { "Contre Sixte" }, glow: false);
         b.Cd(row, "Fleche", new[] { "Fleche" }, glow: false);

@@ -272,7 +272,7 @@ internal sealed class EnmityListModule : IDisposable
         if (settings.Name.Enabled)
         {
             var percentArea = percentText is null ? null : plugin.HudBarSystem.MeasureText(percentText, settings.Hp, pos, size);
-            plugin.HudBarSystem.DrawText(drawList, unit.Name, settings.Name, pos, size, fitInBox: true, avoid: percentArea);
+            plugin.HudBarSystem.DrawText(drawList, unit.Name, settings.Name, pos, size, fitInBox: true, avoid: percentArea, ignoreVertical: true);
         }
 
         if (percentText is not null)

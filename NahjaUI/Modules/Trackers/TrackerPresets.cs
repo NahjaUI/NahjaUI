@@ -138,6 +138,14 @@ internal static class TrackerPresets
             AddUpkeepRules(tracker, TrackerUnit.Target, statusNames);
         }
 
+        // The same, shown only while an enemy is targeted (a debuff has nobody to land on without a target: Chaotic Spring).
+        public void TargetedEnfeeblement(TrackerGroupRuntime group, params string[] statusNames)
+        {
+            var tracker = NewTracker(group, statusNames[0]);
+            AddUpkeepRules(tracker, TrackerUnit.Target, statusNames);
+            tracker.Load.Target = TrackerTargetMode.EnemyTargetedOnly;
+        }
+
         // The same, made switched off or on (enabled false: the tracker is there but off, for a job whose gauge already follows the debuff).
         public void Enfeeblement(TrackerGroupRuntime group, bool enabled, params string[] statusNames)
         {
@@ -171,8 +179,16 @@ internal static class TrackerPresets
         // cannot be read from the game's highlight. Instead: the later steps are read from the combo of the game (like Confiteor), newest first,
         // and the first step is shown while the status that enables the chain is on you (with the icon of the first step). The icon then follows the button.
         public void Chain(TrackerGroupRuntime group, string enablingStatus, params string[] stepNames)
+            => ChainCore(group, true, enablingStatus, stepNames);
+
+        // The same, made switched off or on (enabled false: the tracker is there but off, for a job whose aura already shows the chain).
+        public void Chain(TrackerGroupRuntime group, bool enabled, string enablingStatus, params string[] stepNames)
+            => ChainCore(group, enabled, enablingStatus, stepNames);
+
+        private void ChainCore(TrackerGroupRuntime group, bool enabled, string enablingStatus, string[] stepNames)
         {
             var tracker = NewTracker(group, stepNames[0]);
+            tracker.Enabled = enabled;
 
             for (var i = stepNames.Length - 1; i >= 1; i--)
             {
@@ -185,8 +201,8 @@ internal static class TrackerPresets
                 tracker.Rules.Add(new TrackerRule { Kind = ConditionKind.AbilityHighlighted, ActionId = id, Glow = true });
             }
 
+            // The first step is shown with the icon of the status (automatic).
             var first = StatusRule(enablingStatus, glow: true);
-            UseAbilityIcon(first, stepNames[0]);
             tracker.Rules.Add(first);
         }
 

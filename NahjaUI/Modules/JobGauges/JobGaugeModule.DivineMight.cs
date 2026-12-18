@@ -33,10 +33,11 @@ internal sealed partial class JobGaugeModule
         // Above the character, over the arch of Goring Blade (both can be on at once).
         DivineMightElement = plugin.Layout.Register("gauge.pld.divinemight", "Paladin Divine Might aura", new ElementLayout
         {
+            AttachTo = "gauge.pld.goringblade",
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
-            OffsetY = -60,
+            OffsetY = -30,
             Width = 150,
             Height = 90
         });

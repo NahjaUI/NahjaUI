@@ -777,9 +777,10 @@ internal sealed class HudBarModule : IDisposable
     // With <fitInBox> a text is shortened and ends in "..." (if not even the dots fit, nothing is drawn) when:
     //  - it runs into the area <avoid> (another text), always; and
     //  - it goes out of the box at the left or the right, but only if it STARTS inside the box (its point of the bar, moved by the
-    //    offsets, is inside the box). A text the user put outside the box on purpose is never cut for that.
+    //    offsets, is inside the box). A text the user put outside the box on purpose is never cut for that. With <ignoreVertical> only the
+    //    horizontal position counts: a text placed above or below the box (a name over a thin bar) is still cut to the width of the box.
     internal (Vector2 Min, Vector2 Max)? DrawText(ImDrawListPtr drawList, string text, FrameTextSettings settings, Vector2 boxPos, Vector2 boxSize, OverlayFont font = OverlayFont.NahjaDisplay,
-        bool fitInBox = false, (Vector2 Min, Vector2 Max)? avoid = null)
+        bool fitInBox = false, (Vector2 Min, Vector2 Max)? avoid = null, bool ignoreVertical = false)
     {
         if (!settings.Enabled || string.IsNullOrEmpty(text))
             return null;
@@ -800,7 +801,7 @@ internal sealed class HudBarModule : IDisposable
                 // Does the text start inside the box? Its point of the box, moved by the offsets, is the start.
                 var startPoint = boxPos + boxSize * settings.Anchor.Fraction() + new Vector2(settings.OffsetX, settings.OffsetY) * scale;
                 var startsInside = startPoint.X >= boxPos.X && startPoint.X <= boxPos.X + boxSize.X
-                                   && startPoint.Y >= boxPos.Y && startPoint.Y <= boxPos.Y + boxSize.Y;
+                                   && (ignoreVertical || (startPoint.Y >= boxPos.Y && startPoint.Y <= boxPos.Y + boxSize.Y));
                 var cut = text.Length;
 
                 while (true)

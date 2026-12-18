@@ -22,6 +22,9 @@ public class JobGaugesSettings
     /// <summary>The combo pips of the Reaper (the rest of its gauge is the generic one, see Extra).</summary>
     public ReaperGaugeSettings Reaper { get; set; } = new();
 
+    /// <summary>The combo pips of the Dragoon (the rest of its gauge is the generic one, see Extra).</summary>
+    public DragoonGaugeSettings Dragoon { get; set; } = new();
+
     public DarkKnightGaugeSettings DarkKnight { get; set; } = new();
 
     public GunbreakerGaugeSettings Gunbreaker { get; set; } = new();
@@ -346,6 +349,55 @@ public class BlackMageAuraSettings
     public Vector4 MpWarningColor { get; set; } = new(0.98f, 0.75f, 0.20f, 1f);
 
     public Vector4 MpEmptyColor { get; set; } = GlobalColors.DefaultMpLow;
+}
+
+/// <summary>
+/// The combo pips of the Dragoon: up to five for the single-target combo (True Thrust, Vorpal Thrust or Disembowel, Full Thrust or Chaos Thrust, Fang and Claw or Wheeling Thrust, Drakesbane)
+/// and three for the area combo (Doom Spike, Sonic Thrust, Coerthan Torment). The steps used are lit, the rest stay as background.
+/// </summary>
+[Serializable]
+public class DragoonGaugeSettings
+{
+    public bool ShowCombo { get; set; } = true;
+
+    /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
+    public bool ShowComboOutline { get; set; } = true;
+
+    public int ComboGapPx { get; set; } = 3;
+
+    /// <summary>The color of the pips of the single-target combo: the cyan of the Blood of the Dragon bar in the game's simple gauge.</summary>
+    public Vector4 ComboPipColor { get; set; } = new(0.28f, 0.74f, 0.91f, 1f);
+
+    /// <summary>The color of the pips of the Disembowel line (Disembowel or Spiral Blow, Chaos Thrust or Chaotic Spring, Wheeling Thrust), from its second step on: a green-teal next to the cyan of the Vorpal Thrust line.</summary>
+    public Vector4 DisembowelColor { get; set; } = new(0.33f, 0.88f, 0.60f, 1f);
+
+    /// <summary>The color of the pips of the area combo: an indigo, so it is not mistaken for the cyan combo, the red of Life of the Dragon or the pink of Firstminds' Focus.</summary>
+    public Vector4 AoeColor { get; set; } = new(0.47f, 0.40f, 0.96f, 1f);
+
+    /// <summary>The two arcs at the sides of the character while Nastrond Ready is on (30 seconds after Geirskogul): Nastrond can be used once. The part in color is the time left.</summary>
+    public bool ShowNastrondAura { get; set; } = true;
+
+    public float NastrondAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The two arcs, hung from the ones of Nastrond, while Stardiver can be used (Life of the Dragon is on and its cooldown is ready). The part in color is the time left of Life of the Dragon.</summary>
+    public bool ShowStardiverAura { get; set; } = true;
+
+    public float StardiverAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The same arcs as Stardiver (they never coincide) while Starcross Ready is on (20 seconds after Stardiver): Starcross can be used.</summary>
+    public bool ShowStarcrossAura { get; set; } = true;
+
+    public float StarcrossAuraOpacity { get; set; } = 1f;
+
+    /// <summary>An arch above the character while Dragon's Flight is on (30 seconds after Dragonfire Dive): Rise of the Dragon can be used once.</summary>
+    public bool ShowRiseOfTheDragonAura { get; set; } = true;
+
+    public float RiseOfTheDragonAuraOpacity { get; set; } = 1f;
+
+    /// <summary>An arch hung above the one of Rise of the Dragon while Dive Ready is on (15 seconds after Jump or High Jump): Mirage Dive can be used once.</summary>
+    public bool ShowMirageDiveAura { get; set; } = true;
+
+    public float MirageDiveAuraOpacity { get; set; } = 1f;
 }
 
 /// <summary>The combo pips of the Reaper, like the Paladin's: three pips after Slice, two after Spinning Scythe. The steps used are lit, the rest stay as background.</summary>
