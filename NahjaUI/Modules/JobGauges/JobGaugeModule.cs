@@ -39,6 +39,8 @@ internal sealed partial class JobGaugeModule : IDisposable
 
     private const uint DragoonJobId = 22;
 
+    private const uint NinjaJobId = 30;
+
     // The game's own Red Mage gauge.
     private const string NativeRedMageGauge = "JobHudRDM0";
 
@@ -204,6 +206,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         RegisterReaperComboElement();
         RegisterDarkKnightComboElement();
         RegisterDragoonComboElement();
+        RegisterNinjaComboElement();
+        RegisterNinjaAuraElements();
         RegisterDragoonAuraElements();
 
         DarkBloodElement = plugin.Layout.Register("gauge.drk.blood", "Dark Knight Blood", new ElementLayout
@@ -644,6 +648,11 @@ internal sealed partial class JobGaugeModule : IDisposable
             DarkArtsElement.IsHidden = true;
             ReaperComboElement.IsHidden = true;
             DragoonComboElement.IsHidden = true;
+            NinjaComboElement.IsHidden = true;
+            RaijuElement.IsHidden = true;
+            PhantomKamaitachiElement.IsHidden = true;
+            TenriJindoElement.IsHidden = true;
+            ShadowWalkerElement.IsHidden = true;
             NastrondElement.IsHidden = true;
             StardiverElement.IsHidden = true;
             RiseOfTheDragonElement.IsHidden = true;
@@ -725,6 +734,15 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         var isDragoon = player is null || player.JobId == DragoonJobId;
         DragoonComboElement.IsHidden = !isDragoon || !plugin.Configuration.JobGauges.Dragoon.ShowCombo;
+
+        var isNinja = player is null || player.JobId == NinjaJobId;
+        NinjaComboElement.IsHidden = !isNinja || !plugin.Configuration.JobGauges.Ninja.ShowCombo;
+
+        var ninjaAuras = plugin.Configuration.JobGauges.Ninja;
+        RaijuElement.IsHidden = !isNinja || !ninjaAuras.ShowRaijuAura;
+        PhantomKamaitachiElement.IsHidden = !isNinja || !ninjaAuras.ShowPhantomKamaitachiAura;
+        TenriJindoElement.IsHidden = !isNinja || !ninjaAuras.ShowTenriJindoAura;
+        ShadowWalkerElement.IsHidden = !isNinja || !ninjaAuras.ShowShadowWalkerAura;
         var dragoonAuras = plugin.Configuration.JobGauges.Dragoon;
         NastrondElement.IsHidden = !isDragoon || !dragoonAuras.ShowNastrondAura;
         StardiverElement.IsHidden = !isDragoon || !(dragoonAuras.ShowStardiverAura || dragoonAuras.ShowStarcrossAura);
@@ -868,7 +886,9 @@ internal sealed partial class JobGaugeModule : IDisposable
         DrawReaperSideAuras(plugin.Configuration.JobGauges.Reaper, player, previewJob, unlock, isReaper);
         DrawReaperComboPips(snapshot, player, previewJob, unlock, isReaper);
         DrawDragoonComboPips(snapshot, player, previewJob, unlock, isDragoon);
+        DrawNinjaComboPips(snapshot, player, previewJob, unlock, isNinja);
         DrawDragoonAuras(plugin.Configuration.JobGauges.Dragoon, snapshot, player, previewJob, unlock, isDragoon);
+        DrawNinjaAuras(plugin.Configuration.JobGauges.Ninja, player, previewJob, unlock, isNinja);
 
         var darkKnight = plugin.Configuration.JobGauges.DarkKnight;
         if (darkKnight.Enabled)
@@ -1015,7 +1035,8 @@ internal sealed partial class JobGaugeModule : IDisposable
                 if (ReferenceEquals(other, SacredSightElement) || ReferenceEquals(other, AtonementElement) || ReferenceEquals(other, ConfiteorElement)
                     || ReferenceEquals(other, WarriorRendElement) || ReferenceEquals(other, WarriorRuinationElement)
                     || ReferenceEquals(other, DeliriumElement) || ReferenceEquals(other, DisesteemElement) || ReferenceEquals(other, RedProcAurasElement)
-                    || ReferenceEquals(other, NastrondElement) || ReferenceEquals(other, StardiverElement))
+                    || ReferenceEquals(other, NastrondElement) || ReferenceEquals(other, StardiverElement)
+                    || ReferenceEquals(other, RaijuElement) || ReferenceEquals(other, PhantomKamaitachiElement))
                     return MirrorAxisX(other, depth + 1);
 
                 var (otherPos, otherSize) = LayoutManager.GetRect(other.Layout);

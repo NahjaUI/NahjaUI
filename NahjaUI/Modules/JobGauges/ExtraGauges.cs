@@ -60,8 +60,9 @@ internal static class ExtraGauges
 
         new(30, "NIN", "Ninja", new GaugePartDef[]
         {
-            new("ninki", "Ninki", 6, new[] { C(0.75f, 0.40f, 0.95f) }, new[] { "Ninki" }, Half),
-            new("kazematoi", "Kazematoi", 6, new[] { C(0.55f, 0.85f, 0.55f) }, new[] { "Kazematoi" })
+            // The colors of the game's gauge (Lodestone job guide, simple mode): the Ninki bar is violet and turns red from 50 (Ninki actions available); the Kazematoi diamonds are violet (a little darker than the pale pink-violet of the guide image, by Sandro's choice).
+            new("ninki", "Ninki", 6, new[] { C(0.50f, 0.25f, 0.88f), C(0.94f, 0.31f, 0.31f) }, new[] { "Ninki (below 50)", "Ninki (50 or more, actions available)" }, Half),
+            new("kazematoi", "Kazematoi", 6, new[] { C(0.66f, 0.38f, 0.92f) }, new[] { "Kazematoi" })
         }, new[] { "JobHudNIN0", "JobHudNIN1", "JobHudNIN1v70" }, new GaugePartSnapshot[]
         {
             new("ninki", GaugePartKind.Bar, 60, 100, Text: "60"),

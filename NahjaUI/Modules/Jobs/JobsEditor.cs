@@ -355,6 +355,10 @@ internal sealed class JobsEditor
             if (jobId == 22)
                 gauge.Add(new Item("drg:combo", "Combo", null, null, () => editor.DrawDragoonComboPage()));
 
+            // The Ninja starts with its combo (Spinning Edge, level 1), before the Ninki and Kazematoi rows.
+            if (jobId == 30)
+                gauge.Add(new Item("nin:combo", "Combo", null, null, () => editor.DrawNinjaComboPage()));
+
             foreach (var part in def.Parts.Where(row => row.Listed).OrderBy(row => row.Level))
             {
                 var partSettings = job.Part(part.Id);
@@ -461,6 +465,14 @@ internal sealed class JobsEditor
                 auras.Add(new AuraSwitch("Stardiver", () => dragoon.ShowStardiverAura, value => dragoon.ShowStardiverAura = value, "Life of the Dragon is on and Stardiver is ready (the same place as Starcross)"));
                 auras.Add(new AuraSwitch("Rise of the Dragon", () => dragoon.ShowRiseOfTheDragonAura, value => dragoon.ShowRiseOfTheDragonAura = value, "Dragon's Flight, 30 seconds after Dragonfire Dive"));
                 auras.Add(new AuraSwitch("Starcross", () => dragoon.ShowStarcrossAura, value => dragoon.ShowStarcrossAura = value, "Starcross Ready, 20 seconds after Stardiver (the same place as Stardiver)"));
+                break;
+            case 30:
+                // In the order the Ninja learns them: Shadow Walker (Suiton, 45), Phantom Kamaitachi (82), Raiju (90) and Tenri Jindo (100).
+                var ninja = settings.Ninja;
+                auras.Add(new AuraSwitch("Shadow Walker", () => ninja.ShowShadowWalkerAura, value => ninja.ShowShadowWalkerAura = value, "Shadow Walker is on after Suiton: Kunai's Bane can be used"));
+                auras.Add(new AuraSwitch("Phantom Kamaitachi", () => ninja.ShowPhantomKamaitachiAura, value => ninja.ShowPhantomKamaitachiAura = value, "Phantom Kamaitachi Ready, 30 seconds after Bunshin"));
+                auras.Add(new AuraSwitch("Raiju", () => ninja.ShowRaijuAura, value => ninja.ShowRaijuAura = value, "Raiju Ready stacks (3, 2 or 1) for Forked Raiju or Fleeting Raiju"));
+                auras.Add(new AuraSwitch("Tenri Jindo", () => ninja.ShowTenriJindoAura, value => ninja.ShowTenriJindoAura = value, "Tenri Jindo Ready, after Ten Chi Jin"));
                 break;
             case 21:
                 // In the order the Warrior learns them: Primal Rend (90), Primal Wrath (96) and Primal Ruination (100).

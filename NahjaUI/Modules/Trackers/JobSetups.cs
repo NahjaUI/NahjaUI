@@ -82,7 +82,7 @@ internal static class JobSetups
         ["Sage"] = new Job(40, "SGE", p => new[] { p.JobGaugeSystem.AddersgallElement, p.JobGaugeSystem.AdderstingElement }, SageRotation, SageCooldowns, SageDefensives, Moves: new[] { new Move("Icarus") }),
         ["Monk"] = new Job(20, "MNK", p => p.JobGaugeSystem.ElementsOf("MNK"), MonkRotation, MonkCooldowns, MonkDefensives, Moves: new[] { new Move("Thunderclap", true) }),
         ["Dragoon"] = new Job(22, "DRG", p => BottomUp(p.JobGaugeSystem.ElementsOf("DRG")).Prepend(p.JobGaugeSystem.DragoonComboElement).ToArray(), DragoonRotation, DragoonCooldowns, NoAbilities, Moves: new[] { new Move("Winged Glide", true), new Move("Elusive Jump") }),
-        ["Ninja"] = new Job(30, "NIN", p => BottomUp(p.JobGaugeSystem.ElementsOf("NIN")), NinjaRotation, NinjaCooldowns, NinjaDefensives, Moves: new[] { new Move("Shukuchi", true) }),
+        ["Ninja"] = new Job(30, "NIN", p => BottomUp(p.JobGaugeSystem.ElementsOf("NIN")).Prepend(p.JobGaugeSystem.NinjaComboElement).ToArray(), NinjaRotation, NinjaCooldowns, NinjaDefensives, Moves: new[] { new Move("Shukuchi", true) }),
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
         ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")).Append(p.JobGaugeSystem.ReaperComboElement).ToArray(), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress", Effect: "Threshold") }, Stance: "Soulsow"),
         ["Viper"] = new Job(41, "VPR", p => Pick(p.JobGaugeSystem.ElementsOf("VPR"), 0, 1, 3, 2), ViperRotation, ViperCooldowns, NoAbilities, Moves: new[] { new Move("Slither", true) }),
@@ -296,7 +296,7 @@ internal static class JobSetups
             // Abilities that share their cooldown (use one and the other recharges too) count as one: a single tracker is enough.
             var trackedGroups = new HashSet<int>(builder.TrackedActions.Select(RecastGroup).Where(group => group >= 0));
 
-            foreach (var info in job.Spellbook ? Array.Empty<ActionInfo>() : GameNames.AbilitiesOfJob(job.Id, 100))
+            foreach (var info in job.Spellbook || ExactPresetJobs.Contains(job.Id) ? Array.Empty<ActionInfo>() : GameNames.AbilitiesOfJob(job.Id, 100))
             {
                 var group = RecastGroup(info.Id);
                 if (info.Id == GameNames.SprintId || NeverTracked.Contains(info.Name) || builder.TrackedActions.Contains(info.Id) || (group >= 0 && trackedGroups.Contains(group)))
@@ -1261,30 +1261,34 @@ internal static class JobSetups
 
     private static void NinjaRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // What the other buttons give and runs out (Raiju, Phantom Kamaitachi, Tenri Jindo), the finishers of the combo (Armor Crush
-        // and Aeolian Edge, then the AoE one). Bhavacakra, Zesho Meppo and the Hellfrog/Deathfrog Medium spend Ninki: the gauge will show it.
-        b.Enhancement(row, "Shadow Walker");
-        b.Enhancement(row, "Tenri Jindo Ready");
-        b.Enhancement(row, "Phantom Kamaitachi Ready");
-        b.Enhancement(row, "Raiju Ready", stacks: true);
-
-        foreach (var step in new[] { "Armor Crush", "Aeolian Edge", "Hakke Mujinsatsu" })
-            b.Step(row, step);
+        // What the other buttons give and runs out (Raiju, Phantom Kamaitachi, Tenri Jindo). The combo (Armor Crush, Aeolian Edge, Hakke Mujinsatsu)
+        // is in the combo pips. Bhavacakra, Zesho Meppo and the Hellfrog/Deathfrog Medium spend Ninki: the gauge will show it.
+        // As Sandro has them (2026-12-20): no glow, and switched off (the auras show them).
+        b.Enhancement(row, "Shadow Walker", enabled: false, glow: false);
+        b.Enhancement(row, "Tenri Jindo Ready", enabled: false, glow: false);
+        b.Enhancement(row, "Phantom Kamaitachi Ready", enabled: false, glow: false);
+        b.Enhancement(row, "Raiju Ready", stacks: true, enabled: false, glow: false);
     }
 
     private static void NinjaCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Bunshin spends Ninki: first. Then from the longest cooldown to the shortest. (The mudras are added by the safety net.)
-        b.Cd(row, "Bunshin", new[] { "Bunshin" }, new[] { "Bunshin" }, effectStacks: true);
-        b.Cd(row, "Dokumori", new[] { "Dokumori" });
-        b.Cd(row, "Ten Chi Jin", new[] { "Ten Chi Jin" }, new[] { "Ten Chi Jin" });
-        b.Cd(row, "Kunai's Bane", new[] { "Kunai's Bane" });
-        b.Cd(row, "Kassatsu", new[] { "Kassatsu" }, new[] { "Kassatsu" });
+        // As Sandro has them (2026-12-19): Meisui and Bunshin (they spend Ninki) first, then the rest. Ten is the only mudra (Chi and Jin share its recast),
+        // Dream Within a Dream is also Assassinate, and Hide is in "General" (see NeverTracked).
+        // Only the cooldown (dimmed) and the ready icon: no glow and no effect rule. Kunai's Bane follows Trick Attack (it is what it turns into at level 92, and it does not
+        // need Shadow Walker to show: the ready icon of the new name would not match at a lower level or when synced down).
+        b.Cd(row, "Meisui", new[] { "Meisui" }, glow: false);
+        b.Cd(row, "Bunshin", new[] { "Bunshin" }, glow: false);
+        b.Cd(row, "Ten Chi Jin", new[] { "Ten Chi Jin" }, glow: false);
+        b.Cd(row, "Dokumori", new[] { "Dokumori" }, glow: false);
+        b.Cd(row, "Dream Within a Dream", new[] { "Dream Within a Dream" }, glow: false);
+        b.Cd(row, "Kunai's Bane", new[] { "Trick Attack" }, glow: false);
+        b.Cd(row, "Kassatsu", new[] { "Kassatsu" }, glow: false);
+        b.Cd(row, "Ten", new[] { "Ten" }, glow: false);
     }
 
     private static void NinjaDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        b.Cd(row, "Shade Shift", new[] { "Shade Shift" }, new[] { "Shade Shift" });
+        b.Cd(row, "Shade Shift", new[] { "Shade Shift" }, glow: false);
     }
 
     // ---- Samurai
@@ -1505,10 +1509,13 @@ internal static class JobSetups
         b.Step(row, "Paradox", enabled: false);
     }
 
+    // Jobs whose preset is exactly what is listed above: the safety net that adds every ability with a cooldown does not run for them (the Ninja, as Sandro has it).
+    private static readonly HashSet<uint> ExactPresetJobs = new() { 30 };
+
     // Abilities that are never installed as a tracker, not even by the safety net that adds every ability with a cooldown.
     // Orogeny shares its cooldown with Upheaval (only Upheaval is tracked), and Damnation and Bloodwhetting are only tracked as defensives.
-    // Six-sided Star (Monk) is not wanted as a tracker, nor are the Dragoon's Spineshatter Dive, Stardiver, Wyrmwind Thrust, Mirage Dive, Nastrond, Starcross and Piercing Talon (Sandro's default configuration does not have them).
-    private static readonly HashSet<string> NeverTracked = new(StringComparer.OrdinalIgnoreCase) { "Transpose", "Closed Position", "Orogeny", "Damnation", "Bloodwhetting", "Engagement", "Enshroud", "Six-sided Star", "Spineshatter Dive", "Stardiver", "Wyrmwind Thrust", "Mirage Dive", "Nastrond", "Starcross", "Piercing Talon" };
+    // Six-sided Star (Monk) is not wanted as a tracker, nor are the Dragoon's Spineshatter Dive, Stardiver, Wyrmwind Thrust, Mirage Dive, Nastrond, Starcross and Piercing Talon (Sandro's default configuration does not have them). The Ninja's Chi and Jin (Ten is tracked: same recast), Assassinate (it is Dream Within a Dream) and Hide (it is in "General") are not wanted either.
+    private static readonly HashSet<string> NeverTracked = new(StringComparer.OrdinalIgnoreCase) { "Transpose", "Closed Position", "Orogeny", "Damnation", "Bloodwhetting", "Engagement", "Enshroud", "Six-sided Star", "Spineshatter Dive", "Stardiver", "Wyrmwind Thrust", "Mirage Dive", "Nastrond", "Starcross", "Piercing Talon", "Chi", "Jin", "Assassinate", "Hide" };
 
     private static void BlackMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {

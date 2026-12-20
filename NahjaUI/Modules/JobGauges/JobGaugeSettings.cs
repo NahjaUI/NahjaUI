@@ -25,6 +25,9 @@ public class JobGaugesSettings
     /// <summary>The combo pips of the Dragoon (the rest of its gauge is the generic one, see Extra).</summary>
     public DragoonGaugeSettings Dragoon { get; set; } = new();
 
+    /// <summary>The combo pips of the Ninja (the rest of its gauge is the generic one, see Extra).</summary>
+    public NinjaGaugeSettings Ninja { get; set; } = new();
+
     public DarkKnightGaugeSettings DarkKnight { get; set; } = new();
 
     public GunbreakerGaugeSettings Gunbreaker { get; set; } = new();
@@ -398,6 +401,47 @@ public class DragoonGaugeSettings
     public bool ShowMirageDiveAura { get; set; } = true;
 
     public float MirageDiveAuraOpacity { get; set; } = 1f;
+}
+
+/// <summary>
+/// The combo pips of the Ninja: three for the single-target combo (Spinning Edge, Gust Slash, Aeolian Edge or Armor Crush) and two for the area combo (Death Blossom, Hakke Mujinsatsu).
+/// The steps used are lit, the rest stay as background.
+/// </summary>
+[Serializable]
+public class NinjaGaugeSettings
+{
+    public bool ShowCombo { get; set; } = true;
+
+    /// <summary>Show the empty pips while there is no combo (the branch is not known until the first hit).</summary>
+    public bool ShowComboOutline { get; set; } = true;
+
+    public int ComboGapPx { get; set; } = 3;
+
+    /// <summary>The color of the pips of the single-target combo: the gold of the frame of the game's gauges (the Ninki and Kazematoi bars are violet and red, so the combo stays apart).</summary>
+    public Vector4 ComboPipColor { get; set; } = new(0.82f, 0.69f, 0.44f, 1f);
+
+    /// <summary>The color of the pips of the area combo: an ice blue, from the ice of the Suiton and Huton jutsu; it is not mistaken for the gold combo or for the violet and red bars.</summary>
+    public Vector4 AoeColor { get; set; } = new(0.44f, 0.72f, 0.91f, 1f);
+
+    /// <summary>The two arcs at the sides of the character while Raiju Ready is on (Lv. 90): one knot of light for each stack (3, 2 or 1) that can be spent on Forked Raiju or Fleeting Raiju.</summary>
+    public bool ShowRaijuAura { get; set; } = true;
+
+    public float RaijuAuraOpacity { get; set; } = 1f;
+
+    /// <summary>The two arcs, hung from the ones of Raiju, while Phantom Kamaitachi Ready is on (Lv. 82, 30 seconds after Bunshin): Phantom Kamaitachi can be used once.</summary>
+    public bool ShowPhantomKamaitachiAura { get; set; } = true;
+
+    public float PhantomKamaitachiAuraOpacity { get; set; } = 1f;
+
+    /// <summary>An arch above the character while Tenri Jindo Ready is on (Lv. 100, after Ten Chi Jin): Tenri Jindo can be used once.</summary>
+    public bool ShowTenriJindoAura { get; set; } = true;
+
+    public float TenriJindoAuraOpacity { get; set; } = 1f;
+
+    /// <summary>An arch hung above the one of Tenri Jindo while Shadow Walker is on (after Suiton): what needs Hidden (Kunai's Bane) can be used.</summary>
+    public bool ShowShadowWalkerAura { get; set; } = true;
+
+    public float ShadowWalkerAuraOpacity { get; set; } = 1f;
 }
 
 /// <summary>The combo pips of the Reaper, like the Paladin's: three pips after Slice, two after Spinning Scythe. The steps used are lit, the rest stay as background.</summary>
@@ -1029,6 +1073,9 @@ public class ExtraPartSettings
     }
 
     public Vector4 MarkColor { get; set; } = new(0f, 0f, 0f, 0.9f);
+
+    /// <summary>Draw the fixed marks of the bar (the one at 50 where a spender can be used), if it has any. The marks of a refresh warning (the DoTs) are not affected.</summary>
+    public bool ShowMarks { get; set; } = true;
 
     /// <summary>Space between the pips or slots of this row, in pixels. Null while the user has not chosen one (the job's old value is used, 3 by default).</summary>
     public int? GapPx { get; set; }

@@ -422,6 +422,33 @@ internal sealed class JobGaugeEditor
         DrawReaperCombo(plugin.Configuration.JobGauges.Reaper);
     }
 
+    internal void DrawNinjaComboPage()
+    {
+        plugin.JobGaugeSystem.PreviewJobId = 30;
+        DrawNinjaCombo(plugin.Configuration.JobGauges.Ninja);
+    }
+
+    // The combo pips of the Ninja (like the Dark Knight's): 3 after Spinning Edge, 2 after Death Blossom.
+    private void DrawNinjaCombo(NinjaGaugeSettings settings)
+    {
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_nin_combo", 11, () =>
+        {
+            Widgets.SectionLabel("Combo");
+            Check("Show the combo pips (3 for the single-target combo, 2 for the area combo)##nin_combo", settings.ShowCombo, v => settings.ShowCombo = v);
+            Check("Show empty combo pips while there is no combo##nin_combo_outline", settings.ShowComboOutline, v => settings.ShowComboOutline = v);
+            Check("Start the combo pips from the right: the first step is the one on the right (all combos)##nin_combo_right", plugin.Configuration.JobGauges.ComboFromRight, v => plugin.Configuration.JobGauges.ComboFromRight = v);
+            ImGui.Spacing();
+            SizeControls("Combo pips", plugin.JobGaugeSystem.NinjaComboElement.Layout);
+            Slider("Space between the combo pips (px)##nin_combo_gap", settings.ComboGapPx, 20, v => settings.ComboGapPx = v);
+            ImGui.Spacing();
+
+            Color("Pip color (Spinning Edge combo)##nin_combo_color", settings.ComboPipColor, false, v => settings.ComboPipColor = v, original.ComboPipColor);
+            Color("Area combo pip color (Death Blossom, Hakke Mujinsatsu)##nin_aoe_color", settings.AoeColor, false, v => settings.AoeColor = v, original.AoeColor);
+        });
+    }
+
     internal void DrawDragoonComboPage()
     {
         plugin.JobGaugeSystem.PreviewJobId = 22;
@@ -749,6 +776,9 @@ internal sealed class JobGaugeEditor
                 partSettings.CustomBackground, partSettings.BackgroundColor, onBg => partSettings.CustomBackground = onBg, colBg => partSettings.BackgroundColor = colBg,
                 partSettings.CustomBorder, partSettings.BorderColor, onBd => partSettings.CustomBorder = onBd, colBd => partSettings.BorderColor = colBd))
                 plugin.RequestSave();
+
+            if (part.Marks is not null)
+                Check($"Show a mark on the bar (where a spender can be used)##{id}{part.Id}showmarks", partSettings.ShowMarks, v => partSettings.ShowMarks = v);
 
             if (part.Marks is not null || part.WarnSeconds > 0f)
                 Color($"Mark color##{id}{part.Id}mk", partSettings.MarkColor, true, v => partSettings.MarkColor = v, Widgets.Default(partSettings).MarkColor);

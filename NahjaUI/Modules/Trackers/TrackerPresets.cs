@@ -125,9 +125,9 @@ internal static class TrackerPresets
 
         // A short enhancement or a ready action: shown only while it is on you, with its time (and stacks) and a glow.
         // iconAbility: show the icon of this ability instead of the icon of the status (the game's status icon can carry its own stack count).
-        public void Enhancement(TrackerGroupRuntime group, string statusName, bool stacks = false, string? iconAbility = null, bool enabled = true)
+        public void Enhancement(TrackerGroupRuntime group, string statusName, bool stacks = false, string? iconAbility = null, bool enabled = true, bool glow = true)
         {
-            StatusTracker(group, statusName, glow: true, stacks: stacks, iconAbility: iconAbility, enabled: enabled);
+            StatusTracker(group, statusName, glow: glow, stacks: stacks, iconAbility: iconAbility, enabled: enabled);
         }
 
         // An enfeeblement that is yours on the target and must always be up (a DoT, the Bard's poisons): always shown, with its time, red and dimmed while it

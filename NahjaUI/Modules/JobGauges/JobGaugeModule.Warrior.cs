@@ -89,7 +89,11 @@ internal sealed partial class JobGaugeModule
         "dark_arts", "dark_arts_gray",
         "nastrond_left", "nastrond_right", "nastrond_left_gray", "nastrond_right_gray", "stardiver_left", "stardiver_right", "stardiver_left_gray", "stardiver_right_gray",
         "starcross_left", "starcross_right", "starcross_left_gray", "starcross_right_gray", "rise_of_the_dragon", "rise_of_the_dragon_gray", "mirage_dive", "mirage_dive_gray",
-        "prefulgence", "prefulgence_gray", "thorned_flourish", "thorned_flourish_gray"
+        "prefulgence", "prefulgence_gray", "thorned_flourish", "thorned_flourish_gray",
+        "raiju_1_stacks_left", "raiju_1_stacks_right", "raiju_2_stacks_left", "raiju_2_stacks_right", "raiju_3_stacks_left", "raiju_3_stacks_right",
+        "raiju_1_stacks_left_gray", "raiju_1_stacks_right_gray", "raiju_2_stacks_left_gray", "raiju_2_stacks_right_gray", "raiju_3_stacks_left_gray", "raiju_3_stacks_right_gray",
+        "phantom_kamaitachi_left", "phantom_kamaitachi_right", "phantom_kamaitachi_left_gray", "phantom_kamaitachi_right_gray",
+        "tenri_jindo", "tenri_jindo_gray", "shadow_walker", "shadow_walker_gray"
     };
 
     // The width of the Primal Wrath arch over its height (the image is 960 x 576, the same proportion as its box of 150 x 90).

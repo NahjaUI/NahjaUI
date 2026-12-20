@@ -24,8 +24,10 @@ internal sealed partial class JobGaugeModule
         if (length == 2)
             return level >= aoeSecondStepLevel ? (steps, 2, done, true) : (steps, 0, 0, false);
 
+        // When the level cuts the combo short (two pips before the third step is learned) the last step that can be pressed ends the combo: the game still reports it as a step
+        // done, but the pips go out, as they do after the third hit with three pips, so it is clear that the next hit starts the combo again.
         if (length == 3)
-            return (steps, steps, System.Math.Min(done, steps), false);
+            return done >= steps ? (steps, 0, 0, false) : (steps, steps, done, false);
 
         return (steps, 0, 0, false);
     }

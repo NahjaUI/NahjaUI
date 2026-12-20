@@ -359,7 +359,7 @@ internal sealed partial class JobGaugeModule
         }
 
         // The marks of the moment (the snapshot) win over the fixed ones of the row (its definition).
-        var shownMarks = marks ?? def.Marks;
+        var shownMarks = marks ?? (style.ShowMarks ? def.Marks : null);
         if (shownMarks is not null)
         {
             foreach (var mark in shownMarks)

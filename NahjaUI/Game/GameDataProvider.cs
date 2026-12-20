@@ -792,7 +792,7 @@ internal sealed class GameDataProvider : IDisposable
         var gauge = Plugin.JobGauges.Get<NINGauge>();
         return new[]
         {
-            Bar("ninki", gauge.Ninki, 100f, gauge.Ninki.ToString()),
+            Bar("ninki", gauge.Ninki, 100f, gauge.Ninki.ToString(), gauge.Ninki >= 50 ? 1 : 0),
             Pips("kazematoi", gauge.Kazematoi, 5)
         };
     }
@@ -1397,7 +1397,8 @@ internal sealed class GameDataProvider : IDisposable
         [(20, "fury")] = "Twin Snakes",
         [(22, "lotd")] = "Geirskogul",
         [(22, "focus")] = "Wyrmwind Thrust",
-        [(30, "ninki")] = "Mug",
+        // The Ninki gauge appears with the trait Shukiho (level 62), the same level as its first spender, Hellfrog Medium (Mug, level 15, gives no Ninki gauge yet).
+        [(30, "ninki")] = "Hellfrog Medium",
         [(30, "kazematoi")] = "Armor Crush",
         [(34, "sen")] = "Iaijutsu",
         [(34, "meditation")] = "Meditate",

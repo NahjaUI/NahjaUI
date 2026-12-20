@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.9.1</Version>
+    <Version>0.6.9.2</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Nahja Stark</Author>
     <Name>NahjaUI</Name>
@@ -120,6 +120,26 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\rise_of_the_dragon_gray.png" LogicalName="Aura.rise_of_the_dragon_gray.png" />
     <EmbeddedResource Include="Assets\Auras\mirage_dive.png" LogicalName="Aura.mirage_dive.png" />
     <EmbeddedResource Include="Assets\Auras\mirage_dive_gray.png" LogicalName="Aura.mirage_dive_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_left.png" LogicalName="Aura.raiju_1_stacks_left.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_right.png" LogicalName="Aura.raiju_1_stacks_right.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_left_gray.png" LogicalName="Aura.raiju_1_stacks_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_right_gray.png" LogicalName="Aura.raiju_1_stacks_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_left.png" LogicalName="Aura.raiju_2_stacks_left.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_right.png" LogicalName="Aura.raiju_2_stacks_right.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_left_gray.png" LogicalName="Aura.raiju_2_stacks_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_right_gray.png" LogicalName="Aura.raiju_2_stacks_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_left.png" LogicalName="Aura.raiju_3_stacks_left.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_right.png" LogicalName="Aura.raiju_3_stacks_right.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_left_gray.png" LogicalName="Aura.raiju_3_stacks_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_right_gray.png" LogicalName="Aura.raiju_3_stacks_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_left.png" LogicalName="Aura.phantom_kamaitachi_left.png" />
+    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_right.png" LogicalName="Aura.phantom_kamaitachi_right.png" />
+    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_left_gray.png" LogicalName="Aura.phantom_kamaitachi_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_right_gray.png" LogicalName="Aura.phantom_kamaitachi_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\tenri_jindo.png" LogicalName="Aura.tenri_jindo.png" />
+    <EmbeddedResource Include="Assets\Auras\tenri_jindo_gray.png" LogicalName="Aura.tenri_jindo_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\shadow_walker.png" LogicalName="Aura.shadow_walker.png" />
+    <EmbeddedResource Include="Assets\Auras\shadow_walker_gray.png" LogicalName="Aura.shadow_walker_gray.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_3_marks_left.png" LogicalName="Aura.atonement_3_marks_left.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_2_marks_left.png" LogicalName="Aura.atonement_2_marks_left.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_1_marks_left.png" LogicalName="Aura.atonement_1_marks_left.png" />

@@ -157,10 +157,12 @@ internal sealed partial class JobGaugeModule
         {
             // Until the second step of the area combo is learned its first action does not switch to the area combo (the gauge stays on the single-target one).
             var aoeSteps = DragoonAoeStepsAtLevel(level);
-            return aoeSteps == 0 ? (steps, 0, 0, false) : (steps, aoeSteps, Math.Min(done, aoeSteps), true);
+            // The last step that can be pressed at this level ends the combo: the pips go out (the next hit starts it again).
+            return aoeSteps == 0 || done >= aoeSteps ? (steps, 0, 0, false) : (steps, aoeSteps, done, true);
         }
 
-        return (steps, steps, Math.Min(done, steps), false);
+        // Same for the single-target combo cut short by the level (two, three or four pips): the last step that can be pressed empties the pips.
+        return done >= steps ? (steps, 0, 0, false) : (steps, steps, done, false);
     }
 
     // The pips go with the generic gauge of the Dragoon: they follow its "Active" switch. In the preview of the menu or with the elements unlocked they show the single-target
