@@ -340,14 +340,14 @@ internal sealed partial class JobGaugeModule
         var rightMin = new Vector2(MathF.Round(2f * MirrorAxisX(element) - end.X), pos.Y);
         var rightMax = rightMin + size;
 
-        drawList.AddImage(leftGray.Handle, pos, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
-        drawList.AddImage(rightGray.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(leftGray.Handle, pos, end, new Vector2(1f, 0f), new Vector2(0f, 1f), DepletedTint(tint));
+        drawList.AddImage(rightGray.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), DepletedTint(tint));
 
         // The part in color is what is left of the time: its top edge goes down as the seconds run out.
         var top = end.Y - size.Y * Math.Clamp(fraction, 0f, 1f);
 
         drawList.PushClipRect(new Vector2(pos.X, top), end, true);
-        drawList.AddImage(left.Handle, pos, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(left.Handle, pos, end, new Vector2(1f, 0f), new Vector2(0f, 1f), tint);
         drawList.PopClipRect();
 
         drawList.PushClipRect(new Vector2(rightMin.X, top), rightMax, true);
@@ -373,7 +373,7 @@ internal sealed partial class JobGaugeModule
         var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(opacity, 0f, 1f)));
         var drawList = ImGui.GetBackgroundDrawList();
 
-        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), DepletedTint(tint));
 
         if (fraction <= 0f)
             return;

@@ -154,7 +154,7 @@ internal sealed partial class JobGaugeModule
         var end = pos + size;
         var drawList = ImGui.GetBackgroundDrawList();
 
-        drawList.AddImage(left.Handle, pos, new Vector2(pos.X + width, end.Y), new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(left.Handle, pos, new Vector2(pos.X + width, end.Y), new Vector2(1f, 0f), new Vector2(0f, 1f), tint);
         drawList.AddImage(right.Handle, new Vector2(end.X - width, pos.Y), end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
     }
 
@@ -174,7 +174,7 @@ internal sealed partial class JobGaugeModule
         var end = pos + size;
         var drawList = ImGui.GetBackgroundDrawList();
 
-        drawList.AddImage(left.Handle, pos, new Vector2(pos.X + width, end.Y), new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(left.Handle, pos, new Vector2(pos.X + width, end.Y), new Vector2(1f, 0f), new Vector2(0f, 1f), tint);
         drawList.AddImage(right.Handle, new Vector2(end.X - width, pos.Y), end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
     }
 }

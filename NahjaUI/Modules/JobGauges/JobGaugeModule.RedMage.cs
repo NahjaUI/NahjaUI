@@ -23,7 +23,6 @@ internal sealed partial class JobGaugeModule
     private const float RedMageProcSeconds = 30f;
 
     // How much of its brightness the desaturated Verstone keeps (1 = the image as it is). Lower it to make the spent time stand out more.
-    private const float VerstoneGrayLevel = 0.45f;
 
     private static uint verfireReadyId;
     private static uint verstoneReadyId;
@@ -189,17 +188,17 @@ internal sealed partial class JobGaugeModule
         var uv0 = new Vector2(0f, 0f);
         var uv1 = new Vector2(1f, 1f);
 
-        // The desaturated Verstone is almost white, so it hardly differs from the arc in color: its gray copy is drawn darker so the time that ran out is seen.
-        var opacity = Math.Clamp(settings.ProcAuraOpacity, 0f, 1f);
-        var leftGrayTint = leftName == "verstone" ? ImGui.GetColorU32(new Vector4(VerstoneGrayLevel, VerstoneGrayLevel, VerstoneGrayLevel, opacity)) : tint;
-        var rightGrayTint = rightName == "verstone" ? ImGui.GetColorU32(new Vector4(VerstoneGrayLevel, VerstoneGrayLevel, VerstoneGrayLevel, opacity)) : tint;
-        drawList.AddImage(leftGray.Handle, pos, leftMax, uv0, uv1, leftGrayTint);
-        drawList.AddImage(rightGray.Handle, rightMin, rightMax, uv0, uv1, rightGrayTint);
+        // The time that ran out is the same image dimmed. The left arc is the right one turned over.
+        var flip0 = new Vector2(1f, 0f);
+        var flip1 = new Vector2(0f, 1f);
+        var grayTint = DepletedTint(tint);
+        drawList.AddImage(leftGray.Handle, pos, leftMax, flip0, flip1, grayTint);
+        drawList.AddImage(rightGray.Handle, rightMin, rightMax, uv0, uv1, grayTint);
 
         // The part in color is what is left of the time of each proc: its top edge goes down as the seconds run out.
         var leftTop = end.Y - size.Y * Math.Clamp(leftFraction, 0f, 1f);
         drawList.PushClipRect(new Vector2(pos.X, leftTop), leftMax, true);
-        drawList.AddImage(left.Handle, pos, leftMax, uv0, uv1, tint);
+        drawList.AddImage(left.Handle, pos, leftMax, flip0, flip1, tint);
         drawList.PopClipRect();
 
         var rightTop = end.Y - size.Y * Math.Clamp(rightFraction, 0f, 1f);
@@ -276,7 +275,7 @@ internal sealed partial class JobGaugeModule
 
         var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(opacity, 0f, 1f)));
         var drawList = ImGui.GetBackgroundDrawList();
-        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), DepletedTint(tint));
 
         if (fraction <= 0f)
             return;

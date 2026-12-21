@@ -57,43 +57,21 @@ internal sealed partial class JobGaugeModule
     private static uint overpowerId;
     private static bool warriorIdsFound;
 
-    // The wings, in color and desaturated, loaded from the plugin once. Each one is missing from the dictionary until it is ready (nothing is drawn meanwhile).
+    // The images of the auras, loaded from the plugin once. Each one is missing from the dictionary until it is ready (nothing is drawn meanwhile).
+    // There is one image for each aura: for the two sides it is the right one (the left one is that image turned over when it is drawn) and the part of the
+    // time that ran out is the same image dimmed, so the names of the left side and of the "_gray" copies are only other names of these (see AuraAliases).
     private static readonly string[] AuraNames =
     {
-        "primal_rend_left", "primal_rend_right", "primal_ruination_left", "primal_ruination_right",
-        "primal_rend_left_gray", "primal_rend_right_gray", "primal_ruination_left_gray", "primal_ruination_right_gray",
-        "wrathful", "wrathful_gray", "thunderhead", "firestarter_left", "firestarter_right", "paradox_left", "paradox_right",
-        "sacred_sight_1_stacks_left", "sacred_sight_1_stacks_right", "sacred_sight_2_stacks_left", "sacred_sight_2_stacks_right",
-        "sacred_sight_3_stacks_left", "sacred_sight_3_stacks_right",
-        "sacred_sight_1_stacks_left_gray", "sacred_sight_1_stacks_right_gray", "sacred_sight_2_stacks_left_gray", "sacred_sight_2_stacks_right_gray",
-        "sacred_sight_3_stacks_left_gray", "sacred_sight_3_stacks_right_gray",
-        "free_cure", "free_cure_gray", "divine_grace", "divine_grace_gray", "barrage_arc_left", "barrage_arc_right", "barrage_arc_left_gray", "barrage_arc_right_gray", "hawks_eye_arc_left", "hawks_eye_arc_right", "hawks_eye_arc_left_gray", "hawks_eye_arc_right_gray",
-        "blast_arrow_arc_left", "blast_arrow_arc_right", "blast_arrow_arc_left_gray", "blast_arrow_arc_right_gray", "resonant_arrow_top", "resonant_arrow_top_gray", "radiant_encore_top", "radiant_encore_top_gray",
-        "verfire_left", "verfire_right", "verstone_left", "verstone_right",
-        "verfire_left_gray", "verfire_right_gray", "verstone_left_gray", "verstone_right_gray",
-        "fan_dance_3_left", "fan_dance_3_right", "fan_dance_4", "last_dance", "last_dance_gray", "harpe", "harpe_gray",
-        "enshroud_left", "enshroud_right", "enshroud_left_gray", "enshroud_right_gray",
-        "plentiful_harvest_left", "plentiful_harvest_right", "plentiful_harvest_left_gray", "plentiful_harvest_right_gray",
-        "sacrificium_left", "sacrificium_right", "sacrificium_left_gray", "sacrificium_right_gray",
-        "perfectio_left", "perfectio_right", "perfectio_left_gray", "perfectio_right_gray",
-        "goring_blade", "goring_blade_gray", "divine_might", "divine_might_gray",
-        "atonement_1_marks_left", "atonement_1_marks_right", "atonement_2_marks_left", "atonement_2_marks_right", "atonement_3_marks_left", "atonement_3_marks_right",
-        "atonement_1_marks_left_gray", "atonement_1_marks_right_gray", "atonement_2_marks_left_gray", "atonement_2_marks_right_gray", "atonement_3_marks_left_gray", "atonement_3_marks_right_gray",
-        "confiteor_1_marks_left", "confiteor_1_marks_right", "confiteor_2_marks_left", "confiteor_2_marks_right", "confiteor_3_marks_left", "confiteor_3_marks_right", "confiteor_4_marks_left", "confiteor_4_marks_right",
-        "confiteor_1_marks_left_gray", "confiteor_1_marks_right_gray", "confiteor_2_marks_left_gray", "confiteor_2_marks_right_gray", "confiteor_3_marks_left_gray", "confiteor_3_marks_right_gray", "confiteor_4_marks_left_gray", "confiteor_4_marks_right_gray",
-        "blade_of_honor_left", "blade_of_honor_right", "blade_of_honor_left_gray", "blade_of_honor_right_gray",
-        "delirium_1_stacks_left", "delirium_1_stacks_right", "delirium_2_stacks_left", "delirium_2_stacks_right", "delirium_3_stacks_left", "delirium_3_stacks_right",
-        "delirium_1_stacks_left_gray", "delirium_1_stacks_right_gray", "delirium_2_stacks_left_gray", "delirium_2_stacks_right_gray", "delirium_3_stacks_left_gray", "delirium_3_stacks_right_gray",
-        "disesteem_left", "disesteem_right", "disesteem_left_gray", "disesteem_right_gray",
-        "salt_and_darkness", "salt_and_darkness_gray",
-        "dark_arts", "dark_arts_gray",
-        "nastrond_left", "nastrond_right", "nastrond_left_gray", "nastrond_right_gray", "stardiver_left", "stardiver_right", "stardiver_left_gray", "stardiver_right_gray",
-        "starcross_left", "starcross_right", "starcross_left_gray", "starcross_right_gray", "rise_of_the_dragon", "rise_of_the_dragon_gray", "mirage_dive", "mirage_dive_gray",
-        "prefulgence", "prefulgence_gray", "thorned_flourish", "thorned_flourish_gray",
-        "raiju_1_stacks_left", "raiju_1_stacks_right", "raiju_2_stacks_left", "raiju_2_stacks_right", "raiju_3_stacks_left", "raiju_3_stacks_right",
-        "raiju_1_stacks_left_gray", "raiju_1_stacks_right_gray", "raiju_2_stacks_left_gray", "raiju_2_stacks_right_gray", "raiju_3_stacks_left_gray", "raiju_3_stacks_right_gray",
-        "phantom_kamaitachi_left", "phantom_kamaitachi_right", "phantom_kamaitachi_left_gray", "phantom_kamaitachi_right_gray",
-        "tenri_jindo", "tenri_jindo_gray", "shadow_walker", "shadow_walker_gray"
+        "primal_rend_right", "primal_ruination_right", "wrathful", "thunderhead", "firestarter_right", "paradox_right",
+        "sacred_sight_1_stacks_right", "sacred_sight_2_stacks_right", "sacred_sight_3_stacks_right", "free_cure", "divine_grace",
+        "barrage_arc_right", "hawks_eye_arc_right", "blast_arrow_arc_right", "resonant_arrow_top", "radiant_encore_top", "verfire_right",
+        "verstone_right", "fan_dance_3_right", "fan_dance_4", "last_dance", "harpe", "enshroud_right", "plentiful_harvest_right",
+        "sacrificium_right", "perfectio_right", "goring_blade", "divine_might", "atonement_1_marks_right", "atonement_2_marks_right",
+        "atonement_3_marks_right", "confiteor_1_marks_right", "confiteor_2_marks_right", "confiteor_3_marks_right", "confiteor_4_marks_right",
+        "blade_of_honor_right", "delirium_1_stacks_right", "delirium_2_stacks_right", "delirium_3_stacks_right", "disesteem_right",
+        "salt_and_darkness", "dark_arts", "nastrond_right", "stardiver_right", "starcross_right", "rise_of_the_dragon", "mirage_dive", "prefulgence",
+        "thorned_flourish", "raiju_1_stacks_right", "raiju_2_stacks_right", "raiju_3_stacks_right", "phantom_kamaitachi_right", "tenri_jindo",
+        "shadow_walker"
     };
 
     // The width of the Primal Wrath arch over its height (the image is 960 x 576, the same proportion as its box of 150 x 90).
@@ -101,6 +79,9 @@ internal sealed partial class JobGaugeModule
 
     // The width of each wing of Primal Rend and Primal Ruination over its height (the images are 360 x 720).
     private const float PrimalAspect = 360f / 720f;
+
+    // The part of an aura that has run out is its own image at this part of the opacity of the aura.
+    private const float DepletedAlpha = 0.28f;
 
     private readonly ConcurrentDictionary<string, IDalamudTextureWrap> auraTextures = new();
     private bool disposed;
@@ -193,16 +174,45 @@ internal sealed partial class JobGaugeModule
 
             // The plugin can be disposed while the image is loading.
             if (disposed)
+            {
                 task.Result.Dispose();
-            else
-                auraTextures[name] = task.Result;
+                return;
+            }
+
+            auraTextures[name] = task.Result;
+            foreach (var alias in AuraAliases(name))
+                auraTextures[alias] = task.Result;
         });
+    }
+
+    // The other names the draw code asks for the same image: the left side (drawn turned over) and the copies of the time that ran out.
+    private static IEnumerable<string> AuraAliases(string name)
+    {
+        if (name.EndsWith("_right", StringComparison.Ordinal))
+        {
+            var stem = name[..^"_right".Length];
+            yield return stem + "_left";
+            yield return stem + "_left_gray";
+            yield return stem + "_right_gray";
+        }
+        else
+        {
+            yield return name + "_gray";
+        }
+    }
+
+    // The color of the image of the part that ran out: the tint of the aura with its opacity reduced.
+    private static uint DepletedTint(uint tint)
+    {
+        var alpha = (uint)MathF.Round(((tint >> 24) & 0xFFu) * DepletedAlpha);
+        return (tint & 0x00FFFFFFu) | (alpha << 24);
     }
 
     private void DisposeAuraTextures()
     {
         disposed = true;
-        foreach (var texture in auraTextures.Values)
+        // One image has several names: each one is disposed once.
+        foreach (var texture in new HashSet<IDalamudTextureWrap>(auraTextures.Values))
             texture.Dispose();
 
         auraTextures.Clear();
@@ -452,14 +462,14 @@ internal sealed partial class JobGaugeModule
         var rightMin = new Vector2(MathF.Round(2f * MirrorAxisX(element) - end.X), pos.Y);
         var rightMax = rightMin + size;
 
-        drawList.AddImage(leftGray.Handle, pos, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
-        drawList.AddImage(rightGray.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(leftGray.Handle, pos, end, new Vector2(1f, 0f), new Vector2(0f, 1f), DepletedTint(tint));
+        drawList.AddImage(rightGray.Handle, rightMin, rightMax, new Vector2(0f, 0f), new Vector2(1f, 1f), DepletedTint(tint));
 
         // The part in color is what is left of the time: its top edge goes down as the seconds run out.
         var top = end.Y - size.Y * Math.Clamp(fraction, 0f, 1f);
 
         drawList.PushClipRect(new Vector2(pos.X, top), end, true);
-        drawList.AddImage(left.Handle, pos, end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(left.Handle, pos, end, new Vector2(1f, 0f), new Vector2(0f, 1f), tint);
         drawList.PopClipRect();
 
         drawList.PushClipRect(new Vector2(rightMin.X, top), rightMax, true);
@@ -485,7 +495,7 @@ internal sealed partial class JobGaugeModule
 
         var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.WrathAuraOpacity, 0f, 1f)));
         var max = min + new Vector2(width, height);
-        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), DepletedTint(tint));
 
         // The part in color is what is left of the time: it is cut from the right edge toward the left as the seconds run out.
         var left = Math.Clamp(state.WrathSeconds / WrathMaxSeconds, 0f, 1f);

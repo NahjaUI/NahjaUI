@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.9.3</Version>
+    <Version>0.6.9.4</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Nahja Stark</Author>
     <Name>NahjaUI</Name>
@@ -33,180 +33,61 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
 
   <!-- The wings of the Warrior proc auras (Primal Rend, Primal Ruination): one image for each side. -->
   <ItemGroup>
-    <EmbeddedResource Include="Assets\Auras\primal_rend_left.png" LogicalName="Aura.primal_rend_left.png" />
     <EmbeddedResource Include="Assets\Auras\primal_rend_right.png" LogicalName="Aura.primal_rend_right.png" />
-    <EmbeddedResource Include="Assets\Auras\primal_ruination_left.png" LogicalName="Aura.primal_ruination_left.png" />
     <EmbeddedResource Include="Assets\Auras\primal_ruination_right.png" LogicalName="Aura.primal_ruination_right.png" />
-    <EmbeddedResource Include="Assets\Auras\primal_rend_left_gray.png" LogicalName="Aura.primal_rend_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\primal_rend_right_gray.png" LogicalName="Aura.primal_rend_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\primal_ruination_left_gray.png" LogicalName="Aura.primal_ruination_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\primal_ruination_right_gray.png" LogicalName="Aura.primal_ruination_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\wrathful.png" LogicalName="Aura.wrathful.png" />
-    <EmbeddedResource Include="Assets\Auras\wrathful_gray.png" LogicalName="Aura.wrathful_gray.png" />
     <EmbeddedResource Include="Assets\Auras\thunderhead.png" LogicalName="Aura.thunderhead.png" />
-    <EmbeddedResource Include="Assets\Auras\firestarter_left.png" LogicalName="Aura.firestarter_left.png" />
     <EmbeddedResource Include="Assets\Auras\firestarter_right.png" LogicalName="Aura.firestarter_right.png" />
-    <EmbeddedResource Include="Assets\Auras\paradox_left.png" LogicalName="Aura.paradox_left.png" />
     <EmbeddedResource Include="Assets\Auras\paradox_right.png" LogicalName="Aura.paradox_right.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_1_stacks_left.png" LogicalName="Aura.sacred_sight_1_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\sacred_sight_1_stacks_right.png" LogicalName="Aura.sacred_sight_1_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_2_stacks_left.png" LogicalName="Aura.sacred_sight_2_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\sacred_sight_2_stacks_right.png" LogicalName="Aura.sacred_sight_2_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_3_stacks_left.png" LogicalName="Aura.sacred_sight_3_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\sacred_sight_3_stacks_right.png" LogicalName="Aura.sacred_sight_3_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_1_stacks_left_gray.png" LogicalName="Aura.sacred_sight_1_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_1_stacks_right_gray.png" LogicalName="Aura.sacred_sight_1_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_2_stacks_left_gray.png" LogicalName="Aura.sacred_sight_2_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_2_stacks_right_gray.png" LogicalName="Aura.sacred_sight_2_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_3_stacks_left_gray.png" LogicalName="Aura.sacred_sight_3_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacred_sight_3_stacks_right_gray.png" LogicalName="Aura.sacred_sight_3_stacks_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\free_cure.png" LogicalName="Aura.free_cure.png" />
-    <EmbeddedResource Include="Assets\Auras\free_cure_gray.png" LogicalName="Aura.free_cure_gray.png" />
     <EmbeddedResource Include="Assets\Auras\divine_grace.png" LogicalName="Aura.divine_grace.png" />
-    <EmbeddedResource Include="Assets\Auras\divine_grace_gray.png" LogicalName="Aura.divine_grace_gray.png" />
     <EmbeddedResource Include="Assets\Auras\goring_blade.png" LogicalName="Aura.goring_blade.png" />
-    <EmbeddedResource Include="Assets\Auras\goring_blade_gray.png" LogicalName="Aura.goring_blade_gray.png" />
     <EmbeddedResource Include="Assets\Auras\divine_might.png" LogicalName="Aura.divine_might.png" />
-    <EmbeddedResource Include="Assets\Auras\divine_might_gray.png" LogicalName="Aura.divine_might_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_3_stacks_left.png" LogicalName="Aura.delirium_3_stacks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_2_stacks_left.png" LogicalName="Aura.delirium_2_stacks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_1_stacks_left.png" LogicalName="Aura.delirium_1_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\delirium_3_stacks_right.png" LogicalName="Aura.delirium_3_stacks_right.png" />
     <EmbeddedResource Include="Assets\Auras\delirium_2_stacks_right.png" LogicalName="Aura.delirium_2_stacks_right.png" />
     <EmbeddedResource Include="Assets\Auras\delirium_1_stacks_right.png" LogicalName="Aura.delirium_1_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_3_stacks_left_gray.png" LogicalName="Aura.delirium_3_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_2_stacks_left_gray.png" LogicalName="Aura.delirium_2_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_1_stacks_left_gray.png" LogicalName="Aura.delirium_1_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_3_stacks_right_gray.png" LogicalName="Aura.delirium_3_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_2_stacks_right_gray.png" LogicalName="Aura.delirium_2_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\delirium_1_stacks_right_gray.png" LogicalName="Aura.delirium_1_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\disesteem_left.png" LogicalName="Aura.disesteem_left.png" />
     <EmbeddedResource Include="Assets\Auras\disesteem_right.png" LogicalName="Aura.disesteem_right.png" />
-    <EmbeddedResource Include="Assets\Auras\disesteem_left_gray.png" LogicalName="Aura.disesteem_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\disesteem_right_gray.png" LogicalName="Aura.disesteem_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\salt_and_darkness.png" LogicalName="Aura.salt_and_darkness.png" />
-    <EmbeddedResource Include="Assets\Auras\salt_and_darkness_gray.png" LogicalName="Aura.salt_and_darkness_gray.png" />
     <EmbeddedResource Include="Assets\Auras\dark_arts.png" LogicalName="Aura.dark_arts.png" />
-    <EmbeddedResource Include="Assets\Auras\dark_arts_gray.png" LogicalName="Aura.dark_arts_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\nastrond_left.png" LogicalName="Aura.nastrond_left.png" />
-    <EmbeddedResource Include="Assets\Auras\nastrond_left_gray.png" LogicalName="Aura.nastrond_left_gray.png" />
     <EmbeddedResource Include="Assets\Auras\nastrond_right.png" LogicalName="Aura.nastrond_right.png" />
-    <EmbeddedResource Include="Assets\Auras\nastrond_right_gray.png" LogicalName="Aura.nastrond_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\stardiver_left.png" LogicalName="Aura.stardiver_left.png" />
-    <EmbeddedResource Include="Assets\Auras\stardiver_left_gray.png" LogicalName="Aura.stardiver_left_gray.png" />
     <EmbeddedResource Include="Assets\Auras\stardiver_right.png" LogicalName="Aura.stardiver_right.png" />
-    <EmbeddedResource Include="Assets\Auras\stardiver_right_gray.png" LogicalName="Aura.stardiver_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\starcross_left.png" LogicalName="Aura.starcross_left.png" />
-    <EmbeddedResource Include="Assets\Auras\starcross_left_gray.png" LogicalName="Aura.starcross_left_gray.png" />
     <EmbeddedResource Include="Assets\Auras\starcross_right.png" LogicalName="Aura.starcross_right.png" />
-    <EmbeddedResource Include="Assets\Auras\starcross_right_gray.png" LogicalName="Aura.starcross_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\rise_of_the_dragon.png" LogicalName="Aura.rise_of_the_dragon.png" />
-    <EmbeddedResource Include="Assets\Auras\rise_of_the_dragon_gray.png" LogicalName="Aura.rise_of_the_dragon_gray.png" />
     <EmbeddedResource Include="Assets\Auras\mirage_dive.png" LogicalName="Aura.mirage_dive.png" />
-    <EmbeddedResource Include="Assets\Auras\mirage_dive_gray.png" LogicalName="Aura.mirage_dive_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_left.png" LogicalName="Aura.raiju_1_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_right.png" LogicalName="Aura.raiju_1_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_left_gray.png" LogicalName="Aura.raiju_1_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_1_stacks_right_gray.png" LogicalName="Aura.raiju_1_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_left.png" LogicalName="Aura.raiju_2_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_right.png" LogicalName="Aura.raiju_2_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_left_gray.png" LogicalName="Aura.raiju_2_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_2_stacks_right_gray.png" LogicalName="Aura.raiju_2_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_left.png" LogicalName="Aura.raiju_3_stacks_left.png" />
     <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_right.png" LogicalName="Aura.raiju_3_stacks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_left_gray.png" LogicalName="Aura.raiju_3_stacks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\raiju_3_stacks_right_gray.png" LogicalName="Aura.raiju_3_stacks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_left.png" LogicalName="Aura.phantom_kamaitachi_left.png" />
     <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_right.png" LogicalName="Aura.phantom_kamaitachi_right.png" />
-    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_left_gray.png" LogicalName="Aura.phantom_kamaitachi_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_right_gray.png" LogicalName="Aura.phantom_kamaitachi_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\barrage_arc_left.png" LogicalName="Aura.barrage_arc_left.png" />
     <EmbeddedResource Include="Assets\Auras\barrage_arc_right.png" LogicalName="Aura.barrage_arc_right.png" />
-    <EmbeddedResource Include="Assets\Auras\barrage_arc_left_gray.png" LogicalName="Aura.barrage_arc_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\barrage_arc_right_gray.png" LogicalName="Aura.barrage_arc_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_left.png" LogicalName="Aura.hawks_eye_arc_left.png" />
     <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_right.png" LogicalName="Aura.hawks_eye_arc_right.png" />
-    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_left_gray.png" LogicalName="Aura.hawks_eye_arc_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_right_gray.png" LogicalName="Aura.hawks_eye_arc_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_left.png" LogicalName="Aura.blast_arrow_arc_left.png" />
     <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_right.png" LogicalName="Aura.blast_arrow_arc_right.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_left_gray.png" LogicalName="Aura.blast_arrow_arc_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_right_gray.png" LogicalName="Aura.blast_arrow_arc_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\resonant_arrow_top.png" LogicalName="Aura.resonant_arrow_top.png" />
-    <EmbeddedResource Include="Assets\Auras\resonant_arrow_top_gray.png" LogicalName="Aura.resonant_arrow_top_gray.png" />
     <EmbeddedResource Include="Assets\Auras\radiant_encore_top.png" LogicalName="Aura.radiant_encore_top.png" />
-    <EmbeddedResource Include="Assets\Auras\radiant_encore_top_gray.png" LogicalName="Aura.radiant_encore_top_gray.png" />
     <EmbeddedResource Include="Assets\Auras\tenri_jindo.png" LogicalName="Aura.tenri_jindo.png" />
-    <EmbeddedResource Include="Assets\Auras\tenri_jindo_gray.png" LogicalName="Aura.tenri_jindo_gray.png" />
     <EmbeddedResource Include="Assets\Auras\shadow_walker.png" LogicalName="Aura.shadow_walker.png" />
-    <EmbeddedResource Include="Assets\Auras\shadow_walker_gray.png" LogicalName="Aura.shadow_walker_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_3_marks_left.png" LogicalName="Aura.atonement_3_marks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_2_marks_left.png" LogicalName="Aura.atonement_2_marks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_1_marks_left.png" LogicalName="Aura.atonement_1_marks_left.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_3_marks_right.png" LogicalName="Aura.atonement_3_marks_right.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_2_marks_right.png" LogicalName="Aura.atonement_2_marks_right.png" />
     <EmbeddedResource Include="Assets\Auras\atonement_1_marks_right.png" LogicalName="Aura.atonement_1_marks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_3_marks_left_gray.png" LogicalName="Aura.atonement_3_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_2_marks_left_gray.png" LogicalName="Aura.atonement_2_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_1_marks_left_gray.png" LogicalName="Aura.atonement_1_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_3_marks_right_gray.png" LogicalName="Aura.atonement_3_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_2_marks_right_gray.png" LogicalName="Aura.atonement_2_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\atonement_1_marks_right_gray.png" LogicalName="Aura.atonement_1_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_4_marks_left.png" LogicalName="Aura.confiteor_4_marks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_3_marks_left.png" LogicalName="Aura.confiteor_3_marks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_2_marks_left.png" LogicalName="Aura.confiteor_2_marks_left.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_1_marks_left.png" LogicalName="Aura.confiteor_1_marks_left.png" />
     <EmbeddedResource Include="Assets\Auras\confiteor_4_marks_right.png" LogicalName="Aura.confiteor_4_marks_right.png" />
     <EmbeddedResource Include="Assets\Auras\confiteor_3_marks_right.png" LogicalName="Aura.confiteor_3_marks_right.png" />
     <EmbeddedResource Include="Assets\Auras\confiteor_2_marks_right.png" LogicalName="Aura.confiteor_2_marks_right.png" />
     <EmbeddedResource Include="Assets\Auras\confiteor_1_marks_right.png" LogicalName="Aura.confiteor_1_marks_right.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_4_marks_left_gray.png" LogicalName="Aura.confiteor_4_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_3_marks_left_gray.png" LogicalName="Aura.confiteor_3_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_2_marks_left_gray.png" LogicalName="Aura.confiteor_2_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_1_marks_left_gray.png" LogicalName="Aura.confiteor_1_marks_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_4_marks_right_gray.png" LogicalName="Aura.confiteor_4_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_3_marks_right_gray.png" LogicalName="Aura.confiteor_3_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_2_marks_right_gray.png" LogicalName="Aura.confiteor_2_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\confiteor_1_marks_right_gray.png" LogicalName="Aura.confiteor_1_marks_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\blade_of_honor_left.png" LogicalName="Aura.blade_of_honor_left.png" />
     <EmbeddedResource Include="Assets\Auras\blade_of_honor_right.png" LogicalName="Aura.blade_of_honor_right.png" />
-    <EmbeddedResource Include="Assets\Auras\blade_of_honor_left_gray.png" LogicalName="Aura.blade_of_honor_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\blade_of_honor_right_gray.png" LogicalName="Aura.blade_of_honor_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\verfire_left.png" LogicalName="Aura.verfire_left.png" />
     <EmbeddedResource Include="Assets\Auras\verfire_right.png" LogicalName="Aura.verfire_right.png" />
-    <EmbeddedResource Include="Assets\Auras\verstone_left.png" LogicalName="Aura.verstone_left.png" />
     <EmbeddedResource Include="Assets\Auras\verstone_right.png" LogicalName="Aura.verstone_right.png" />
-    <EmbeddedResource Include="Assets\Auras\verfire_left_gray.png" LogicalName="Aura.verfire_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\verfire_right_gray.png" LogicalName="Aura.verfire_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\verstone_left_gray.png" LogicalName="Aura.verstone_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\verstone_right_gray.png" LogicalName="Aura.verstone_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\prefulgence.png" LogicalName="Aura.prefulgence.png" />
-    <EmbeddedResource Include="Assets\Auras\prefulgence_gray.png" LogicalName="Aura.prefulgence_gray.png" />
     <EmbeddedResource Include="Assets\Auras\thorned_flourish.png" LogicalName="Aura.thorned_flourish.png" />
-    <EmbeddedResource Include="Assets\Auras\thorned_flourish_gray.png" LogicalName="Aura.thorned_flourish_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\fan_dance_3_left.png" LogicalName="Aura.fan_dance_3_left.png" />
     <EmbeddedResource Include="Assets\Auras\fan_dance_3_right.png" LogicalName="Aura.fan_dance_3_right.png" />
     <EmbeddedResource Include="Assets\Auras\fan_dance_4.png" LogicalName="Aura.fan_dance_4.png" />
     <EmbeddedResource Include="Assets\Auras\last_dance.png" LogicalName="Aura.last_dance.png" />
-    <EmbeddedResource Include="Assets\Auras\last_dance_gray.png" LogicalName="Aura.last_dance_gray.png" />
     <EmbeddedResource Include="Assets\Auras\harpe.png" LogicalName="Aura.harpe.png" />
-    <EmbeddedResource Include="Assets\Auras\harpe_gray.png" LogicalName="Aura.harpe_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\enshroud_left.png" LogicalName="Aura.enshroud_left.png" />
     <EmbeddedResource Include="Assets\Auras\enshroud_right.png" LogicalName="Aura.enshroud_right.png" />
-    <EmbeddedResource Include="Assets\Auras\enshroud_left_gray.png" LogicalName="Aura.enshroud_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\enshroud_right_gray.png" LogicalName="Aura.enshroud_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\plentiful_harvest_left.png" LogicalName="Aura.plentiful_harvest_left.png" />
     <EmbeddedResource Include="Assets\Auras\plentiful_harvest_right.png" LogicalName="Aura.plentiful_harvest_right.png" />
-    <EmbeddedResource Include="Assets\Auras\plentiful_harvest_left_gray.png" LogicalName="Aura.plentiful_harvest_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\plentiful_harvest_right_gray.png" LogicalName="Aura.plentiful_harvest_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacrificium_left.png" LogicalName="Aura.sacrificium_left.png" />
     <EmbeddedResource Include="Assets\Auras\sacrificium_right.png" LogicalName="Aura.sacrificium_right.png" />
-    <EmbeddedResource Include="Assets\Auras\sacrificium_left_gray.png" LogicalName="Aura.sacrificium_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\sacrificium_right_gray.png" LogicalName="Aura.sacrificium_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\perfectio_left.png" LogicalName="Aura.perfectio_left.png" />
     <EmbeddedResource Include="Assets\Auras\perfectio_right.png" LogicalName="Aura.perfectio_right.png" />
-    <EmbeddedResource Include="Assets\Auras\perfectio_left_gray.png" LogicalName="Aura.perfectio_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\perfectio_right_gray.png" LogicalName="Aura.perfectio_right_gray.png" />
   </ItemGroup>
 
   <!-- The licence of the embedded font (SIL OFL) travels with the plugin. -->

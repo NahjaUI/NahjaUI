@@ -102,7 +102,7 @@ internal sealed partial class JobGaugeModule
         var drawList = ImGui.GetBackgroundDrawList();
 
         // The desaturated arch is always there.
-        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+        drawList.AddImage(gray.Handle, min, max, new Vector2(0f, 0f), new Vector2(1f, 1f), DepletedTint(tint));
 
         // The part in color is what is left of the time: it is cut from the right edge toward the left as the seconds run out.
         if (fraction <= 0f)
