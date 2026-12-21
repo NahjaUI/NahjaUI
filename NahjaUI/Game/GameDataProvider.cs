@@ -312,9 +312,9 @@ internal sealed class GameDataProvider : IDisposable
 
         ReadChocoboColor();
 
+        // ToUnit already gives the chocobo its streamer-mode name and its own color (it does it wherever the chocobo shows: party list, target, focus...).
         var unit = chocobo is null ? null : ToUnit(chocobo);
-        // With streamer mode on, the name you gave your chocobo is replaced like the names of the players.
-        return unit is null ? null : unit with { IsCompanion = true, Name = StreamerMode.CompanionName(unit.Name) };
+        return unit is null ? null : unit with { IsCompanion = true };
     }
 
     // The units that have a plate in the game, with the screen position of the point above their head.
@@ -714,7 +714,7 @@ internal sealed class GameDataProvider : IDisposable
             34 => BuildSamurai(),
             39 => BuildReaper(),
             41 => BuildViper(player),
-            23 or 5 => BuildBard(player, target),
+            23 or 5 => BuildBard(player),
             31 => BuildMachinist(),
             38 => BuildDancer(player, Plugin.Condition[ConditionFlag.InCombat] || (Plugin.TargetManager.Target is { } enemy && ReachCheck.IsEnemy(enemy.EntityId))),
             25 or 7 => BuildBlackMage(player),    // Thaumaturge has the same gauge, with only what it has learned so far
@@ -1047,30 +1047,11 @@ internal sealed class GameDataProvider : IDisposable
         };
     }
 
-    // The DoTs of the Bard: the status ids (the old name and the one it upgrades to at level 64), found by name once.
-    private static uint windbiteId, stormbiteId, venomousBiteId, causticBiteId;
-    private static bool bardIdsFound;
-
-    private static GaugePartSnapshot[] BuildBard(UnitSnapshot player, UnitSnapshot? target)
+    private static GaugePartSnapshot[]? BuildBard(UnitSnapshot player)
     {
-        if (!bardIdsFound)
-        {
-            windbiteId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Windbite");
-            stormbiteId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Stormbite");
-            venomousBiteId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Venomous Bite");
-            causticBiteId = NahjaUI.Modules.Trackers.TrackerPresets.FindStatus("Caustic Bite");
-            bardIdsFound = true;
-        }
-
-        // The DoTs are the ones of the player on the target. With no enemy targeted the bars are empty and do not warn.
-        var enemy = target is not null && !target.IsDead && (target.IsHostile || ReachCheck.IsEnemy(target.EntityId));
-        var engaged = enemy || Plugin.Condition[ConditionFlag.InCombat];
-
-        // The Archer has no gauge of its own: only the DoT rows (Venomous Bite and Windbite).
+        // The Archer has no gauge of its own (and the DoTs are the usual trackers now).
         if (player.JobId != 23)
-        {
-            return new[] { BardDots(player, target, enemy, engaged) };
-        }
+            return null;
 
         var gauge = Plugin.JobGauges.Get<BRDGauge>();
 
@@ -1082,34 +1063,37 @@ internal sealed class GameDataProvider : IDisposable
             : 3;
 
         float time = variant == 3 ? 0f : gauge.SongTimer;
-        var stacks = variant switch { 0 => 3, 1 => 1, 2 => 4, _ => 3 };
 
         // The mark of the song is where to leave it to start the next one: with 3 seconds left in the Minuet and the Ballad, and with about 12 in the Paeon
         // (the guide of The Balance: 3-2 seconds the first two, 12-10 the Paeon).
         var leaveMark = variant == 2 ? 12f / 45f : 3f / 45f;
 
+        // The flash of the Ballad is watched every frame, whatever song is playing.
+        var flash = BalladProcFlash(variant == 1, gauge.Repertoire);
+
+        // While the Wanderer's Minuet plays (the last song a Bard learns, so the three are learned) the three cells are the three stacks of Pitch Perfect: pale diamonds
+        // for the stacks, red with 3 seconds left. The seconds the Minuet has left are written over the row, so over the middle pip. Colours 5 and 4 of the row.
         var parts = new List<GaugePartSnapshot>
         {
-            BardSongs(player, gauge, variant, time, leaveMark) with { Flash = BalladProcFlash(variant == 1, gauge.Repertoire) }
+            variant == 0 && time > 0f
+                ? Pips("song", gauge.Repertoire, 3, 0f, ((int)MathF.Ceiling(time / 1000f)).ToString(), time <= 3000f ? 4 : 5)
+                : BardSongs(player, gauge, variant, time, leaveMark) with { Flash = flash }
         };
-
-        // The Repertoire is only kept in the Minuet (Pitch Perfect, up to 3). The Paeon's (a passive speed bonus) and the Ballad's (it gives back a
-        // Bloodletter charge at once) tell nothing about the rotation, so the row is not shown there.
-        if (variant == 0)
-            parts.Add(Pips("repertoire", gauge.Repertoire, stacks, 0f, null, 0) with { Value2 = time / 1000f }); // Value2: the seconds left of the Minuet (the aura of Pitch Perfect warns in the last 3)
 
         // The colour of the Soul Voice says what Apex Arrow can do: under 20 it cannot be used (0, red), from 20 it can (1), and from 80, once Blast Arrow is
         // learned (level 86), it also grants Blast Arrow Ready (2).
         var soulVoice = gauge.SoulVoice;
         var soulColour = soulVoice < 20 ? 0 : soulVoice >= 80 && player.Level >= 86 ? 2 : 1;
-        parts.Add(Bar("soulvoice", soulVoice, 100f, soulVoice.ToString(), soulColour));
-        parts.Add(BardDots(player, target, enemy, engaged));
+
+        // The codas (one per song played, up to three: Radiant Finale spends them) are a number on the Soul Voice, only when there is one.
+        var codas = gauge.Coda.Count(song => song.ToString() != "None");
+        parts.Add(Bar("soulvoice", soulVoice, 100f, soulVoice.ToString(), soulColour) with { Text3 = codas > 0 ? codas.ToString() : null });
         return parts.ToArray();
     }
 
     // The three songs as cells (see the row "song" of the Bard): the ones learned, from left to right Minuet, Paeon and Ballad (the order of the keys F, D, S: the first one learned is on the right). A song that is playing empties in the 45
-    // seconds it lasts; one on recast fills from 0 to full while its recast runs (it is full the moment the song is ready); one ready is full. A Coda
-    // (Radiant Finale) is a white border. The action ids are the ones of the songs.
+    // seconds it lasts; one on recast fills from 0 to full while its recast runs (it is full the moment the song is ready); one ready is full. The action ids are
+    // the ones of the songs.
     private static readonly (string Name, string Key, uint Action, int Variant)[] BardSongList =
     {
         ("Wanderer's Minuet", "Minuet", 3559, 0),
@@ -1123,7 +1107,6 @@ internal sealed class GameDataProvider : IDisposable
     private static unsafe GaugePartSnapshot BardSongs(UnitSnapshot player, BRDGauge gauge, int activeVariant, float activeTime, float leaveMark)
     {
         var manager = ActionManager.Instance();
-        var codas = gauge.Coda.Select(coda => coda.ToString()).ToArray();
         var cells = new List<GaugeCell>();
 
         // The songs are looked up by action id: the game names the Minuet "the Wanderer's Minuet", and a name that is not found counts as learned.
@@ -1138,8 +1121,6 @@ internal sealed class GameDataProvider : IDisposable
             if (!SongLearned(player, action))
                 continue;
 
-            var coda = codas.Any(value => value.Contains(key, StringComparison.OrdinalIgnoreCase));
-
             var remaining = 0f;
             if (manager != null)
             {
@@ -1153,7 +1134,7 @@ internal sealed class GameDataProvider : IDisposable
             {
                 // Playing: it empties in 45 seconds, and the recast starts to be counted when it ends.
                 songRecastStart[i] = 0f;
-                cells.Add(new GaugeCell(variant, Math.Clamp(activeTime / 45000f, 0f, 1f), true, coda, allSongs ? leaveMark : -1f));
+                cells.Add(new GaugeCell(variant, Math.Clamp(activeTime / 45000f, 0f, 1f), true, allSongs ? leaveMark : -1f, ((int)MathF.Ceiling(activeTime / 1000f)).ToString()));
             }
             else if (remaining > 0.05f)
             {
@@ -1161,12 +1142,12 @@ internal sealed class GameDataProvider : IDisposable
                 if (songRecastStart[i] <= 0f || remaining > songRecastStart[i] + 0.5f)
                     songRecastStart[i] = remaining;
 
-                cells.Add(new GaugeCell(variant, Math.Clamp(1f - remaining / songRecastStart[i], 0f, 1f), false, coda));
+                cells.Add(new GaugeCell(variant, Math.Clamp(1f - remaining / songRecastStart[i], 0f, 1f), false));
             }
             else
             {
                 songRecastStart[i] = 0f;
-                cells.Add(new GaugeCell(variant, 1f, true, coda));
+                cells.Add(new GaugeCell(variant, 1f, true));
             }
         }
 
@@ -1208,46 +1189,6 @@ internal sealed class GameDataProvider : IDisposable
 
         var seconds = (float)Stopwatch.GetElapsedTime(balladProcStamp).TotalSeconds;
         return seconds < BalladFlashSeconds ? 1f - seconds / BalladFlashSeconds : 0f;
-    }
-
-    // The time left of the player's own DoT on the target (the old name and the one it upgrades to), 0 when it is not there.
-    private static float BardDotRemaining(UnitSnapshot player, UnitSnapshot? target, bool enemy, uint oldId, uint newId)
-    {
-        var remaining = 0f;
-
-        if (enemy && target is not null)
-        {
-            foreach (var status in target.Statuses)
-            {
-                if (status.SourceId == player.EntityId && ((oldId != 0 && status.Id == oldId) || (newId != 0 && status.Id == newId)))
-                    remaining = Math.Max(remaining, status.RemainingTime);
-            }
-        }
-
-        return remaining;
-    }
-
-    // The DoTs of the Bard as one row of two progress bars side by side: Windbite / Stormbite on the left (blue) and Venomous Bite / Caustic Bite on the right
-    // (pink). Iron Jaws refreshes both, so they go together. The right bar only exists once Windbite is learned (level 30 and its class quest); until then
-    // there is only the left one, over the whole row. Each bar holds the time left of its DoT (45 seconds). Colours (see the row's definition): 0 pink,
-    // 1 blue, 2 orange (time to refresh: the gauge module changes the colour of a bar when its seconds left are at or under the number the user chose, 6 by default). A bar pulses in red when its DoT is missing on an enemy and we are in combat.
-    private static GaugePartSnapshot BardDots(UnitSnapshot player, UnitSnapshot? target, bool enemy, bool engaged)
-    {
-        var venom = BardDotRemaining(player, target, enemy, venomousBiteId, causticBiteId);
-        var wind = BardDotRemaining(player, target, enemy, windbiteId, stormbiteId);
-        var hasWind = GaugeLearned(player, 23, "Windbite");
-
-        static string? Seconds(float remaining) => remaining > 0f ? ((int)MathF.Ceiling(remaining)).ToString() : null;
-
-        var alarm = enemy && engaged;
-
-        // Until Windbite is learned there is only the pink bar (Venomous), over the whole row. Then Windbite goes on the left and Venomous on the right.
-        if (!hasWind)
-            return new GaugePartSnapshot("dots", GaugePartKind.Bar, venom, 45f, 0f, Seconds(venom), 0, null, 0, alarm && venom <= 0f);
-
-        return new GaugePartSnapshot(
-            "dots", GaugePartKind.Bar, wind, 45f, 0f, Seconds(wind), 1, null, 0, alarm && wind <= 0f, 0,
-            venom, 0, alarm && venom <= 0f, Seconds(venom));
     }
 
     private GaugePartSnapshot[] BuildMachinist()
@@ -1405,7 +1346,6 @@ internal sealed class GameDataProvider : IDisposable
         [(23, "song")] = "Mage's Ballad",
         [(23, "repertoire")] = "Mage's Ballad",
         [(23, "soulvoice")] = "Apex Arrow",
-        [(23, "dots")] = "Venomous Bite",
         [(31, "heat")] = "Hypercharge",
         [(31, "battery")] = "Rook Autoturret",
         [(38, "standard")] = "Standard Step",
@@ -1622,6 +1562,25 @@ internal sealed class GameDataProvider : IDisposable
 
     // Only characters that fight (players, enemies, battle NPCs) have HP and statuses.
     private UnitSnapshot? ToUnit(IGameObject? gameObject)
+    {
+        var unit = ToUnitCore(gameObject);
+
+        // A chocobo companion looks the same wherever it is shown (party list, target, focus, target of target): with streamer mode on, the name you
+        // gave it is replaced by the name of a chocobo of the saga, and yours has the color of your chocobo.
+        if (unit is not null && gameObject is IBattleNpc { BattleNpcKind: BattleNpcSubKind.Buddy } buddy)
+        {
+            unit = unit with { Name = StreamerMode.CompanionName(unit.Name) };
+            if (buddy.OwnerId == Plugin.ObjectTable.LocalPlayer?.EntityId)
+            {
+                ReadChocoboColor();
+                unit = unit with { IsCompanion = true };
+            }
+        }
+
+        return unit;
+    }
+
+    private UnitSnapshot? ToUnitCore(IGameObject? gameObject)
     {
         if (gameObject is null)
             return null;

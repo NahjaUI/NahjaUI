@@ -247,6 +247,9 @@ internal sealed class EnmityListModule : IDisposable
             drawList.PopClipRect();
         }
 
+        // What was just lost or healed (the ghost of the bar).
+        HpGhost.Draw(drawList, unit.EntityId, 3, fraction, unit.MaxHp, pos, max, settings.HpColor, rounding);
+
         // The target ring is the border painted in the ring color.
         BorderStyle.BarRect(drawList, pos, max, ImGui.GetColorU32(isTarget ? plugin.Configuration.TargetRingColor : settings.BorderColor), rounding, ImDrawFlags.None, thickness, isTarget);
 

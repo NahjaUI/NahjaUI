@@ -486,7 +486,6 @@ internal sealed class JobsEditor
                 var bard = settings.BardAura;
                 auras.Add(new AuraSwitch("Hawk's Eye", () => bard.ShowHawksEyeAura, value => bard.ShowHawksEyeAura = value, "Refulgent Arrow and Shadowbite ready"));
                 auras.Add(new AuraSwitch("Barrage", () => bard.ShowBarrageAura, value => bard.ShowBarrageAura = value, "It takes the place of Hawk's Eye while it lasts"));
-                auras.Add(new AuraSwitch("Pitch Perfect", () => bard.ShowPitchPerfectAura, value => bard.ShowPitchPerfectAura = value, "Three orbs, one for each stack of the Minuet"));
                 auras.Add(new AuraSwitch("Blast Arrow", () => bard.ShowBlastArrowAura, value => bard.ShowBlastArrowAura = value));
                 auras.Add(new AuraSwitch("Resonant Arrow", () => bard.ShowResonantArrowAura, value => bard.ShowResonantArrowAura = value));
                 auras.Add(new AuraSwitch("Radiant Encore", () => bard.ShowRadiantEncoreAura, value => bard.ShowRadiantEncoreAura = value));

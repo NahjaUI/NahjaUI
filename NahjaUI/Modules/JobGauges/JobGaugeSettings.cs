@@ -320,9 +320,6 @@ public class BardAuraSettings
 
     /// <summary>The two golden arcs with musical notes at both sides of the character while Radiant Encore Ready is on (30 seconds). The part in color is the time left.</summary>
     public bool ShowRadiantEncoreAura { get; set; } = true;
-
-    /// <summary>The three orbs under the Hawk's Eye arch: one lights for each stack of the Repertoire of Wanderer's Minuet (Pitch Perfect, up to 3).</summary>
-    public bool ShowPitchPerfectAura { get; set; } = true;
 }
 
 /// <summary>The aura of the Black Mage: an arch above the character while Thunderhead is on (the next Thunder is instant). It has no timer: it is there or it is not.</summary>

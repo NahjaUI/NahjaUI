@@ -140,9 +140,10 @@ internal enum GaugePartKind
 
 /// <summary>
 /// One cell of a row of Cells (the songs of the Bard): Variant is the index of its colour, Fill how much of it is filled from the left (0 to 1), Vivid whether it is in
-/// its full colour (the other way it is shown pale), Coda whether it has a white border, Mark where a line is drawn (-1 for none).
+/// its own colour (the other way it is shown in the row's grey, the colour of a song that is recharging), Mark where a line is drawn (-1 for none), Text what is written
+/// on it (the seconds left of the song that is playing; it also makes the cell pulse).
 /// </summary>
-internal sealed record GaugeCell(int Variant, float Fill, bool Vivid, bool Coda, float Mark = -1f);
+internal sealed record GaugeCell(int Variant, float Fill, bool Vivid, float Mark = -1f, string? Text = null);
 
 /// <summary>
 /// One row of a generic job gauge (the melee, physical ranged and caster jobs). Id is the row of the job's definition; the job decides every frame

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.9.2</Version>
+    <Version>0.6.9.3</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Nahja Stark</Author>
     <Name>NahjaUI</Name>
@@ -41,20 +41,6 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\primal_rend_right_gray.png" LogicalName="Aura.primal_rend_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\primal_ruination_left_gray.png" LogicalName="Aura.primal_ruination_left_gray.png" />
     <EmbeddedResource Include="Assets\Auras\primal_ruination_right_gray.png" LogicalName="Aura.primal_ruination_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\barrage.png" LogicalName="Aura.barrage.png" />
-    <EmbeddedResource Include="Assets\Auras\barrage_gray.png" LogicalName="Aura.barrage_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\resonant_arrow.png" LogicalName="Aura.resonant_arrow.png" />
-    <EmbeddedResource Include="Assets\Auras\resonant_arrow_gray.png" LogicalName="Aura.resonant_arrow_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\pitch_perfect.png" LogicalName="Aura.pitch_perfect.png" />
-    <EmbeddedResource Include="Assets\Auras\pitch_perfect_gray.png" LogicalName="Aura.pitch_perfect_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_left.png" LogicalName="Aura.blast_arrow_left.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_right.png" LogicalName="Aura.blast_arrow_right.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_left_gray.png" LogicalName="Aura.blast_arrow_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\blast_arrow_right_gray.png" LogicalName="Aura.blast_arrow_right_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\radiant_encore_left.png" LogicalName="Aura.radiant_encore_left.png" />
-    <EmbeddedResource Include="Assets\Auras\radiant_encore_right.png" LogicalName="Aura.radiant_encore_right.png" />
-    <EmbeddedResource Include="Assets\Auras\radiant_encore_left_gray.png" LogicalName="Aura.radiant_encore_left_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\radiant_encore_right_gray.png" LogicalName="Aura.radiant_encore_right_gray.png" />
     <EmbeddedResource Include="Assets\Auras\wrathful.png" LogicalName="Aura.wrathful.png" />
     <EmbeddedResource Include="Assets\Auras\wrathful_gray.png" LogicalName="Aura.wrathful_gray.png" />
     <EmbeddedResource Include="Assets\Auras\thunderhead.png" LogicalName="Aura.thunderhead.png" />
@@ -78,8 +64,6 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\free_cure_gray.png" LogicalName="Aura.free_cure_gray.png" />
     <EmbeddedResource Include="Assets\Auras\divine_grace.png" LogicalName="Aura.divine_grace.png" />
     <EmbeddedResource Include="Assets\Auras\divine_grace_gray.png" LogicalName="Aura.divine_grace_gray.png" />
-    <EmbeddedResource Include="Assets\Auras\hawks_eye.png" LogicalName="Aura.hawks_eye.png" />
-    <EmbeddedResource Include="Assets\Auras\hawks_eye_gray.png" LogicalName="Aura.hawks_eye_gray.png" />
     <EmbeddedResource Include="Assets\Auras\goring_blade.png" LogicalName="Aura.goring_blade.png" />
     <EmbeddedResource Include="Assets\Auras\goring_blade_gray.png" LogicalName="Aura.goring_blade_gray.png" />
     <EmbeddedResource Include="Assets\Auras\divine_might.png" LogicalName="Aura.divine_might.png" />
@@ -136,6 +120,22 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_right.png" LogicalName="Aura.phantom_kamaitachi_right.png" />
     <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_left_gray.png" LogicalName="Aura.phantom_kamaitachi_left_gray.png" />
     <EmbeddedResource Include="Assets\Auras\phantom_kamaitachi_right_gray.png" LogicalName="Aura.phantom_kamaitachi_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\barrage_arc_left.png" LogicalName="Aura.barrage_arc_left.png" />
+    <EmbeddedResource Include="Assets\Auras\barrage_arc_right.png" LogicalName="Aura.barrage_arc_right.png" />
+    <EmbeddedResource Include="Assets\Auras\barrage_arc_left_gray.png" LogicalName="Aura.barrage_arc_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\barrage_arc_right_gray.png" LogicalName="Aura.barrage_arc_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_left.png" LogicalName="Aura.hawks_eye_arc_left.png" />
+    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_right.png" LogicalName="Aura.hawks_eye_arc_right.png" />
+    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_left_gray.png" LogicalName="Aura.hawks_eye_arc_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\hawks_eye_arc_right_gray.png" LogicalName="Aura.hawks_eye_arc_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_left.png" LogicalName="Aura.blast_arrow_arc_left.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_right.png" LogicalName="Aura.blast_arrow_arc_right.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_left_gray.png" LogicalName="Aura.blast_arrow_arc_left_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\blast_arrow_arc_right_gray.png" LogicalName="Aura.blast_arrow_arc_right_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\resonant_arrow_top.png" LogicalName="Aura.resonant_arrow_top.png" />
+    <EmbeddedResource Include="Assets\Auras\resonant_arrow_top_gray.png" LogicalName="Aura.resonant_arrow_top_gray.png" />
+    <EmbeddedResource Include="Assets\Auras\radiant_encore_top.png" LogicalName="Aura.radiant_encore_top.png" />
+    <EmbeddedResource Include="Assets\Auras\radiant_encore_top_gray.png" LogicalName="Aura.radiant_encore_top_gray.png" />
     <EmbeddedResource Include="Assets\Auras\tenri_jindo.png" LogicalName="Aura.tenri_jindo.png" />
     <EmbeddedResource Include="Assets\Auras\tenri_jindo_gray.png" LogicalName="Aura.tenri_jindo_gray.png" />
     <EmbeddedResource Include="Assets\Auras\shadow_walker.png" LogicalName="Aura.shadow_walker.png" />

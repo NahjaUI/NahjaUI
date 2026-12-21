@@ -119,13 +119,9 @@ internal sealed partial class JobGaugeModule
         }
     }
 
-    // The white borders of the cells that hold a Coda. They are drawn after every row of the gauge, so the row below (the DoTs, 0 px apart) cannot paint over them.
-    private readonly List<(Vector2 A, Vector2 B, float Rounding, float Thickness)> codaBorders = new();
-
     private void DrawExtraGauge(ExtraGaugeDef def, ExtraGaugeJobSettings settings, LayoutElement[] elements, IReadOnlyList<GaugePartSnapshot> parts)
     {
         var drawList = ImGui.GetBackgroundDrawList();
-        codaBorders.Clear();
 
         for (var i = 0; i < def.Parts.Length; i++)
         {
@@ -204,17 +200,10 @@ internal sealed partial class JobGaugeModule
                 }
             }
         }
-
-        // A border that can change colour goes on top of the rows next to it.
-        var white = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 1f));
-        foreach (var border in codaBorders)
-            BorderStyle.BarRect(drawList, border.A, border.B, white, border.Rounding, ImDrawFlags.None, border.Thickness);
-
-        codaBorders.Clear();
     }
 
-    // Cells side by side, each one a small bar filled from the left (the songs of the Bard): a cell in its full colour, or pale when it is still recasting,
-    // with a thin line where it should be left (the mark) and a white border when it holds a Coda. They share the width of the row (one cell: all of it).
+    // Cells side by side, each one a small bar filled from the left (the songs of the Bard): a cell in its own colour, or in the grey of the row (colour number 3) while
+    // it is recharging, with a thin line where it should be left (the mark). The song that is playing pulses and shows its seconds. They share the width of the row (one cell: all of it).
     private void DrawExtraCells(ImDrawListPtr drawList, ExtraGaugeJobSettings settings, GaugePartDef def, Vector2 pos, Vector2 size, GaugePartSnapshot part)
     {
         var cells = part.Cells;
@@ -242,19 +231,24 @@ internal sealed partial class JobGaugeModule
 
             drawList.AddRectFilled(a, b, background, rounding);
 
-            var colour = settings.ColorOf(def, cell.Variant);
-            if (!cell.Vivid)
-            {
-                // Pale: it is still recasting.
-                var grey = 0.299f * colour.X + 0.587f * colour.Y + 0.114f * colour.Z;
-                colour = new Vector4(colour.X + (grey - colour.X) * 0.75f, colour.Y + (grey - colour.Y) * 0.75f, colour.Z + (grey - colour.Z) * 0.75f, colour.W);
-            }
+            // Recharging: the grey of the row (colour 3), so the three songs do not add three colours to the screen while they wait. The song that is playing turns red (colour 4)
+            // from its mark on: it is time to leave it.
+            var leaving = !string.IsNullOrEmpty(cell.Text) && cell.Mark >= 0f && cell.Fill <= cell.Mark;
+            var colour = settings.ColorOf(def, leaving ? 4 : cell.Vivid ? cell.Variant : 3);
 
             var fillWidth = MathF.Round((b.X - a.X) * Math.Clamp(cell.Fill, 0f, 1f));
             if (fillWidth > 0f)
             {
                 drawList.PushClipRect(a, new Vector2(a.X + fillWidth, b.Y), true);
                 BarGradient.Fill(drawList, a, b, ImGui.GetColorU32(colour), rounding, ImDrawFlags.None, left, left + total);
+
+                // The song that is playing (it has its seconds left): the filled part pulses, softly, until the song ends.
+                if (!string.IsNullOrEmpty(cell.Text))
+                {
+                    var pulse = 0.30f * (0.5f + 0.5f * MathF.Sin((float)ImGui.GetTime() * 5f));
+                    drawList.AddRectFilled(a, b, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, pulse)), rounding);
+                }
+
                 drawList.PopClipRect();
             }
 
@@ -268,11 +262,11 @@ internal sealed partial class JobGaugeModule
             if (part.Flash > 0f && cell.Variant == 1 && cell.Vivid && cell.Fill < 1f)
                 drawList.AddRectFilled(a, b, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.75f * Math.Clamp(part.Flash, 0f, 1f))), rounding);
 
-            // The border of a cell with a Coda is white and is drawn later, over the row below (see DrawExtraGauge).
-            if (cell.Coda)
-                codaBorders.Add((a, b, rounding, thickness));
-            else
-                BorderStyle.BarRect(drawList, a, b, border, rounding, ImDrawFlags.None, thickness);
+            BorderStyle.BarRect(drawList, a, b, border, rounding, ImDrawFlags.None, thickness);
+
+            // The seconds left of the song that is playing, in the middle of its cell (the look of the row's text).
+            if (!string.IsNullOrEmpty(cell.Text))
+                QueueText(drawList, cell.Text, style.Text, a, new Vector2(b.X - a.X, b.Y - a.Y));
         }
     }
 
@@ -297,7 +291,7 @@ internal sealed partial class JobGaugeModule
             if (!string.IsNullOrEmpty(part.Text2))
                 QueueText(drawList, part.Text2, settings.Part(def.Id).Text2, pos, size);
 
-            if (!string.IsNullOrEmpty(part.Text3) && settings.Part("coil").CoilMode != VprCoilMode.Pips && settings.Part("coil").Show && !(part.Text3 == "0" && settings.Part(def.Id).HideCoilZero))
+            if (!string.IsNullOrEmpty(part.Text3) && (part.Id != "offering" || (settings.Part("coil").CoilMode != VprCoilMode.Pips && settings.Part("coil").Show && !(part.Text3 == "0" && settings.Part(def.Id).HideCoilZero))))
             {
                 var own = settings.Part(def.Id);
                 var look = own.Text3;

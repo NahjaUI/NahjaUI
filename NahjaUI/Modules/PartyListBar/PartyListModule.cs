@@ -533,6 +533,10 @@ internal sealed class PartyListModule : IDisposable
         if (fillRight > pos.X)
             FillRounded(drawList, pos, max, fillRight, ImGui.GetColorU32(fillColor), rounding, ImDrawFlags.RoundCornersAll);
 
+        // What was just lost or healed (the ghost of the bar).
+        if (member.Presence == Presence.Here)
+            HpGhost.Draw(drawList, member.EntityId, 1, fraction, member.MaxHp, pos, max, fillColor, rounding);
+
         if (member.ShieldPercent > 0)
             HudBarModule.DrawShield(drawList, look, pos, size, fraction, rounding, member.ShieldPercent);
 

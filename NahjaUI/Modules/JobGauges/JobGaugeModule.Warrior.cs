@@ -60,7 +60,6 @@ internal sealed partial class JobGaugeModule
     // The wings, in color and desaturated, loaded from the plugin once. Each one is missing from the dictionary until it is ready (nothing is drawn meanwhile).
     private static readonly string[] AuraNames =
     {
-        "pitch_perfect", "pitch_perfect_gray",
         "primal_rend_left", "primal_rend_right", "primal_ruination_left", "primal_ruination_right",
         "primal_rend_left_gray", "primal_rend_right_gray", "primal_ruination_left_gray", "primal_ruination_right_gray",
         "wrathful", "wrathful_gray", "thunderhead", "firestarter_left", "firestarter_right", "paradox_left", "paradox_right",
@@ -68,7 +67,8 @@ internal sealed partial class JobGaugeModule
         "sacred_sight_3_stacks_left", "sacred_sight_3_stacks_right",
         "sacred_sight_1_stacks_left_gray", "sacred_sight_1_stacks_right_gray", "sacred_sight_2_stacks_left_gray", "sacred_sight_2_stacks_right_gray",
         "sacred_sight_3_stacks_left_gray", "sacred_sight_3_stacks_right_gray",
-        "free_cure", "free_cure_gray", "divine_grace", "divine_grace_gray", "hawks_eye", "hawks_eye_gray", "barrage", "barrage_gray", "resonant_arrow", "resonant_arrow_gray", "blast_arrow_left", "blast_arrow_right", "blast_arrow_left_gray", "blast_arrow_right_gray", "radiant_encore_left", "radiant_encore_right", "radiant_encore_left_gray", "radiant_encore_right_gray",
+        "free_cure", "free_cure_gray", "divine_grace", "divine_grace_gray", "barrage_arc_left", "barrage_arc_right", "barrage_arc_left_gray", "barrage_arc_right_gray", "hawks_eye_arc_left", "hawks_eye_arc_right", "hawks_eye_arc_left_gray", "hawks_eye_arc_right_gray",
+        "blast_arrow_arc_left", "blast_arrow_arc_right", "blast_arrow_arc_left_gray", "blast_arrow_arc_right_gray", "resonant_arrow_top", "resonant_arrow_top_gray", "radiant_encore_top", "radiant_encore_top_gray",
         "verfire_left", "verfire_right", "verstone_left", "verstone_right",
         "verfire_left_gray", "verfire_right_gray", "verstone_left_gray", "verstone_right_gray",
         "fan_dance_3_left", "fan_dance_3_right", "fan_dance_4", "last_dance", "last_dance_gray", "harpe", "harpe_gray",

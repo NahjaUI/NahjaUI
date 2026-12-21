@@ -114,21 +114,18 @@ internal static class ExtraGauges
         {
             // The three songs as cells side by side, one per song learned (the order they are learned: Mage's Ballad, Army's Paeon, Wanderer's Minuet), as wide
             // as the other rows. Full colour: the song is ready. Emptying from the right: it is playing (45 seconds; the mark is where to leave it). Pale and
-            // filling from the left: it is on recast (it reaches the full colour when the song is ready again). White border: the Coda of that song is held.
+            // filling from the left, in the grey of the row ("Recharging"): it is on recast (it is full the moment the song is ready again).
+            // The song that is playing pulses and shows the seconds it has left; it turns red from the mark. While the Wanderer's Minuet plays the three cells are the three
+            // stacks of Pitch Perfect (three pale diamonds, red with 3 seconds left). The DoTs are not a row any more: they are the usual trackers.
             // The colours are the ones of the game's gauge.
-            new("song", "Songs", 6, new[] { C(0.62f, 0.78f, 0.28f), C(0.90f, 0.42f, 0.78f), C(1f, 0.60f, 0.15f), C(0.30f, 0.30f, 0.35f) }, new[] { "Wanderer's Minuet", "Mage's Ballad", "Army's Paeon", "No song" }, Level: 30),
+            new("song", "Songs", 6, new[] { C(0.62f, 0.78f, 0.28f), C(0.90f, 0.42f, 0.78f), C(1f, 0.60f, 0.15f), C(0.30f, 0.30f, 0.35f), C(0.85f, 0.20f, 0.18f), C(0.70f, 0.88f, 1f) }, new[] { "Wanderer's Minuet", "Mage's Ballad", "Army's Paeon", "Recharging", "Time to leave the song (and Pitch Perfect with 3 seconds left)", "Pitch Perfect stacks" }, Level: 30),
             new("repertoire", "Repertoire", 6, new[] { C(0.70f, 0.88f, 1f) }, new[] { "Wanderer's Minuet" }, Level: 52, Listed: false),
-            new("soulvoice", "Soul Voice", 6, new[] { C(0.85f, 0.20f, 0.18f), C(0.35f, 0.90f, 0.10f), C(0.72f, 1f, 0.30f) }, new[] { "Under 20 (Apex Arrow cannot be used)", "Apex Arrow", "80 or more (Blast Arrow Ready)" }, new[] { 0.2f, 0.8f }, Level: 80),
-            // The two DoTs on the target as two progress bars side by side (Iron Jaws refreshes both): Venomous / Caustic Bite on the left, Windbite / Stormbite on
-            // the right (it only appears once Windbite is learned). They empty as the time runs out (45 seconds); the mark is where to refresh them (6 seconds left),
-            // and below it the bar turns orange. A bar pulses in red when its DoT is missing on an enemy, in combat.
-            new("dots", "DoTs", 6, new[] { C(0.90f, 0.30f, 0.80f), C(0.30f, 0.65f, 1f), C(1f, 0.55f, 0.25f) }, new[] { "Caustic Bite / Venomous Bite", "Stormbite / Windbite", "Time to refresh" }, null, 6f, 2, 6)
+            new("soulvoice", "Soul Voice", 6, new[] { C(0.85f, 0.20f, 0.18f), C(0.35f, 0.90f, 0.10f), C(0.72f, 1f, 0.30f) }, new[] { "Under 20 (Apex Arrow cannot be used)", "Apex Arrow", "80 or more (Blast Arrow Ready)" }, new[] { 0.2f, 0.8f }, Level: 80)
         }, new[] { "JobHudBRD0" }, new GaugePartSnapshot[]
         {
-            new("song", GaugePartKind.Cells, 0, 3, Cells: new[] { new GaugeCell(0, 0.6f, true, true, 3f / 45f), new GaugeCell(1, 1f, true, false), new GaugeCell(2, 0.4f, false, false) }),
+            new("song", GaugePartKind.Cells, 0, 3, Cells: new[] { new GaugeCell(0, 0.6f, true, 3f / 45f, "27"), new GaugeCell(1, 1f, true), new GaugeCell(2, 0.4f, false) }),
             new("repertoire", GaugePartKind.Pips, 2, 3),
-            new("soulvoice", GaugePartKind.Bar, 40, 100, Text: "40", Variant: 1),
-            new("dots", GaugePartKind.Bar, 30, 45, Text: "30", Variant: 1, Value2: 5, Variant2: 2, Text2: "5")
+            new("soulvoice", GaugePartKind.Bar, 40, 100, Text: "40", Text3: "2", Variant: 1)
         }),
 
         new(31, "MCH", "Machinist", new GaugePartDef[]

@@ -22,7 +22,7 @@ public class Configuration : IPluginConfiguration
 {
     // Dalamud uses this number to tell config versions apart.
     // When the saved format changes in a way that needs conversion, raise CurrentVersion and add a step in ConfigMigrations.
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public int Version { get; set; } = CurrentVersion;
 
