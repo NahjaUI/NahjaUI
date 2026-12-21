@@ -771,6 +771,17 @@ internal sealed class JobGaugeEditor
                 ImGui.PopID();
             }
 
+            // The Soul Voice bar has a number of its own: the codas (it is only there when there is one).
+            if (part.Id == "soulvoice" && def.Abbr == "BRD")
+            {
+                ImGui.Spacing();
+                Widgets.SectionLabel("Codas (number)");
+                ImGui.PushID($"{id}{part.Id}Text3");
+                if (HudBarEditor.TextControls(partSettings.Text3))
+                    plugin.RequestSave();
+                ImGui.PopID();
+            }
+
             ImGui.Spacing();
             if (HudBarEditor.BackgroundAndBorder($"bgbd7_{id}{part.Id}", "Background color", "Border color",
                 partSettings.CustomBackground, partSettings.BackgroundColor, onBg => partSettings.CustomBackground = onBg, colBg => partSettings.BackgroundColor = colBg,

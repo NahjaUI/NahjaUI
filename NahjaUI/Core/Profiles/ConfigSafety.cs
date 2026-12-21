@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NahjaUI.Core.Layout;
@@ -107,16 +108,61 @@ internal static class ConfigMigrations
         while (config.Version < Configuration.CurrentVersion)
         {
             // One case per version number goes here, converting the settings of that version to the next one.
+            if (config.Version == 3)
+                SwapBardSongsAboveSoulVoice(config);
+
             config.Version++;
         }
 
-        MergeBardDotRows(config);
+        RemoveBardDotRows(config);
         ForgetRetiredElements(config);
+    }
+
+    // Version 3 to 4: the songs of the Bard go on top and the Soul Voice below (it was the other way round: the Soul Voice was the root and the songs hung from it).
+    // It is done once, only where the songs hang from the Soul Voice, and the two rows trade places (anchors and offsets too), so nothing moves on the screen but the
+    // order. Whatever hung from the songs (the progress bar and, through it, the trackers) now hangs from the Soul Voice, the new bottom of the column.
+    private static void SwapBardSongsAboveSoulVoice(Configuration config)
+    {
+        const string songs = "gauge.brd.song";
+        const string soul = "gauge.brd.soulvoice";
+        const string repertoire = "gauge.brd.repertoire";
+
+        // The three places a layout is saved: for everybody, for a job and shared (the last two have the Bard under its job id, 23).
+        var scopes = new List<Dictionary<string, ElementLayout>> { config.Layouts };
+        foreach (var source in new[] { config.JobLayouts, config.CommonLayouts })
+        {
+            var scope = new Dictionary<string, ElementLayout>();
+            foreach (var pair in source)
+            {
+                if (pair.Value.TryGetValue(23u, out var layout))
+                    scope[pair.Key] = layout;
+            }
+
+            scopes.Add(scope);
+        }
+
+        foreach (var scope in scopes)
+        {
+            if (!scope.TryGetValue(songs, out var song) || !scope.TryGetValue(soul, out var voice) || song.AttachTo != soul)
+                continue;
+
+            (song.AttachTo, voice.AttachTo) = (voice.AttachTo, songs);
+            (song.ScreenAnchor, voice.ScreenAnchor) = (voice.ScreenAnchor, song.ScreenAnchor);
+            (song.SelfAnchor, voice.SelfAnchor) = (voice.SelfAnchor, song.SelfAnchor);
+            (song.OffsetX, voice.OffsetX) = (voice.OffsetX, song.OffsetX);
+            (song.OffsetY, voice.OffsetY) = (voice.OffsetY, song.OffsetY);
+
+            foreach (var other in scope)
+            {
+                if (other.Key != soul && other.Key != repertoire && other.Value.AttachTo == songs)
+                    other.Value.AttachTo = soul;
+            }
+        }
     }
 
     // Elements that no longer exist (the global cooldown bar): their saved positions go, and so does the attachment of any element to them.
     // It does nothing once there is none left, so it can run every time.
-    private static readonly string[] RetiredElements = { "progressbar.gcd" };
+    private static readonly string[] RetiredElements = { "progressbar.gcd", "gauge.brd.pitchperfect", "gauge.brd.hawkseye", "gauge.brd.blastarrow", "gauge.brd.radiantencore" };
 
     private static void ForgetRetiredElements(Configuration config)
     {
@@ -134,33 +180,37 @@ internal static class ConfigMigrations
         }
     }
 
-    // The first version of the Bard DoT rows had two bars ("stormbite" and "causticbite"); they are now one row of two pips ("dots"). The saved
-    // position of the first bar moves to the new row, and whatever was attached to one of the two old rows (the Repertoire row, the progress
-    // bar and, through them, the trackers) is attached to the new row. Without this they hang from a row that no longer exists and disappear.
+    // The DoT rows of the Bard (the two old bars "stormbite" and "causticbite", then the one row "dots") are gone: the DoTs are the usual trackers. Their saved positions
+    // go, and whatever was attached to one of those rows (the progress bar and, through it, the trackers) is attached to what the DoT row hung from (the songs), with its
+    // own offset, so the column closes. Without this it would hang from a row that no longer exists and disappear.
     // It does nothing once there is no old row left, so it can run every time.
-    private static void MergeBardDotRows(Configuration config)
+    private static void RemoveBardDotRows(Configuration config)
     {
-        const string oldTop = "gauge.brd.stormbite";
-        const string oldBottom = "gauge.brd.causticbite";
-        const string merged = "gauge.brd.dots";
+        string[] rows = { "gauge.brd.stormbite", "gauge.brd.causticbite", "gauge.brd.dots" };
+        const string songs = "gauge.brd.song";
 
-        if (config.Layouts.Remove(oldTop, out var top) && !config.Layouts.ContainsKey(merged))
-            config.Layouts[merged] = top;
-
-        config.Layouts.Remove(oldBottom);
-
-        foreach (var table in new[] { config.JobLayouts, config.CommonLayouts })
+        // What the rows hung from: the first one that is not another DoT row (the songs when it is not saved).
+        var parent = songs;
+        foreach (var row in rows)
         {
-            if (table.Remove(oldTop, out var jobs) && !table.ContainsKey(merged))
-                table[merged] = jobs;
-
-            table.Remove(oldBottom);
+            if (config.Layouts.TryGetValue(row, out var saved) && !string.IsNullOrEmpty(saved.AttachTo) && !rows.Contains(saved.AttachTo))
+            {
+                parent = saved.AttachTo;
+                break;
+            }
         }
 
         foreach (var layout in config.Layouts.Values.Concat(config.JobLayouts.Values.SelectMany(jobs => jobs.Values)).Concat(config.CommonLayouts.Values.SelectMany(jobs => jobs.Values)))
         {
-            if (layout.AttachTo is oldTop or oldBottom)
-                layout.AttachTo = merged;
+            if (layout.AttachTo is not null && rows.Contains(layout.AttachTo))
+                layout.AttachTo = parent;
+        }
+
+        foreach (var row in rows)
+        {
+            config.Layouts.Remove(row);
+            config.JobLayouts.Remove(row);
+            config.CommonLayouts.Remove(row);
         }
     }
 }

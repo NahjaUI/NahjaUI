@@ -36,6 +36,17 @@ internal static class JobSetups
     // on the screen and NOT hung from the row, so the gauge stays where it is even if the row has no icons (and does not climb over the character).
     private const int RotationBottomY = TopY + 12 + ColumnGap;
 
+    // The first piece under the Rotation row, as a place on the screen anchored by its CENTRE (the middle of the screen is the anchor of Y): its top edge is at RotationBottomY,
+    // so a 6 px bar has its centre at 198 and the progress bar (18 px) at 204. It is the same place as before for a bar, only anchored by the centre, so it stays put if the height changes.
+    private static void PlaceFirstUnderRotation(ElementLayout layout, int height)
+    {
+        layout.AttachTo = null;
+        layout.ScreenAnchor = AnchorPoint.Center;
+        layout.SelfAnchor = AnchorPoint.Center;
+        layout.OffsetX = 0;
+        layout.OffsetY = RotationBottomY + height / 2f;
+    }
+
     // The space between two bars (gauges, MP bar and progress bar) one under the other. Everything else in the column is 6 px apart.
     private const int BarGap = 1;
 
@@ -86,7 +97,7 @@ internal static class JobSetups
         ["Samurai"] = new Job(34, "SAM", p => BottomUp(p.JobGaugeSystem.ElementsOf("SAM")), SamuraiRotation, SamuraiCooldowns, SamuraiDefensives),
         ["Reaper"] = new Job(39, "RPR", p => BottomUp(p.JobGaugeSystem.ElementsOf("RPR")).Append(p.JobGaugeSystem.ReaperComboElement).ToArray(), ReaperRotation, ReaperCooldowns, ReaperDefensives, Moves: new[] { new Move("Hell's Ingress", Effect: "Threshold") }, Stance: "Soulsow"),
         ["Viper"] = new Job(41, "VPR", p => Pick(p.JobGaugeSystem.ElementsOf("VPR"), 0, 1, 3, 2), ViperRotation, ViperCooldowns, NoAbilities, Moves: new[] { new Move("Slither", true) }),
-        ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 2, 0, 3), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Repelling Shot") }),
+        ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 0, 2), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Repelling Shot") }),
         ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
         ["Dancer"] = new Job(38, "DNC", p => Pick(p.JobGaugeSystem.ElementsOf("DNC"), 3, 2, 0, 1), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
         ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Aetherial Manipulation") }),
@@ -483,7 +494,7 @@ internal static class JobSetups
                 {
                     // The first piece under the Rotation row is not hung from it (see RotationBottomY).
                     layout.Locked = false;
-                    TrackerPresets.Builder.AttachToScreenTop(layout, RotationBottomY);
+                    PlaceFirstUnderRotation(layout, height);
                 }
                 else
                 {
@@ -523,7 +534,7 @@ internal static class JobSetups
         var layouts = plugin.Layout;
 
         // Hangs a layout under another element, centred, with the given gap. Without an element above it goes where the Rotation row would.
-        void Under(ElementLayout layout, LayoutElement? above, int gap)
+        void Under(ElementLayout layout, LayoutElement? above, int gap, int height)
         {
             if (above is null)
             {
@@ -536,7 +547,7 @@ internal static class JobSetups
             // The first piece under the Rotation row is not hung from it: it goes to the place 3 px under the row (see RotationBottomY), so it does not climb when the row is empty.
             if (rotation is not null && ReferenceEquals(above, rotation.Element))
             {
-                TrackerPresets.Builder.AttachToScreenTop(layout, RotationBottomY);
+                PlaceFirstUnderRotation(layout, height);
                 return;
             }
 
@@ -571,7 +582,7 @@ internal static class JobSetups
             var partGap = ColumnGap;
             layouts.PlaceOnlyForJob(part, job.Id, layout =>
             {
-                Under(layout, partAbove, partGap);
+                Under(layout, partAbove, partGap, 6);
                 layout.Width = 240;
                 layout.Height = 6;
             });
@@ -585,7 +596,7 @@ internal static class JobSetups
             var mpGap = ColumnGap;
             layouts.PlaceOnlyForJob(plugin.HudBarSystem.MpElement, job.Id, layout =>
             {
-                Under(layout, mpAbove, mpGap);
+                Under(layout, mpAbove, mpGap, 6);
                 layout.Width = 240;
                 layout.Height = 6;
             });
@@ -598,7 +609,7 @@ internal static class JobSetups
         var cast = plugin.ProgressBarSystem.PlayerElement;
         layouts.PlaceOnlyForJob(cast, job.Id, layout =>
         {
-            Under(layout, castAbove, castGap);
+            Under(layout, castAbove, castGap, 18);
             layout.Width = 240;
             layout.Height = 18;
         });
@@ -612,7 +623,7 @@ internal static class JobSetups
                 return;
 
             var rowAbove = above;
-            void Place(ElementLayout layout) => Under(layout, rowAbove, ColumnGap);
+            void Place(ElementLayout layout) => Under(layout, rowAbove, ColumnGap, 24);
 
             if (rowAbove == commonAbove)
                 layouts.PlaceForAllJobs(row.Element, job.Id, Place, force);
@@ -1381,10 +1392,10 @@ internal static class JobSetups
 
     private static void BardRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Everything of the Bard's rotation is covered by the gauge and the auras, so the trackers are there but switched off (switch one on to see it):
-        // the two DoTs (the gauge has their dots), and the five statuses that have an aura of their own. In the order the auras go.
-        b.Enfeeblement(row, false, "Stormbite", "Windbite");
-        b.Enfeeblement(row, false, "Caustic Bite", "Venomous Bite");
+        // The two DoTs are the usual trackers (the gauge has no row for them any more). The five statuses that have an aura of their own are covered by the
+        // auras, so their trackers are there but switched off (switch one on to see it). In the order the auras go.
+        b.Enfeeblement(row, "Stormbite", "Windbite");
+        b.Enfeeblement(row, "Caustic Bite", "Venomous Bite");
         b.Enhancement(row, "Radiant Encore Ready", enabled: false);
         b.Enhancement(row, "Blast Arrow Ready", enabled: false);
         b.Enhancement(row, "Hawk's Eye", enabled: false);
@@ -1509,8 +1520,8 @@ internal static class JobSetups
         b.Step(row, "Paradox", enabled: false);
     }
 
-    // Jobs whose preset is exactly what is listed above: the safety net that adds every ability with a cooldown does not run for them (the Ninja, as Sandro has it).
-    private static readonly HashSet<uint> ExactPresetJobs = new() { 30 };
+    // Jobs whose preset is exactly what is listed above: the safety net that adds every ability with a cooldown does not run for them (the Ninja and the Bard, as Sandro has them).
+    private static readonly HashSet<uint> ExactPresetJobs = new() { 30, 23 };
 
     // Abilities that are never installed as a tracker, not even by the safety net that adds every ability with a cooldown.
     // Orogeny shares its cooldown with Upheaval (only Upheaval is tracked), and Damnation and Bloodwhetting are only tracked as defensives.

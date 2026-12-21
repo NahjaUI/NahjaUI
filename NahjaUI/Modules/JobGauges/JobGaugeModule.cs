@@ -180,15 +180,12 @@ internal sealed partial class JobGaugeModule : IDisposable
         RegisterSacredSightElement();
         RegisterFreeCureElement();
         RegisterDivineGraceElement();
-        RegisterHawksEyeElement();
+        RegisterBardAuraElements();
         RegisterGoringBladeElement();
         RegisterDivineMightElement();
         RegisterAtonementElement();
         RegisterConfiteorElement();
         RegisterDarkKnightAuraElements();
-        RegisterBlastArrowElement();
-        RegisterRadiantEncoreElement();
-        RegisterPitchPerfectElement();
         RegisterRedMageAuraElement();
         RegisterDancerAuraElements();
 
@@ -629,10 +626,10 @@ internal sealed partial class JobGaugeModule : IDisposable
             SacredSightElement.IsHidden = true;
             FreeCureElement.IsHidden = true;
             DivineGraceElement.IsHidden = true;
-            HawksEyeElement.IsHidden = true;
+            BarrageElement.IsHidden = true;
             BlastArrowElement.IsHidden = true;
             RadiantEncoreElement.IsHidden = true;
-            PitchPerfectElement.IsHidden = true;
+            ResonantArrowElement.IsHidden = true;
             RedProcAurasElement.IsHidden = true;
             RedPrefulgenceElement.IsHidden = true;
             RedThornedElement.IsHidden = true;
@@ -717,10 +714,12 @@ internal sealed partial class JobGaugeModule : IDisposable
         SyncAspectWidth(SacredSightElement, SacredSightAspect);
         FreeCureElement.IsHidden = !IsWhiteMageOrConjurer(player) || !plugin.Configuration.JobGauges.WhiteMageAura.ShowFreeCureAura;
         DivineGraceElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowDivineGraceAura;
-        RadiantEncoreElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowRadiantEncoreAura;
-        PitchPerfectElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowPitchPerfectAura;
-        BlastArrowElement.IsHidden = !IsBardOrArcher(player) || !plugin.Configuration.JobGauges.BardAura.ShowBlastArrowAura;
-        HawksEyeElement.IsHidden = !IsBardOrArcher(player) || !(plugin.Configuration.JobGauges.BardAura.ShowHawksEyeAura || plugin.Configuration.JobGauges.BardAura.ShowBarrageAura || plugin.Configuration.JobGauges.BardAura.ShowResonantArrowAura);
+        var bardAuras = plugin.Configuration.JobGauges.BardAura;
+        var isBardOrArcher = IsBardOrArcher(player);
+        BarrageElement.IsHidden = !isBardOrArcher || !(bardAuras.ShowBarrageAura || bardAuras.ShowHawksEyeAura);
+        BlastArrowElement.IsHidden = !isBardOrArcher || !bardAuras.ShowBlastArrowAura;
+        RadiantEncoreElement.IsHidden = !isBardOrArcher || !bardAuras.ShowRadiantEncoreAura;
+        ResonantArrowElement.IsHidden = !isBardOrArcher || !bardAuras.ShowResonantArrowAura;
 
         var isPaladin = player is null || player.JobId == PaladinJobId;
         PaladinElement.IsHidden = !isPaladin;
@@ -836,11 +835,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         // The aura of Divine Grace (30 seconds after Temperance: Divine Caress can follow) of the White Mage.
         DrawDivineGraceAura(plugin.Configuration.JobGauges.WhiteMageAura, player, previewJob, unlock);
 
-        // The aura of Hawk's Eye (Straight Shot ready) of the Bard.
-        DrawHawksEyeAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
-        DrawBlastArrowAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
-        DrawRadiantEncoreAura(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
-        DrawPitchPerfectAura(snapshot, plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
+        // The auras of the Bard (Barrage / Hawk's Eye, Blast Arrow, Radiant Encore, Resonant Arrow).
+        DrawBardAuras(plugin.Configuration.JobGauges.BardAura, player, previewJob, unlock);
 
         // The auras of Verfire Ready and Verstone Ready of the Red Mage.
         DrawRedMageProcAuras(plugin.Configuration.JobGauges.RedMage, player, previewJob, unlock, isRedMage);
@@ -1036,7 +1032,8 @@ internal sealed partial class JobGaugeModule : IDisposable
                     || ReferenceEquals(other, WarriorRendElement) || ReferenceEquals(other, WarriorRuinationElement)
                     || ReferenceEquals(other, DeliriumElement) || ReferenceEquals(other, DisesteemElement) || ReferenceEquals(other, RedProcAurasElement)
                     || ReferenceEquals(other, NastrondElement) || ReferenceEquals(other, StardiverElement)
-                    || ReferenceEquals(other, RaijuElement) || ReferenceEquals(other, PhantomKamaitachiElement))
+                    || ReferenceEquals(other, RaijuElement) || ReferenceEquals(other, PhantomKamaitachiElement)
+                    || ReferenceEquals(other, BarrageElement) || ReferenceEquals(other, BlastArrowElement))
                     return MirrorAxisX(other, depth + 1);
 
                 var (otherPos, otherSize) = LayoutManager.GetRect(other.Layout);

@@ -623,6 +623,10 @@ internal sealed class HudBarModule : IDisposable
             drawList.PopClipRect();
         }
 
+        // What was just lost or healed (the ghost of the bar), only for a unit that has HP.
+        if (barShown && hasHp)
+            HpGhost.Draw(drawList, unit.EntityId, element.Id.GetHashCode(), fraction, unit.MaxHp, pos, max, fillColor, rounding);
+
         if (barShown && unit.ShieldPercent > 0)
             DrawShield(drawList, settings, pos, size, fraction, rounding, unit.ShieldPercent);
 
@@ -656,7 +660,7 @@ internal sealed class HudBarModule : IDisposable
     // The shield is as tall as the bar and follows its rounded corners.
     // If it fits, it goes right after the HP. If HP and shield together are more than the bar, the shield is drawn from the
     // right end of the bar over the HP (the more shield, the further left it reaches), so there is always a visible block.
-    // It is translucent: the HP and the background show through it, so where it covers the HP you still see it.
+    // It is translucent (66 %): the HP under it still shows through.
     internal static void DrawShield(ImDrawListPtr drawList, HudBarSettings settings, Vector2 pos, Vector2 size, float fraction, float rounding, byte shieldPercent)
     {
         var max = pos + size;
@@ -671,8 +675,9 @@ internal sealed class HudBarModule : IDisposable
         if (right <= left)
             return;
 
+        // 66 % of the color of Appearance: at half transparency the yellow over a blue or green bar came out grey, and opaque it hid the HP under it.
         var color = settings.ShieldColor;
-        color.W = Math.Clamp(color.W * Fade.Alpha, 0f, 1f);
+        color.W = Math.Clamp(color.W * 0.66f, 0f, 1f);
 
         // The rounded bar cut to the part of the shield: it follows the corners of the bar, never sticks out of them.
         drawList.PushClipRect(new Vector2(left, pos.Y), new Vector2(right, max.Y), true);

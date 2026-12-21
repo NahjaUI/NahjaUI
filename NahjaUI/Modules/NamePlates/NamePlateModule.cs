@@ -476,6 +476,10 @@ internal sealed class NamePlateModule : IDisposable
                 drawList.PopClipRect();
             }
 
+            // What was just lost or healed (the ghost of the bar). The made-up plate of the preview never changes, so it has none.
+            if (!isPreview)
+                HpGhost.Draw(drawList, plate.EntityId, 4, fraction, plate.MaxHp, min, max, gameBarColor ?? FallbackBarColor(plate.Relation), rounding);
+
             BorderStyle.BarRect(drawList, min, max, ImGui.GetColorU32(style.BarBorderColor), rounding, ImDrawFlags.None, 1f);
 
             if (isTarget)

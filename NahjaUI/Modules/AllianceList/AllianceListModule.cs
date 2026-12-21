@@ -352,6 +352,10 @@ internal sealed class AllianceListModule : IDisposable
             drawList.PopClipRect();
         }
 
+        // What was just lost or healed (the ghost of the bar).
+        if (member.Presence == Presence.Here)
+            HpGhost.Draw(drawList, member.EntityId, 2, fraction, member.MaxHp, pos, max, fillColor, rounding);
+
         // The job icon (the game's own icon, so every job has one).
         if (settings.ShowJobIcon && member.JobId != 0)
         {
