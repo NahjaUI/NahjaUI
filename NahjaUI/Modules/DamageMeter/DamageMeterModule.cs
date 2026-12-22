@@ -427,21 +427,6 @@ internal sealed class DamageMeterModule : IDisposable
             y += barHeight + gap;
         }
 
-        // A thin bar on the right edge says there are more players than bars and where the shown ones are.
-        if (scrollMax > 0)
-        {
-            var total = fight.Rows.Count;
-            var trackTop = pos.Y + (settings.ShowHeader ? headerHeight + gap : 0f);
-            var trackHeight = contentHeight - (settings.ShowHeader ? headerHeight + gap : 0f);
-            var thumbTop = trackTop + trackHeight * scrollOffset / total;
-            var thumbHeight = MathF.Max(MathF.Round(6f * scale), trackHeight * rowCount / total);
-            var edge = pos.X + boxSize.X;
-            var width = MathF.Max(2f, MathF.Round(2f * scale));
-            var thumbColor = Theme.Accent;
-            thumbColor.W = 0.75f;
-            drawList.AddRectFilled(new Vector2(edge - width, thumbTop), new Vector2(edge, thumbTop + thumbHeight), ImGui.GetColorU32(thumbColor), width / 2f);
-        }
-
         // Unlock mode shows the whole box; the mouse only answers on what is drawn.
         // Players that are no longer on the screen are forgotten.
         if (shownFractions.Count > seenNames.Count)
