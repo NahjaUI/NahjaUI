@@ -26,6 +26,7 @@ internal enum ProfileBlock
     Filters,
     NamePlates,
     EnmityList,
+    DamageMeter,
     StatusEffects,
     Tooltip
 }
@@ -93,6 +94,7 @@ internal sealed class ProfileManager
         ProfileBlock.Filters => "Filters (the named lists of statuses)",
         ProfileBlock.NamePlates => "Nameplates",
         ProfileBlock.EnmityList => "Enmity list",
+        ProfileBlock.DamageMeter => "Damage meter",
         ProfileBlock.StatusEffects => "Status effects (your own enhancements and enfeeblements)",
         ProfileBlock.Tooltip => "Tooltip",
         _ => block.ToString()
@@ -109,6 +111,7 @@ internal sealed class ProfileManager
         ProfileBlock.Filters => "filters",
         ProfileBlock.NamePlates => "namePlates",
         ProfileBlock.EnmityList => "enmityList",
+        ProfileBlock.DamageMeter => "damageMeter",
         ProfileBlock.StatusEffects => "statusEffects",
         ProfileBlock.Tooltip => "tooltip",
         _ => block.ToString()
@@ -139,6 +142,7 @@ internal sealed class ProfileManager
                 ProfileBlock.Filters => JToken.FromObject(config.Filters, Serializer),
                 ProfileBlock.NamePlates => JToken.FromObject(config.NamePlates, Serializer),
                 ProfileBlock.EnmityList => JToken.FromObject(config.EnmityList, Serializer),
+                ProfileBlock.DamageMeter => JToken.FromObject(config.DamageMeter, Serializer),
                 ProfileBlock.StatusEffects => JToken.FromObject(config.StatusEffects, Serializer),
                 ProfileBlock.Tooltip => JToken.FromObject(config.Tooltip, Serializer),
                 ProfileBlock.Appearance => new JObject
@@ -291,6 +295,7 @@ internal sealed class ProfileManager
             NahjaUI.Modules.Filters.FiltersSettings? filters = null;
             NahjaUI.Modules.NamePlates.NamePlateSettings? namePlates = null;
             NahjaUI.Modules.EnmityList.EnmityListSettings? enmityList = null;
+            NahjaUI.Modules.DamageMeter.DamageMeterSettings? damageMeter = null;
             NahjaUI.Modules.StatusEffects.StatusEffectsSettings? statusEffects = null;
             NahjaUI.Modules.Tooltip.TooltipSettings? tooltip = null;
 
@@ -326,6 +331,9 @@ internal sealed class ProfileManager
             if (chosen.Contains(ProfileBlock.EnmityList) && blocks[Key(ProfileBlock.EnmityList)] is JToken el)
                 enmityList = el.ToObject<NahjaUI.Modules.EnmityList.EnmityListSettings>(Serializer);
 
+            if (chosen.Contains(ProfileBlock.DamageMeter) && blocks[Key(ProfileBlock.DamageMeter)] is JToken dm)
+                damageMeter = dm.ToObject<NahjaUI.Modules.DamageMeter.DamageMeterSettings>(Serializer);
+
             if (chosen.Contains(ProfileBlock.StatusEffects) && blocks[Key(ProfileBlock.StatusEffects)] is JToken se)
                 statusEffects = se.ToObject<NahjaUI.Modules.StatusEffects.StatusEffectsSettings>(Serializer);
 
@@ -354,6 +362,9 @@ internal sealed class ProfileManager
 
             if (enmityList is not null)
                 config.EnmityList = enmityList;
+
+            if (damageMeter is not null)
+                config.DamageMeter = damageMeter;
 
             if (statusEffects is not null)
                 config.StatusEffects = statusEffects;

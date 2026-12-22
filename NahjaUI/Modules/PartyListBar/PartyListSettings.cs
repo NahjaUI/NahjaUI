@@ -287,6 +287,12 @@ public class PartyListSettings
     /// <summary>The letter used to be set in the Alliance List page: what was saved there is moved here once.</summary>
     public bool AllianceLetterMoved { get; set; }
 
+    /// <summary>
+    /// Your own bar in the list. Off: the list does not draw you (you already have your own frame); the other members move up and keep the game's
+    /// order, and your chocobo still shows. The Party page preview and the Unlock Mode always show the whole list.
+    /// </summary>
+    public bool ShowYourself { get; set; } = true;
+
     /// <summary>The rows start at the bottom of the box (which is always 9 rows tall: 8 members and the chocobo). Same idea as the game's "Align List to Bottom", but ours.</summary>
     public bool StartFromBottom { get; set; }
 

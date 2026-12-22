@@ -261,6 +261,16 @@ internal sealed class HudBarEditor
 
                         if (ImGui.IsItemHovered())
                             ImGui.SetTooltip("The bars sit at the bottom of the box of the list (the empty places are on top) instead of the top. The same option is in Unlock Mode.");
+
+                        var showYourself = party.ShowYourself;
+                        if (ImGui.Checkbox("Show yourself in the party list", ref showYourself))
+                        {
+                            party.ShowYourself = showYourself;
+                            plugin.RequestSave();
+                        }
+
+                        if (ImGui.IsItemHovered())
+                            ImGui.SetTooltip("You are still part of the game's party list: target cycling and macros like <1>, <2>... still include you.");
                     });
 
             ImGui.EndTabItem();
@@ -479,7 +489,7 @@ internal sealed class HudBarEditor
     }
 
     // The job icon: shown or not, which set, where (next to the name or free over the bar) and how big.
-    private void DrawIconSection(FrameJobIconSettings icon)
+    internal void DrawIconSection(FrameJobIconSettings icon)
     {
         Widgets.SectionLabel("Job icon");
 

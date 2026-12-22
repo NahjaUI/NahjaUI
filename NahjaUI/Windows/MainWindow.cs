@@ -18,7 +18,7 @@ namespace NahjaUI.Windows;
 public class MainWindow : Window, IDisposable
 {
 
-    private static readonly string[] Pages = { "General", "Jobs", "Frames", "Status effects", "Nameplates", "Enmity list", "Others", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
+    private static readonly string[] Pages = { "General", "Jobs", "Frames", "Status effects", "Nameplates", "Enmity list", "Damage meter", "Others", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
 
     /// <summary>The "Debug" page is hidden: "/nui debug" shows it until the game is closed (never saved).</summary>
     internal static bool ShowDebugPage { get; set; }
@@ -200,7 +200,7 @@ public class MainWindow : Window, IDisposable
         ImGui.SameLine();
 
         // The pages with tabs do not scroll as a whole: each tab scrolls its own body, so the tabs stay in place.
-        var tabbedPage = plugin.Configuration.SelectedPage is "Frames" or "Nameplates" or "Status effects" or "Enmity list" or "Others" or "Layout";
+        var tabbedPage = plugin.Configuration.SelectedPage is "Frames" or "Nameplates" or "Status effects" or "Enmity list" or "Damage meter" or "Others" or "Layout";
         var contentFlags = tabbedPage ? ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse : ImGuiWindowFlags.None;
 
         // See-through: the animated background shows between the cards.
@@ -408,6 +408,9 @@ public class MainWindow : Window, IDisposable
             case "Enmity list":
                 plugin.EnmityListEditorPage.Draw();
                 break;
+            case "Damage meter":
+                plugin.DamageMeterEditorPage.Draw();
+                break;
             case "Tooltip":
                 plugin.TooltipEditorPage.Draw();
                 break;
@@ -472,6 +475,7 @@ public class MainWindow : Window, IDisposable
         "Filters" => "Named lists of statuses, reused by icon rows, nameplates and trackers",
         "Nameplates" => "Bars and names over enemies and players, with progress bars and status icons",
         "Enmity list" => "The enemies fighting you: HP, enmity, progress bars and status icons",
+        "Damage meter" => "The damage of the fight, read from IINACT: a header and one bar per player",
         "Tooltip" => "The box that describes an enhancement or enfeeblement when you hover over its icon",
         "Jobs" => "Gauges, auras and trackers of each job",
         "Others" => "Limit Break, the mouse, duty actions and other special bars",

@@ -92,6 +92,8 @@ public sealed class Plugin : IDalamudPlugin
     internal TooltipEditor TooltipEditorPage { get; init; }
     internal EnmityListModule EnmityListSystem { get; init; }
     internal EnmityListEditor EnmityListEditorPage { get; init; }
+    internal NahjaUI.Modules.DamageMeter.DamageMeterModule DamageMeterSystem { get; init; }
+    internal NahjaUI.Modules.DamageMeter.DamageMeterEditor DamageMeterEditorPage { get; init; }
 
     // Set when something changed; the configuration is written once the mouse button is released.
     private bool saveRequested;
@@ -184,6 +186,8 @@ public sealed class Plugin : IDalamudPlugin
         TooltipEditorPage = new TooltipEditor(this);
         EnmityListSystem = new EnmityListModule(this);
         EnmityListEditorPage = new EnmityListEditor(this);
+        DamageMeterSystem = new NahjaUI.Modules.DamageMeter.DamageMeterModule(this);
+        DamageMeterEditorPage = new NahjaUI.Modules.DamageMeter.DamageMeterEditor(this);
         UnlockOverlay = new UnlockOverlay(this, Layout);
 
         MainWindow = new MainWindow(this);
@@ -233,6 +237,7 @@ public sealed class Plugin : IDalamudPlugin
         Safely(() => AllianceListSystem.Dispose());
         Safely(() => NamePlateSystem.Dispose());
         Safely(() => EnmityListSystem.Dispose());
+        Safely(() => DamageMeterSystem.Dispose());
         Safely(() => GameData.Dispose());
         Safely(() => Fonts.Dispose());
 
@@ -315,6 +320,7 @@ public sealed class Plugin : IDalamudPlugin
         Guard("party list", PartyListSystem.Draw);
         Guard("alliance list", AllianceListSystem.Draw);
         Guard("enmity list", EnmityListSystem.Draw);
+        Guard("damage meter", DamageMeterSystem.Draw);
         Guard("trackers", TrackerSystem.Draw);
         Guard("progress bars", ProgressBarSystem.Draw);
         Guard("job gauges", JobGaugeSystem.Draw);

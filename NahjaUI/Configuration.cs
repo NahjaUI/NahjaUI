@@ -125,6 +125,9 @@ public class Configuration : IPluginConfiguration
     // The list of enemies that fight you.
     public EnmityListSettings EnmityList { get; set; } = new();
 
+    // The damage meter (numbers read from IINACT).
+    public NahjaUI.Modules.DamageMeter.DamageMeterSettings DamageMeter { get; set; } = new();
+
     // The box that describes an enhancement or enfeeblement under the mouse.
     public TooltipSettings Tooltip { get; set; } = new();
 

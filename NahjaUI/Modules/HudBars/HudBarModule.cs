@@ -643,7 +643,8 @@ internal sealed class HudBarModule : IDisposable
             hpText = UnitTextFormatter.FormatValue(settings, unit.Hp, unit.MaxHp);
 
         var hpArea = hpText is null ? null : MeasureText(hpText, settings.Hp, pos, size);
-        var nameRect = DrawText(drawList, name, settings.Name, pos, size, fitInBox: true, avoid: hpArea);
+        NameReserve(settings, unit, isPlayerFrame, name, out var reserveBefore, out var reserveAfter);
+        var nameRect = DrawText(drawList, name, settings.Name, pos, size, fitInBox: true, avoid: hpArea, reserveBefore: reserveBefore, reserveAfter: reserveAfter);
         DrawNameParts(drawList, settings, unit, isPlayerFrame, pos, size, nameRect);
 
         if (hpText is not null)
@@ -784,8 +785,11 @@ internal sealed class HudBarModule : IDisposable
     //  - it goes out of the box at the left or the right, but only if it STARTS inside the box (its point of the bar, moved by the
     //    offsets, is inside the box). A text the user put outside the box on purpose is never cut for that. With <ignoreVertical> only the
     //    horizontal position counts: a text placed above or below the box (a name over a thin bar) is still cut to the width of the box.
+    //  - <reserveBefore> and <reserveAfter> (px) are room for parts that hang before or after the text (the job icon and the level of a name): the text and its parts
+    //    are ONE block. The anchor and the offsets place the whole block, and the cuts above count the whole block, so the parts never go out of the bar or into <avoid>.
+    //    The area that is returned is the one of the text alone.
     internal (Vector2 Min, Vector2 Max)? DrawText(ImDrawListPtr drawList, string text, FrameTextSettings settings, Vector2 boxPos, Vector2 boxSize, OverlayFont font = OverlayFont.NahjaDisplay,
-        bool fitInBox = false, (Vector2 Min, Vector2 Max)? avoid = null, bool ignoreVertical = false)
+        bool fitInBox = false, (Vector2 Min, Vector2 Max)? avoid = null, bool ignoreVertical = false, float reserveBefore = 0f, float reserveAfter = 0f)
     {
         if (!settings.Enabled || string.IsNullOrEmpty(text))
             return null;
@@ -797,7 +801,7 @@ internal sealed class HudBarModule : IDisposable
         using (var face = plugin.Fonts.PushCap(font, settings.TextSize))
         {
             var textSize = face.Measure(text);
-            var pos = PlaceText(settings, boxPos, boxSize, textSize, scale);
+            var pos = PlaceBlockText(settings, boxPos, boxSize, textSize, scale, reserveBefore, reserveAfter);
 
             if (fitInBox)
             {
@@ -813,13 +817,16 @@ internal sealed class HudBarModule : IDisposable
                 {
                     var candidate = cut >= text.Length ? text : text.Substring(0, cut) + "...";
                     var candidateSize = face.Measure(candidate);
-                    var candidatePos = PlaceText(settings, boxPos, boxSize, candidateSize, scale);
+                    var candidatePos = PlaceBlockText(settings, boxPos, boxSize, candidateSize, scale, reserveBefore, reserveAfter);
 
-                    var fits = !startsInside || (candidatePos.X >= boxPos.X && candidatePos.X + candidateSize.X <= boxPos.X + boxSize.X);
+                    // The block is the text with what hangs before and after it.
+                    var blockLeft = candidatePos.X - reserveBefore;
+                    var blockRight = candidatePos.X + candidateSize.X + reserveAfter;
+                    var fits = !startsInside || (blockLeft >= boxPos.X && blockRight <= boxPos.X + boxSize.X);
 
                     if (fits && avoid is { } area)
                     {
-                        var overlapsX = candidatePos.X < area.Max.X + gap && candidatePos.X + candidateSize.X > area.Min.X - gap;
+                        var overlapsX = blockLeft < area.Max.X + gap && blockRight > area.Min.X - gap;
                         var overlapsY = candidatePos.Y < area.Max.Y && candidatePos.Y + candidateSize.Y > area.Min.Y;
                         fits = !(overlapsX && overlapsY);
                     }
@@ -844,13 +851,65 @@ internal sealed class HudBarModule : IDisposable
         }
     }
 
+    // Where a text goes when it has parts hanging before and after it: the block (before + text + after) is placed like a text of that width, then the text is moved past what is before it.
+    private static Vector2 PlaceBlockText(FrameTextSettings settings, Vector2 boxPos, Vector2 boxSize, Vector2 textSize, float scale, float reserveBefore, float reserveAfter)
+    {
+        if (reserveBefore <= 0f && reserveAfter <= 0f)
+            return PlaceText(settings, boxPos, boxSize, textSize, scale);
+
+        var block = PlaceText(settings, boxPos, boxSize, new Vector2(textSize.X + reserveBefore + reserveAfter, textSize.Y), scale);
+        return new Vector2(MathF.Round(block.X + reserveBefore), block.Y);
+    }
+
+    // Players with a job have a job icon, and so does the chocobo companion (it has no job).
+    private static bool HasJobIcon(UnitSnapshot unit, bool isPlayerFrame) =>
+        unit.IsCompanion || ((isPlayerFrame || unit.IsPlayer) && unit.JobId != 0);
+
+    /// <summary>
+    /// The room that the job icon and the level take before and after the name (px, with their gaps), so the name can be drawn as one block with them.
+    /// Only the parts next to the name count (a free one has its own place), and nothing when the name itself is not drawn (then the parts hang from its point).
+    /// </summary>
+    internal void NameReserve(HudBarSettings settings, UnitSnapshot unit, bool isPlayerFrame, string name, out float before, out float after)
+    {
+        before = 0f;
+        after = 0f;
+
+        if (!settings.Name.Enabled || string.IsNullOrEmpty(name))
+            return;
+
+        var scale = UiScale.Overlay;
+        var gap = MathF.Round(3f * scale);
+        var icon = settings.Icon;
+        var level = settings.Level;
+
+        if (icon.Enabled && HasJobIcon(unit, isPlayerFrame) && icon.Placement != NamePartPlacement.Free)
+        {
+            var room = MathF.Max(MathF.Round(icon.SizePx * scale), 4f) + gap;
+            if (icon.Placement == NamePartPlacement.BeforeName)
+                before += room;
+            else
+                after += room;
+        }
+
+        if (level.Enabled && unit.Level > 0 && level.Placement != NamePartPlacement.Free)
+        {
+            var levelText = level.Prefix ? $"Lv {unit.Level}" : unit.Level.ToString();
+            using var face = plugin.Fonts.PushCap(OverlayFont.NahjaDisplay, level.Text.TextSize);
+            var room = face.Measure(levelText).X + gap;
+            if (level.Placement == NamePartPlacement.BeforeName)
+                before += room;
+            else
+                after += room;
+        }
+    }
+
     // The job icon and the level of a frame. Next to the name (before or after it) they follow the name: the level is the part nearest to it and
     // the icon goes beyond the level. Free, they have a place of their own over the bar. <nameRect> is the area the name really took (null when it is not drawn).
     internal void DrawNameParts(ImDrawListPtr drawList, HudBarSettings settings, UnitSnapshot unit, bool isPlayerFrame, Vector2 pos, Vector2 size, (Vector2 Min, Vector2 Max)? nameRect)
     {
         var icon = settings.Icon;
         var level = settings.Level;
-        var showIcon = icon.Enabled && (isPlayerFrame || unit.IsPlayer) && unit.JobId != 0;
+        var showIcon = icon.Enabled && HasJobIcon(unit, isPlayerFrame);
         var showLevel = level.Enabled && unit.Level > 0;
         if (!showIcon && !showLevel)
             return;
@@ -920,7 +979,10 @@ internal sealed class HudBarModule : IDisposable
             min = new Vector2(MathF.Round(min.X), MathF.Round(min.Y));
 
             // The game's own job icons: 62000 + job id (plain) or 62100 + job id (light).
-            var iconId = (icon.Style == PartyJobIconStyle.Light ? 62100u : 62000u) + unit.JobId;
+            // The chocobo companion has no job: its own icons are 62044 (plain) and 62144 (light).
+            var iconId = unit.IsCompanion
+                ? (icon.Style == PartyJobIconStyle.Light ? 62144u : 62044u)
+                : (icon.Style == PartyJobIconStyle.Light ? 62100u : 62000u) + unit.JobId;
             var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
             drawList.AddImage(texture.Handle, min, min + new Vector2(side, side), Vector2.Zero, Vector2.One, 0xFFFFFFFFu);
         }

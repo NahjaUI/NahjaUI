@@ -156,8 +156,20 @@ internal sealed class PartyListModule : IDisposable
         return all;
     }
 
-    // The bars to draw: the party in the chosen order, then your chocobo if wanted.
-    private static List<UnitSnapshot> BuildMembers(GameSnapshot snapshot, PartyListSettings settings)
+    // The bars to draw. With "Show yourself" off (and not previewing) your own bar is left out; the others keep the game's order and your
+    // chocobo stays (it was added because there were members, so it does not depend on you being drawn).
+    private static List<UnitSnapshot> BuildMembers(GameSnapshot snapshot, PartyListSettings settings, bool preview)
+    {
+        var members = BuildAllMembers(snapshot, settings);
+
+        if (!settings.ShowYourself && !preview && snapshot.Player is { } me)
+            members.RemoveAll(unit => unit.EntityId == me.EntityId && !unit.IsCompanion);
+
+        return members;
+    }
+
+    // The party in the chosen order, then your chocobo if wanted.
+    private static List<UnitSnapshot> BuildAllMembers(GameSnapshot snapshot, PartyListSettings settings)
     {
         var party = snapshot.Party;
         var result = new List<UnitSnapshot>(party.Count + 1);
@@ -234,7 +246,7 @@ internal sealed class PartyListModule : IDisposable
             return;
         }
 
-        IReadOnlyList<UnitSnapshot> members = BuildMembers(snapshot, settings);
+        IReadOnlyList<UnitSnapshot> members = BuildMembers(snapshot, settings, preview);
         var isSample = false;
 
         if (members.Count == 0)
@@ -586,7 +598,8 @@ internal sealed class PartyListModule : IDisposable
         // The name is shortened with "..." when it would go out of the bar or run into the HP text.
         var hpText = UnitTextFormatter.FormatValue(look, member.Hp, member.MaxHp);
         var hpArea = plugin.HudBarSystem.MeasureText(hpText, look.Hp, pos, size);
-        var nameRect = plugin.HudBarSystem.DrawText(drawList, name, look.Name, pos, size, fitInBox: true, avoid: hpArea);
+        plugin.HudBarSystem.NameReserve(look, member, !member.IsCompanion, name, out var reserveBefore, out var reserveAfter);
+        var nameRect = plugin.HudBarSystem.DrawText(drawList, name, look.Name, pos, size, fitInBox: true, avoid: hpArea, reserveBefore: reserveBefore, reserveAfter: reserveAfter);
 
         plugin.HudBarSystem.DrawText(drawList, hpText, look.Hp, pos, size);
 

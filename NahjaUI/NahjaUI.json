@@ -1,9 +1,10 @@
 {
-  "Author": "Sandro",
+  "Author": "Nahja Stark",
   "Name": "NahjaUI",
   "InternalName": "NahjaUI",
   "Punchline": "A complete, modular interface for Final Fantasy XIV.",
-  "Description": "NahjaUI gives the game a clean, consistent interface that you build piece by piece. Switch on only what you want: everything else stays exactly as the game made it.\n\nFrames: your player, target, target of target, focus and party list, each with its cast bar and a slidecast marker.\nJob gauges, status effects, nameplates and enmity list, each one with its own style.\nTrackers: pick the enhancements, enfeeblements and cooldowns you want to see. Every job comes with ready-made presets.\nProfiles: save, copy and share your whole setup.\n\nType /nui to open it.\n\nJoin the testers on Discord: https://nahjaui.github.io/discord",
+  "Description": "NahjaUI gives the game a clean, consistent interface that you build piece by piece. Switch on only what you want: everything else stays exactly as the game made it.\n\nFrames: your player, target, target of target, focus, party and alliance list, each with its cast bar and a slidecast marker, and a health bar that shows what you just lost.\nJob gauges and auras: every job has its own gauge, with timers that drain as they run out.\nStatus effects, nameplates and enmity list, each one with its own style.\nTrackers: pick the enhancements, enfeeblements and cooldowns you want to see. Every job comes with ready-made presets.\nProfiles: save, copy and share your whole setup.\n\nIt works out of the box: the default setup is ready to play.\n\nType /nui to open it.\n\nJoin the testers on Discord: https://nahjaui.github.io/discord",
+  "IconUrl": "https://raw.githubusercontent.com/NahjaUI/NahjaUI/master/NahjaUI/images/icon.png",
   "Tags": [
     "ui",
     "hud",
@@ -18,5 +19,5 @@
     "UI",
     "HUD"
   ],
-  "Changelog": "Changed: the download is much smaller (the aura images no longer come in duplicate copies). Auras look the same: the spent part of a timer is now drawn as a dimmed version of the aura itself."
+  "Changelog": "Added: a damage meter (Damage meter page, off by default). It shows the damage of the fight with a bar per player, your job icons and a header, and it reads its numbers from IINACT, which you install separately; the page tells you how. Right click on the meter to look at your last fights. With more players than bars, the mouse wheel scrolls through them; \"Always show me\" keeps your own bar on the meter; \"Show position\" numbers the bars; the numbers can be shortened (K, M) and given decimals. Added: an option in the party list to hide yourself from it (Party > HP Bar > Show yourself). Added: your chocobo companion now has its own icon in the party list, next to its name. Changed: in the frames, the party list and the damage meter, the name, the job icon and the level next to it now work as one block: you move them with the offset of the name, and the name is shortened to leave room for them."
 }

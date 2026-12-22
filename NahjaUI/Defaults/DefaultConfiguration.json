@@ -402,6 +402,20 @@
       "ShowWithWeapon": 0,
       "HasNoCondition": true
     },
+    "damagemeter": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 8,
+      "SelfAnchor": 8,
+      "OffsetX": -60.0,
+      "OffsetY": -60.0,
+      "Width": 240,
+      "Height": 165,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
     "gauge.rdm.white": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
       "AttachTo": null,
@@ -69287,6 +69301,177 @@
         "W": 1.0
       }
     }
+  },
+  "DamageMeter": {
+    "$type": "NahjaUI.Modules.DamageMeter.DamageMeterSettings, NahjaUI",
+    "Enabled": false,
+    "ShowHeader": false,
+    "HeaderHeightPx": 18,
+    "HeaderBoss": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": true,
+      "Anchor": 3,
+      "OffsetX": 6,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "HeaderDpsFormat": {
+      "$type": "NahjaUI.Modules.DamageMeter.MeterNumberFormat, NahjaUI",
+      "Abbreviate": true,
+      "Decimals": 0
+    },
+    "HeaderDamageFormat": {
+      "$type": "NahjaUI.Modules.DamageMeter.MeterNumberFormat, NahjaUI",
+      "Abbreviate": true,
+      "Decimals": 1
+    },
+    "HeaderTimePlacement": 2,
+    "HeaderTime": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": true,
+      "Anchor": 4,
+      "OffsetX": 0,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "HeaderDps": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": true,
+      "Anchor": 5,
+      "OffsetX": -6,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "HeaderDamage": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": false,
+      "Anchor": 5,
+      "OffsetX": -70,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "HeightPx": 18,
+    "SpacingPx": 3,
+    "MaxRows": 8,
+    "StartFromBottom": true,
+    "ShowMeAlways": true,
+    "ShowRank": false,
+    "HighlightYourself": true,
+    "CustomBackground": false,
+    "BackgroundColor": {
+      "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+      "X": 0.05,
+      "Y": 0.06,
+      "Z": 0.1,
+      "W": 0.9
+    },
+    "CustomBorder": false,
+    "BorderColor": {
+      "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+      "X": 0.0,
+      "Y": 0.0,
+      "Z": 0.0,
+      "W": 1.0
+    },
+    "JobIcon": {
+      "$type": "NahjaUI.Modules.HudBars.FrameJobIconSettings, NahjaUI",
+      "Enabled": true,
+      "Style": 0,
+      "Placement": 0,
+      "Anchor": 3,
+      "OffsetX": 0,
+      "OffsetY": 0,
+      "SizePx": 18
+    },
+    "Name": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": true,
+      "Anchor": 3,
+      "OffsetX": 6,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "DpsFormat": {
+      "$type": "NahjaUI.Modules.DamageMeter.MeterNumberFormat, NahjaUI",
+      "Abbreviate": true,
+      "Decimals": 0
+    },
+    "ShareDecimals": 0,
+    "DpsPlacement": 1,
+    "Dps": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": true,
+      "Anchor": 5,
+      "OffsetX": -50,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "Share": {
+      "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+      "Enabled": false,
+      "Anchor": 5,
+      "OffsetX": -6,
+      "OffsetY": 0,
+      "TextSize": 12,
+      "CustomColor": false,
+      "Color": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 1.0,
+        "Y": 1.0,
+        "Z": 1.0,
+        "W": 1.0
+      }
+    },
+    "SavedFights": 10,
+    "HideAfterSeconds": 0
   },
   "Tooltip": {
     "$type": "NahjaUI.Modules.Tooltip.TooltipSettings, NahjaUI",
