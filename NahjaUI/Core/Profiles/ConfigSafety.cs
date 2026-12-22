@@ -162,7 +162,7 @@ internal static class ConfigMigrations
 
     // Elements that no longer exist (the global cooldown bar): their saved positions go, and so does the attachment of any element to them.
     // It does nothing once there is none left, so it can run every time.
-    private static readonly string[] RetiredElements = { "progressbar.gcd", "gauge.brd.pitchperfect", "gauge.brd.hawkseye", "gauge.brd.blastarrow", "gauge.brd.radiantencore" };
+    private static readonly string[] RetiredElements = { "progressbar.gcd", "gauge.brd.pitchperfect", "gauge.brd.hawkseye", "gauge.brd.blastarrow", "gauge.brd.radiantencore", "gauge.blm.firestarter", "gauge.blm.paradox" };
 
     private static void ForgetRetiredElements(Configuration config)
     {

@@ -107,6 +107,19 @@ internal sealed partial class JobGaugeModule
                 }
             }
 
+            // The Umbral Hearts and the Polyglot of the Black Mage as a number on the Astral Fire / Umbral Ice bar: their rows are not there (the unlock mode keeps them to place them).
+            if (def.Abbr == "BLM" && !unlock)
+            {
+                for (var i = 0; i < elements.Length; i++)
+                {
+                    if ((BlackMageNumberOnly(settings, def.Parts[i].Id) || BlackMageSoulOnBar(settings, def.Parts[i].Id)) && parts.Any(p => p.Id == def.Parts[i].Id))
+                    {
+                        elements[i].IsHidden = true;
+                        elements[i].Collapsed = isJob;
+                    }
+                }
+            }
+
             // The row is not only given back its place: its pips are taken out of what is drawn (the row is in the data of the game, so nothing else leaves it out).
             if (def.Abbr == "VPR" && !unlock && settings.Part("coil").CoilMode == VprCoilMode.Number && settings.Part("offering").Show && parts.Any(p => p.Id == "offering"))
                 parts = parts.Where(p => p.Id != "coil").ToArray();
@@ -115,11 +128,86 @@ internal sealed partial class JobGaugeModule
             if (shown.Length == 0)
                 continue;
 
-            Cover(live is null, () => DrawExtraGauge(def, settings, elements, parts), shown);
+            var drawn = def.Abbr == "BLM" && !unlock ? parts.Where(p => !BlackMageNumberOnly(settings, p.Id) && !BlackMageSoulOnBar(settings, p.Id)).ToArray() : parts;
+            var soulOnElement = def.Abbr == "BLM" && !unlock && BlackMageSoulSwap(settings, parts);
+            Cover(live is null, () => DrawExtraGauge(def, settings, elements, drawn, parts, soulOnElement), shown);
         }
     }
 
-    private void DrawExtraGauge(ExtraGaugeDef def, ExtraGaugeJobSettings settings, LayoutElement[] elements, IReadOnlyList<GaugePartSnapshot> parts)
+    // Umbral Hearts or Polyglot shown only as a number: the number goes on the Astral Fire / Umbral Ice bar, so that bar has to be shown (if not, the pips stay).
+    private static bool BlackMageNumberOnly(ExtraGaugeJobSettings settings, string id)
+        => (id == "hearts" || id == "polyglot") && settings.Part(id).NumberMode == PartNumberMode.Number && settings.Part("element").Show;
+
+    // The Astral Soul on the Astral Fire bar (option of the Soul row): its row is not there, and the Astral Fire bar has to be shown (if not, the Soul keeps its row).
+    private static bool BlackMageSoulOnBar(ExtraGaugeJobSettings settings, string id)
+        => id == "soul" && settings.Part("soul").Show && settings.Part("soul").OnElementBar && settings.Part("element").Show;
+
+    // The moment the Astral Fire bar draws the Soul: the option is on and there is at least one stack (they only exist in Astral Fire and end with it).
+    private static bool BlackMageSoulSwap(ExtraGaugeJobSettings settings, IReadOnlyList<GaugePartSnapshot> parts)
+        => BlackMageSoulOnBar(settings, "soul") && parts.FirstOrDefault(p => p.Id == "soul") is { } soul && soul.Value >= 1f;
+
+    // The pips of the Astral Soul on the Astral Fire bar: the look (colour, space between pips, background, border) is the one of the Soul row, the size is the one of the bar.
+    private void DrawBlackMageSoulOnBar(ImDrawListPtr drawList, ExtraGaugeDef def, ExtraGaugeJobSettings settings, IReadOnlyList<GaugePartSnapshot> all, Vector2 pos, Vector2 size)
+    {
+        var soul = all.FirstOrDefault(p => p.Id == "soul");
+        var soulDef = def.Parts.FirstOrDefault(p => p.Id == "soul");
+        if (soul is null || soulDef is null)
+            return;
+
+        var count = Math.Max(1, (int)soul.Max);
+        var filled = (int)MathF.Floor(soul.Value);
+        var slots = new int[count];
+        for (var s = 0; s < count; s++)
+            slots[s] = s < filled ? soul.Variant : -1;
+
+        DrawExtraSlots(drawList, settings, soulDef, pos, size, slots, filled, 0f, soul.Variant, soul.Text);
+    }
+
+    // The numbers of the Umbral Hearts (left) and the Polyglot (right): on the Astral Fire / Umbral Ice bar, or on their own pips with "Pips and number".
+    private void DrawBlackMageNumbers(ImDrawListPtr drawList, ExtraGaugeDef def, ExtraGaugeJobSettings settings, LayoutElement[] elements, IReadOnlyList<GaugePartSnapshot> all)
+    {
+        foreach (var id in new[] { "hearts", "polyglot" })
+        {
+            var own = settings.Part(id);
+            if (!own.Show || own.NumberMode == PartNumberMode.Pips)
+                continue;
+
+            var part = all.FirstOrDefault(p => p.Id == id);
+            if (part is null)
+                continue;
+
+            var value = (int)MathF.Floor(part.Value);
+            if (value == 0 && own.HideNumberZero)
+                continue;
+
+            var targetId = own.NumberMode == PartNumberMode.Number && settings.Part("element").Show ? "element" : id;
+            var target = Array.FindIndex(def.Parts, p => p.Id == targetId);
+            if (target < 0 || !LayoutManager.IsShownNow(elements[target]))
+                continue;
+
+            var (pos, size) = LayoutManager.GetRect(elements[target].Layout);
+            var look = own.NumberText;
+
+            // At its maximum the Polyglot takes the colour of the option (a copy: the look the user set is not touched).
+            if (id == "polyglot" && own.NumberColorAtMax && value >= (int)part.Max)
+            {
+                look = new NahjaUI.Modules.HudBars.FrameTextSettings
+                {
+                    Enabled = look.Enabled,
+                    Anchor = look.Anchor,
+                    OffsetX = look.OffsetX,
+                    OffsetY = look.OffsetY,
+                    TextSize = look.TextSize,
+                    CustomColor = true,
+                    Color = own.NumberMaxColor
+                };
+            }
+
+            QueueText(drawList, value.ToString(), look, pos, size);
+        }
+    }
+
+    private void DrawExtraGauge(ExtraGaugeDef def, ExtraGaugeJobSettings settings, LayoutElement[] elements, IReadOnlyList<GaugePartSnapshot> parts, IReadOnlyList<GaugePartSnapshot>? all = null, bool soulOnElement = false)
     {
         var drawList = ImGui.GetBackgroundDrawList();
 
@@ -139,6 +227,13 @@ internal sealed partial class JobGaugeModule
             var (pos, size) = LayoutManager.GetRect(elements[i].Layout);
             if (size.X < 2f || size.Y < 2f)
                 continue;
+
+            // The Astral Soul on this bar while there are stacks: it takes the place of the Astral Fire stacks.
+            if (soulOnElement && partDef.Id == "element")
+            {
+                DrawBlackMageSoulOnBar(drawList, def, settings, all ?? parts, pos, size);
+                continue;
+            }
 
             switch (part.Kind)
             {
@@ -200,6 +295,9 @@ internal sealed partial class JobGaugeModule
                 }
             }
         }
+
+        if (def.Abbr == "BLM")
+            DrawBlackMageNumbers(drawList, def, settings, elements, all ?? parts);
     }
 
     // Cells side by side, each one a small bar filled from the left (the songs of the Bard): a cell in its own colour, or in the grey of the row (colour number 3) while

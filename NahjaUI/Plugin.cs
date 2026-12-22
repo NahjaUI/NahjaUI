@@ -154,6 +154,8 @@ public sealed class Plugin : IDalamudPlugin
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreak);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreakPvp);
             WhitenUmbralHearts(Configuration.JobGauges.Extra);
+            ApplyBlackMageGameColors(Configuration.JobGauges.Extra);
+            SwapBlackMageMpColors(Configuration.JobGauges.BlackMage);
             Configuration.NamePlates.SeedEnemyRows();
             RequestSave();
         }
@@ -444,6 +446,53 @@ public sealed class Plugin : IDalamudPlugin
         if (part.Colors.TryGetValue(0, out var color)
             && System.MathF.Abs(color.X - 0.5f) < 0.01f && System.MathF.Abs(color.Y - 0.8f) < 0.01f && System.MathF.Abs(color.Z - 1f) < 0.01f)
             part.Colors[0] = new System.Numerics.Vector4(0.95f, 0.95f, 0.90f, 1f);
+    }
+
+    // Once: the Astral Fire, Umbral Ice, Polyglot and Astral Soul of the Black Mage had colors chosen by eye (orange fire, violet Polyglot). The game's own gauge
+    // (measured on the Lodestone job guide) has salmon red, light blue, pink and soft orange. A saved color that is still exactly the old default becomes the new one;
+    // a color the user chose is not touched, and it is not changed again.
+    private static void ApplyBlackMageGameColors(NahjaUI.Modules.JobGauges.ExtraGaugesSettings extra)
+    {
+        if (extra.BlackMageGameColorsApplied)
+            return;
+
+        extra.BlackMageGameColorsApplied = true;
+
+        if (!extra.Jobs.TryGetValue("BLM", out var job))
+            return;
+
+        static bool Is(System.Numerics.Vector4 c, float r, float g, float b)
+            => System.MathF.Abs(c.X - r) < 0.01f && System.MathF.Abs(c.Y - g) < 0.01f && System.MathF.Abs(c.Z - b) < 0.01f;
+
+        void Change(string row, int index, (float R, float G, float B) old, (float R, float G, float B) now)
+        {
+            if (job.Parts.TryGetValue(row, out var part) && part.Colors.TryGetValue(index, out var color) && Is(color, old.R, old.G, old.B))
+                part.Colors[index] = new System.Numerics.Vector4(now.R, now.G, now.B, 1f);
+        }
+
+        Change("element", 0, (0.95f, 0.40f, 0.25f), (0.98f, 0.45f, 0.45f));
+        Change("element", 1, (0.45f, 0.70f, 1f), (0.50f, 0.74f, 1f));
+        Change("polyglot", 0, (0.85f, 0.55f, 1f), (0.98f, 0.58f, 0.86f));
+        Change("soul", 0, (1f, 0.55f, 0.20f), (0.97f, 0.65f, 0.30f));
+    }
+
+    // Once: the MP bar of the Black Mage had yellow for Fire and orange for Fire II. The colors are now in order of cost (Fire II yellow, Fire orange, Flare red), so a
+    // saved color that is still exactly the old one changes places. A color the user chose is not touched, and it is not changed again.
+    private static void SwapBlackMageMpColors(NahjaUI.Modules.JobGauges.BlackMageAuraSettings settings)
+    {
+        if (settings.MpColorsSwapped)
+            return;
+
+        settings.MpColorsSwapped = true;
+
+        static bool Is(System.Numerics.Vector4 c, float r, float g, float b)
+            => System.MathF.Abs(c.X - r) < 0.01f && System.MathF.Abs(c.Y - g) < 0.01f && System.MathF.Abs(c.Z - b) < 0.01f;
+
+        if (Is(settings.MpWarningColor, 0.98f, 0.75f, 0.20f))
+            settings.MpWarningColor = new System.Numerics.Vector4(0.97f, 0.52f, 0.18f, 1f);
+
+        if (Is(settings.MpAreaColor, 0.97f, 0.52f, 0.18f))
+            settings.MpAreaColor = new System.Numerics.Vector4(0.98f, 0.75f, 0.20f, 1f);
     }
 
     private static bool wasHidingInterface;

@@ -156,10 +156,11 @@ internal static class ExtraGauges
 
         new(25, "BLM", "Black Mage", new GaugePartDef[]
         {
-            new("element", "Astral Fire / Umbral Ice", 6, new[] { C(0.95f, 0.40f, 0.25f), C(0.45f, 0.70f, 1f) }, new[] { "Astral Fire", "Umbral Ice" }),
+            // The colors of the game's own gauge (the Lodestone job guide, measured): Astral Fire salmon red, Umbral Ice light blue, Polyglot pink, Astral Soul soft orange.
+            new("element", "Astral Fire / Umbral Ice", 6, new[] { C(0.98f, 0.45f, 0.45f), C(0.50f, 0.74f, 1f) }, new[] { "Astral Fire", "Umbral Ice" }),
             new("hearts", "Umbral Hearts", 6, new[] { C(0.95f, 0.95f, 0.90f) }, new[] { "Umbral Hearts" }, Level: 58),
-            new("polyglot", "Polyglot", 6, new[] { C(0.85f, 0.55f, 1f) }, new[] { "Polyglot" }, Level: 70),
-            new("soul", "Astral Soul", 6, new[] { C(1f, 0.55f, 0.20f) }, new[] { "Astral Soul" }, Level: 100)
+            new("polyglot", "Polyglot", 6, new[] { C(0.98f, 0.58f, 0.86f) }, new[] { "Polyglot" }, Level: 70),
+            new("soul", "Astral Soul", 6, new[] { C(0.97f, 0.65f, 0.30f) }, new[] { "Astral Soul" }, Level: 100)
         }, new[] { "JobHudBLM0", "JobHudBLM1" }, new GaugePartSnapshot[]
         {
             new("element", GaugePartKind.Pips, 3, 3),

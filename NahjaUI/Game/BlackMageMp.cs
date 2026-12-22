@@ -15,7 +15,10 @@ internal enum BlackMageMpState
     Warning,
 
     /// <summary>Not enough even for Flare: time for ice.</summary>
-    Empty
+    Empty,
+
+    /// <summary>Not enough for Fire II (High Fire II) any more, but still enough for Fire: the area filler is over.</summary>
+    AreaWarning
 }
 
 /// <summary>
@@ -31,6 +34,9 @@ internal static class BlackMageMp
 
     private static uint fireId;
     private static uint flareId;
+    private static uint despairId;
+    private static uint fireIiId;
+    private static uint highFireIiId;
     private static bool idsFound;
 
     private static long checkedAt;
@@ -46,13 +52,15 @@ internal static class BlackMageMp
 
     public static bool IsPreviewing => Environment.TickCount64 - PreviewAt < 400;
 
-    /// <summary>The state shown by the preview of the page: normal, warning and empty, one after the other.</summary>
-    public static BlackMageMpState PreviewState => (BlackMageMpState)(Environment.TickCount64 / 1500 % 3);
+    /// <summary>The state shown by the preview of the page: normal, not enough for Fire II, not enough for Fire and empty, one after the other.</summary>
+    public static BlackMageMpState PreviewState
+        => new[] { BlackMageMpState.Normal, BlackMageMpState.AreaWarning, BlackMageMpState.Warning, BlackMageMpState.Empty }[Environment.TickCount64 / 1500 % 4];
 
     /// <summary>The preview also moves the fill of the bar, so each state is seen with a different amount of MP.</summary>
     public static float PreviewFraction => PreviewState switch
     {
         BlackMageMpState.Normal => 0.6f,
+        BlackMageMpState.AreaWarning => 0.35f,
         BlackMageMpState.Warning => 0.18f,
         _ => 0.05f
     };
@@ -75,13 +83,15 @@ internal static class BlackMageMp
     {
         try
         {
-            if (!Plugin.JobGauges.Get<BLMGauge>().InAstralFire)
+            var gauge = Plugin.JobGauges.Get<BLMGauge>();
+            if (!gauge.InAstralFire)
                 return BlackMageMpState.Normal;
 
             if (!idsFound)
             {
                 fireId = TrackerPresets.FindAction("Fire", BlackMageId);
                 flareId = TrackerPresets.FindAction("Flare", BlackMageId);
+                despairId = TrackerPresets.FindAction("Despair", BlackMageId);
                 idsFound = true;
             }
 
@@ -92,21 +102,56 @@ internal static class BlackMageMp
             LastFireCost = fireCost;
 
             // If the game gives nothing, the bar keeps its color.
-            if (fireCost <= 0 || player.Mp >= fireCost)
+            if (fireCost <= 0)
                 return BlackMageMpState.Normal;
 
-            // Without Flare (before level 50, or the sync lowers the level) there are only two states.
-            if (flareId == 0 || GameNames.ActionLevel(flareId) > player.Level || !GameNames.ActionUsableBy(player.JobId, flareId))
+            if (player.Mp >= fireCost)
+                return AreaWarning(player) ? BlackMageMpState.AreaWarning : BlackMageMpState.Normal;
+
+            // The last state: the MP reaches for neither Flare nor Despair (the two ways to spend all the MP). Without either one (before level 50, or the sync lowers the level)
+            // there are only two states.
+            var finisherCost = int.MaxValue;
+            foreach (var id in new[] { flareId, despairId })
+            {
+                if (id == 0 || GameNames.ActionLevel(id) > player.Level || !GameNames.ActionUsableBy(player.JobId, id))
+                    continue;
+
+                var cost = Cost(id);
+                if (cost <= 0)
+                    return BlackMageMpState.Warning; // the game gives nothing: the bar does not claim the MP is short
+
+                finisherCost = Math.Min(finisherCost, cost);
+            }
+
+            if (finisherCost == int.MaxValue)
                 return BlackMageMpState.Empty;
 
-            var flareCost = Cost(flareId);
-            LastFlareCost = flareCost;
-            return flareCost <= 0 || player.Mp >= flareCost ? BlackMageMpState.Warning : BlackMageMpState.Empty;
+            LastFlareCost = finisherCost;
+            return player.Mp >= finisherCost ? BlackMageMpState.Warning : BlackMageMpState.Empty;
         }
         catch
         {
             return BlackMageMpState.Normal;
         }
+    }
+
+    // The area filler: the MP still reaches for Fire but no longer for Fire II (High Fire II from level 82). Only the MP decides (the game's own cost, with Astral Fire and the
+    // Umbral Hearts counted): the bar does not try to tell a single-target rotation from an area one. Not being in this state means Fire II can still be cast.
+    private static bool AreaWarning(UnitSnapshot player)
+    {
+        if (fireIiId == 0)
+        {
+            fireIiId = TrackerPresets.FindAction("Fire II", BlackMageId);
+            highFireIiId = TrackerPresets.FindAction("High Fire II", BlackMageId);
+        }
+
+        // The newest one the player has (High Fire II replaces Fire II).
+        var area = highFireIiId != 0 && GameNames.ActionLevel(highFireIiId) <= player.Level ? highFireIiId : fireIiId;
+        if (area == 0 || GameNames.ActionLevel(area) > player.Level || !GameNames.ActionUsableBy(player.JobId, area))
+            return false;
+
+        var cost = Cost(area);
+        return cost > 0 && player.Mp < cost;
     }
 
     // The MP that the game asks for this action now.

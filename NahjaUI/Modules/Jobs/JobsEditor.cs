@@ -343,6 +343,13 @@ internal sealed class JobsEditor
             var job = settings.Extra.For(def.Abbr);
             master = new Master(() => job.Enabled, value => job.Enabled = value);
 
+            // The Black Mage has the colors of its MP bar first: the MP bar is the first thing it learns (the bar itself is on the Frames page).
+            if (jobId == 25)
+            {
+                var blackMageMp = settings.BlackMage;
+                gauge.Add(new Item("mp", "MP Bar colors", () => blackMageMp.ColorMpBar, value => blackMageMp.ColorMpBar = value, () => editor.DrawBlackMageMpBar(), NeedsGauge: false));
+            }
+
             // The Summoner has its MP bar tab first: Resurrection is learned at level 12, before its gauge.
             if (jobId == 27)
                 gauge.Add(new Item("smn:mp", "MP Bar", null, null, () => editor.DrawSummonerMpPage(), NeedsGauge: false));
@@ -364,8 +371,9 @@ internal sealed class JobsEditor
                 var partSettings = job.Part(part.Id);
                 var partId = part.Id;
                 // The Rattling Coil of the Viper has one list instead of the Show: hidden, pips, number on the Serpent Offering bar, or both.
-                Action? extra = jobId == 41 && partId == "coil" ? () => editor.DrawCoilMode() : null;
-                gauge.Add(new Item($"g:{partId}", part.Label, () => partSettings.Show, value => partSettings.Show = value, () => editor.DrawGaugePart(jobId, partId), Extra: extra, ExtraReplacesShow: extra is not null));
+                Action? extra = jobId == 41 && partId == "coil" ? () => editor.DrawCoilMode()
+                    : jobId == 25 && (partId == "hearts" || partId == "polyglot") ? () => editor.DrawBlackMageNumberMode(partId, part.Label) : null;
+                gauge.Add(new Item($"g:{partId}", part.Label, () => partSettings.Show, value => partSettings.Show = value, () => editor.DrawGaugePart(jobId, partId), Extra: extra, ExtraReplacesShow: extra is not null && jobId == 41));
             }
         }
         else if (jobId == 19)
@@ -411,13 +419,6 @@ internal sealed class JobsEditor
                 gauge.Add(new Item("sge:mp", "MP Bar", null, null, () => editor.DrawSageMpPage(), NeedsGauge: false));
 
             gauge.Add(new Item("gauge", "Gauge", null, null, () => editor.DrawJobCards(jobId)));
-        }
-
-        // The MP bar itself is on the Frames page; this is only what the Black Mage's one does with its MP.
-        if (jobId == 25)
-        {
-            var blackMage = settings.BlackMage;
-            gauge.Add(new Item("mp", "MP Bar colors", () => blackMage.ColorMpBar, value => blackMage.ColorMpBar = value, () => editor.DrawBlackMageMpBar(), NeedsGauge: false));
         }
 
         return master;
@@ -499,9 +500,10 @@ internal sealed class JobsEditor
                 break;
             case 25:
                 var blackMage = settings.BlackMage;
-                auras.Add(new AuraSwitch("Thunderhead", () => blackMage.ShowThunderheadAura, value => blackMage.ShowThunderheadAura = value));
-                auras.Add(new AuraSwitch("Firestarter", () => blackMage.ShowFirestarterAura, value => blackMage.ShowFirestarterAura = value));
-                auras.Add(new AuraSwitch("Paradox", () => blackMage.ShowParadoxAura, value => blackMage.ShowParadoxAura = value));
+                // In the order the Black Mage learns them: Thunderhead (45, Thunder III), Firestarter (56) and Paradox (90).
+                auras.Add(new AuraSwitch("Thunderhead", () => blackMage.ShowThunderheadAura, value => blackMage.ShowThunderheadAura = value, "The next Thunder is instant (30 seconds)"));
+                auras.Add(new AuraSwitch("Firestarter", () => blackMage.ShowFirestarterAura, value => blackMage.ShowFirestarterAura = value, "The next Fire III is instant and costs no MP (30 seconds)"));
+                auras.Add(new AuraSwitch("Paradox", () => blackMage.ShowParadoxAura, value => blackMage.ShowParadoxAura = value, "Paradox can be cast"));
                 break;
             case 35:
                 var redMage = settings.RedMage;

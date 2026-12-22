@@ -1,40 +1,42 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
-using Dalamud.Bindings.ImGui;
 using NahjaUI.Core.Layout;
 using NahjaUI.Game;
-using NahjaUI.Modules.Trackers;
 
 namespace NahjaUI.Modules.JobGauges;
 
 /// <summary>
-/// The auras of the Black Mage procs. They have no timer and no desaturated copy: each one is drawn while the status of the player is on and it
-/// is not drawn otherwise. Thunderhead (the next Thunder is instant) is one arch above the character; Firestarter (the next Fire III is instant
-/// and free) is two arcs, one at each side, like the wings of the Warrior. Paradox is not a status but a marker of the gauge: its aura (two spirals of
-/// fire and ice, one at each side) is drawn while the marker is on.
+/// The auras of the Black Mage, at the standard size (laterals 90x180 per arc, the right arc is the mirror of the left one; tops 150x90):
+/// - Thunderhead (Lv. 45, 30 s): top, at OffsetY 0. It opens every Thunder, so the aura is the status itself.
+/// - Firestarter (Lv. 56, 30 s): the first lateral (the next Fire III is instant and free).
+/// - Paradox (Lv. 90): the second lateral, hung 30 px further out from Firestarter (the two can be on together: Paradox in Astral Fire grants Firestarter). It is not a
+///   status but a marker of the gauge, so it has no time: the drawing is full while the marker is on.
+/// The desaturated drawing is always there and the part in color is cut as the time runs out (the arcs from the top down, the arch from the right toward the left).
+/// The drawing helpers and the timer are the ones of the Dark Knight and the Dragoon auras.
 /// </summary>
 internal sealed partial class JobGaugeModule
 {
-    // The width of the Thunderhead arch over its height (the image is 960 x 360).
-    private const float ThunderheadAspect = 960f / 360f;
+    // Duration of each status (the time left over this is the part in color). Not read from the game: the bar drains from the first time the status is seen.
+    private const float ThunderheadSeconds = 30f;
+    private const float FirestarterSeconds = 30f;
 
-    // The width of each Paradox spiral over its height (the images are 360 x 768, like every side aura).
-    private const float ParadoxAspect = 360f / 768f;
+    private static HashSet<uint>? thunderheadIds;
+    private static HashSet<uint>? firestarterIds;
 
-    private static uint thunderheadId;
-    private static uint firestarterId;
-    private static bool blackMageIdsFound;
+    private readonly AuraTimer thunderheadTimer = new();
+    private readonly AuraTimer firestarterTimer = new();
 
     public LayoutElement ThunderheadElement { get; private set; } = null!;
 
+    /// <summary>The first lateral: the arc of the left side (the right one is its mirror).</summary>
     public LayoutElement FirestarterElement { get; private set; } = null!;
 
     public LayoutElement ParadoxElement { get; private set; } = null!;
 
     private void RegisterThunderheadElement()
     {
-        // Above the character, like the arch of the Warrior (the two jobs never meet).
+        // Above the character.
         ThunderheadElement = plugin.Layout.Register("gauge.blm.thunderhead", "Black Mage Thunderhead aura", new ElementLayout
         {
             ScreenAnchor = AnchorPoint.Center,
@@ -45,25 +47,26 @@ internal sealed partial class JobGaugeModule
             Height = 90
         });
 
-        // The box holds both arcs: one on its left edge, the other on its right edge (like the proc auras of the Warrior).
-        FirestarterElement = plugin.Layout.Register("gauge.blm.firestarter", "Black Mage Firestarter auras", new ElementLayout
+        // The box is the arc of the LEFT side (its height is the size, the width follows the proportion of the image); the arc of the right side is its mirror about the middle of the screen.
+        FirestarterElement = plugin.Layout.Register("gauge.blm.firestarter.left", "Black Mage Firestarter aura (left arc; the right one is its mirror)", new ElementLayout
         {
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
-            OffsetX = 0,
+            OffsetX = -150,
             OffsetY = 120,
-            Width = 390,
+            Width = 90,
             Height = 180
         });
 
-        // The standard side box, but 360 wide (Firestarter is 300) so that its spirals sit outside Firestarter's and the two do not overlap when both are active.
-        ParadoxElement = plugin.Layout.Register("gauge.blm.paradox", "Black Mage Paradox auras", new ElementLayout
+        // Hung from the first lateral, 30 px further out (the two can be on together); if Firestarter is not up, it takes its place.
+        ParadoxElement = plugin.Layout.Register("gauge.blm.paradox.left", "Black Mage Paradox aura (left arc; the right one is its mirror)", new ElementLayout
         {
+            AttachTo = "gauge.blm.firestarter.left",
             ScreenAnchor = AnchorPoint.Center,
             SelfAnchor = AnchorPoint.Center,
-            OffsetX = 0,
-            OffsetY = 120,
-            Width = 480,
+            OffsetX = -30,
+            OffsetY = 0,
+            Width = 90,
             Height = 180
         });
     }
@@ -71,16 +74,6 @@ internal sealed partial class JobGaugeModule
     // The Paradox marker of the Black Mage gauge (the snapshot has it as a part that no row of the gauge uses).
     private static bool ParadoxActive(GameSnapshot snapshot)
         => snapshot.ExtraGauge is { JobId: 25u } extra && extra.Parts.Any(p => p.Id == "paradox" && p.Value >= 1f);
-
-    private static void FindBlackMageIds()
-    {
-        if (blackMageIdsFound)
-            return;
-
-        thunderheadId = TrackerPresets.FindStatus("Thunderhead");
-        firestarterId = TrackerPresets.FindStatus("Firestarter");
-        blackMageIdsFound = true;
-    }
 
     private static bool HasStatus(UnitSnapshot player, uint statusId)
     {
@@ -96,7 +89,7 @@ internal sealed partial class JobGaugeModule
         return false;
     }
 
-    // The real statuses while playing; a sample of both while the page is open or the elements are unlocked, so they can be placed.
+    // The real statuses while playing; a sample while the page is open or the elements are unlocked, so they can be placed.
     // They work for the Thaumaturge too (isBlackMage counts the class before the job): the procs come before the job does.
     private void DrawBlackMageAuras(BlackMageAuraSettings settings, UnitSnapshot? player, uint previewJob, bool unlock, bool isBlackMage, bool paradoxActive)
     {
@@ -106,75 +99,14 @@ internal sealed partial class JobGaugeModule
 
         var sample = previewJob == BlackMageJobId || unlock || player is null;
 
-        FindBlackMageIds();
-        var thunderhead = sample || HasStatus(player!, thunderheadId);
-        var firestarter = sample || HasStatus(player!, firestarterId);
+        if (settings.ShowThunderheadAura)
+            DrawDragoonStatusArch(sample, player, ThunderheadElement, "thunderhead", settings.ThunderheadAuraOpacity, thunderheadTimer, ThunderheadSeconds, ref thunderheadIds, "Thunderhead");
 
-        if (settings.ShowThunderheadAura && thunderhead)
-            Cover(sample, () => DrawThunderheadAura(settings), ThunderheadElement);
+        if (settings.ShowFirestarterAura)
+            DrawDragoonStatusSide(sample, player, FirestarterElement, "firestarter", settings.FirestarterAuraOpacity, firestarterTimer, FirestarterSeconds, ref firestarterIds, "Firestarter");
 
-        if (settings.ShowFirestarterAura && firestarter)
-            Cover(sample, () => DrawFirestarterAura(settings), FirestarterElement);
-
+        // The Paradox marker has no time: the drawing is complete while Paradox can be cast.
         if (settings.ShowParadoxAura && (sample || paradoxActive))
-            Cover(sample, () => DrawParadoxAura(settings), ParadoxElement);
-    }
-
-    // The arch keeps the proportions of its image inside the box.
-    private void DrawThunderheadAura(BlackMageAuraSettings settings)
-    {
-        if (!LayoutManager.IsShownNow(ThunderheadElement) || !auraTextures.TryGetValue("thunderhead", out var texture))
-            return;
-
-        var (pos, size) = LayoutManager.GetRect(ThunderheadElement.Layout);
-        if (size.X < 2f || size.Y < 2f)
-            return;
-
-        var width = MathF.Min(size.X, MathF.Round(size.Y * ThunderheadAspect));
-        var height = MathF.Round(width / ThunderheadAspect);
-        var min = new Vector2(MathF.Round(pos.X + (size.X - width) / 2f), MathF.Round(pos.Y + (size.Y - height) / 2f));
-
-        var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.ThunderheadAuraOpacity, 0f, 1f)));
-        ImGui.GetBackgroundDrawList().AddImage(texture.Handle, min, min + new Vector2(width, height), new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
-    }
-
-    // The two fire arcs: one at the left edge of the box and the mirrored one at the right edge, each as tall as the box (images of 2:3).
-    private void DrawFirestarterAura(BlackMageAuraSettings settings)
-    {
-        if (!LayoutManager.IsShownNow(FirestarterElement)
-            || !auraTextures.TryGetValue("firestarter_left", out var left) || !auraTextures.TryGetValue("firestarter_right", out var right))
-            return;
-
-        var (pos, size) = LayoutManager.GetRect(FirestarterElement.Layout);
-        if (size.X < 2f || size.Y < 2f)
-            return;
-
-        var width = MathF.Min(MathF.Round(size.Y * AuraAspect), MathF.Round(size.X / 2f));
-        var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.FirestarterAuraOpacity, 0f, 1f)));
-        var end = pos + size;
-        var drawList = ImGui.GetBackgroundDrawList();
-
-        drawList.AddImage(left.Handle, pos, new Vector2(pos.X + width, end.Y), new Vector2(1f, 0f), new Vector2(0f, 1f), tint);
-        drawList.AddImage(right.Handle, new Vector2(end.X - width, pos.Y), end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
-    }
-
-    // The two Paradox spirals: one at the left edge of the box and the mirrored one at the right edge, each as tall as the box (images of 1:3).
-    private void DrawParadoxAura(BlackMageAuraSettings settings)
-    {
-        if (!LayoutManager.IsShownNow(ParadoxElement)
-            || !auraTextures.TryGetValue("paradox_left", out var left) || !auraTextures.TryGetValue("paradox_right", out var right))
-            return;
-
-        var (pos, size) = LayoutManager.GetRect(ParadoxElement.Layout);
-        if (size.X < 2f || size.Y < 2f)
-            return;
-
-        var width = MathF.Min(MathF.Round(size.Y * ParadoxAspect), MathF.Round(size.X / 2f));
-        var tint = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, Math.Clamp(settings.ParadoxAuraOpacity, 0f, 1f)));
-        var end = pos + size;
-        var drawList = ImGui.GetBackgroundDrawList();
-
-        drawList.AddImage(left.Handle, pos, new Vector2(pos.X + width, end.Y), new Vector2(1f, 0f), new Vector2(0f, 1f), tint);
-        drawList.AddImage(right.Handle, new Vector2(end.X - width, pos.Y), end, new Vector2(0f, 0f), new Vector2(1f, 1f), tint);
+            DrawDarkKnightSideAura(sample, ParadoxElement, "paradox", settings.ParadoxAuraOpacity, 1f);
     }
 }

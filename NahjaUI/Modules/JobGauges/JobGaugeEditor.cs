@@ -683,6 +683,49 @@ internal sealed class JobGaugeEditor
         }
     }
 
+    /// <summary>How the Umbral Hearts and the Polyglot rows of the Black Mage are shown: the pips, a number on the Astral Fire / Umbral Ice bar, or both (the Show switch of the row is the usual one).</summary>
+    internal void DrawBlackMageNumberMode(string partId, string label)
+    {
+        var partSettings = plugin.Configuration.JobGauges.Extra.For("BLM").Part(partId);
+        string[] names = { "Pips", "Number on the Astral Fire / Umbral Ice bar", "Pips and number" };
+        var current = partSettings.NumberMode switch { PartNumberMode.Pips => 0, PartNumberMode.Number => 1, _ => 2 };
+
+        ImGui.SetNextItemWidth(320f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo($"Show {label} as##blm_number_{partId}", names[current]))
+        {
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (!ImGui.Selectable(names[i], i == current))
+                    continue;
+
+                partSettings.NumberMode = i == 0 ? PartNumberMode.Pips : i == 1 ? PartNumberMode.Number : PartNumberMode.Both;
+                plugin.RequestSave();
+            }
+
+            ImGui.EndCombo();
+        }
+    }
+
+    // The options of the number of the Umbral Hearts or the Polyglot (shown when the row is a number, or pips and number).
+    private void DrawBlackMageNumberOptions(string id, string partId, ExtraPartSettings partSettings)
+    {
+        ImGui.Spacing();
+        Widgets.SectionLabel("Number");
+        Check($"Hide the number while there are none##{id}{partId}hidenum0", partSettings.HideNumberZero, v => partSettings.HideNumberZero = v);
+
+        if (partId == "polyglot")
+        {
+            Check($"Change the color at the maximum stacks##{id}{partId}maxnum", partSettings.NumberColorAtMax, v => partSettings.NumberColorAtMax = v);
+            if (partSettings.NumberColorAtMax)
+                Color($"Maximum stacks color##{id}{partId}maxnumcolor", partSettings.NumberMaxColor, false, v => partSettings.NumberMaxColor = v, ExtraPartSettings.DefaultMaxColor);
+        }
+
+        ImGui.PushID($"{id}{partId}NumberText");
+        if (HudBarEditor.TextControls(partSettings.NumberText))
+            plugin.RequestSave();
+        ImGui.PopID();
+    }
+
     /// <summary>The settings of ONE row of a generic gauge (size, space between pips and colours), for the Jobs page. Its switch is on the list.</summary>
     internal void DrawGaugePart(uint jobId, string partId)
     {
@@ -701,9 +744,28 @@ internal sealed class JobGaugeEditor
         var id = def.Abbr.ToLowerInvariant();
         var element = plugin.JobGaugeSystem.ElementsOf(def.Abbr)[index];
 
-        Widgets.Card($"##card_part_{id}{part.Id}", 30 + part.Colors.Length * 2 + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") || (part.Id == "fury" && def.Abbr == "MNK") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0), () =>
+        var blackMageNumber = def.Abbr == "BLM" && (part.Id == "hearts" || part.Id == "polyglot");
+        var numberOnly = blackMageNumber && partSettings.NumberMode == PartNumberMode.Number && settings.Part("element").Show;
+        var soulOnBar = def.Abbr == "BLM" && part.Id == "soul" && partSettings.OnElementBar && settings.Part("element").Show;
+
+        Widgets.Card($"##card_part_{id}{part.Id}", (numberOnly ? 22 : 30 + part.Colors.Length * 2 + (blackMageNumber && partSettings.NumberMode == PartNumberMode.Both ? 22 : 0)) + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") || (part.Id == "fury" && def.Abbr == "MNK") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0) + (part.Id == "soul" && def.Abbr == "BLM" ? 22 : 0), () =>
         {
-            SizeControls(part.Label, element.Layout);
+            // Only a number: the row does not exist (the number is on the Astral Fire / Umbral Ice bar), so its size and colours are not offered.
+            if (numberOnly)
+            {
+                DrawBlackMageNumberOptions(id, part.Id, partSettings);
+                return;
+            }
+
+            // The Astral Soul can be drawn on the Astral Fire bar while you are in Astral Fire (its own row is then not there).
+            if (def.Abbr == "BLM" && part.Id == "soul")
+                Check($"Show it on the Astral Fire bar while in Astral Fire##{id}{part.Id}onbar", partSettings.OnElementBar, v => partSettings.OnElementBar = v);
+
+            // The Astral Soul on the Astral Fire bar has no row of its own: the size is the one of that bar.
+            if (soulOnBar)
+                ImGui.TextDisabled("Drawn on the Astral Fire bar: its size is the one of that bar.");
+            else
+                SizeControls(part.Label, element.Layout);
 
             // Only the rows of pips or slots have space between their parts (the bars do not).
             if (def.Sample.FirstOrDefault(p => p.Id == part.Id)?.Kind != GaugePartKind.Bar)
@@ -770,6 +832,10 @@ internal sealed class JobGaugeEditor
                     plugin.RequestSave();
                 ImGui.PopID();
             }
+
+            // Umbral Hearts and Polyglot with "Pips and number": the number sits on the pips.
+            if (blackMageNumber && partSettings.NumberMode == PartNumberMode.Both)
+                DrawBlackMageNumberOptions(id, part.Id, partSettings);
 
             // The Soul Voice bar has a number of its own: the codas (it is only there when there is one).
             if (part.Id == "soulvoice" && def.Abbr == "BRD")
@@ -1287,13 +1353,14 @@ internal sealed class JobGaugeEditor
     {
         var settings = plugin.Configuration.JobGauges.BlackMage;
 
-        Widgets.Card("##card_gauge_blm_mp", 9, () =>
+        Widgets.Card("##card_gauge_blm_mp", 13, () =>
         {
-            // The MP bar shows the three states one after the other while this page is open (out of combat).
+            // The MP bar shows its states one after the other while this page is open (out of combat). In order of cost: Fire II, Fire, Flare / Despair.
             BlackMageMp.PreviewAt = Environment.TickCount64;
 
-            Color("Not enough for Fire##blmmpw", settings.MpWarningColor, false, c => settings.MpWarningColor = c, new Vector4(0.98f, 0.75f, 0.20f, 1f));
-            Color("Not enough for Flare##blmmpe", settings.MpEmptyColor, false, c => settings.MpEmptyColor = c, new Vector4(0.92f, 0.22f, 0.22f, 1f));
+            Color("Not enough for Fire II / High Fire II##blmmpa", settings.MpAreaColor, false, c => settings.MpAreaColor = c, new Vector4(0.98f, 0.75f, 0.20f, 1f));
+            Color("Not enough for Fire##blmmpw", settings.MpWarningColor, false, c => settings.MpWarningColor = c, new Vector4(0.97f, 0.52f, 0.18f, 1f));
+            Color("Not enough for Flare / Despair##blmmpe", settings.MpEmptyColor, false, c => settings.MpEmptyColor = c, new Vector4(0.92f, 0.22f, 0.22f, 1f));
         });
     }
 

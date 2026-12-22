@@ -330,25 +330,32 @@ public class BlackMageAuraSettings
 
     public float ThunderheadAuraOpacity { get; set; } = 1f;
 
-    /// <summary>The two fire arcs at both sides of the character while Firestarter is on (the next Fire III is instant and free). No timer.</summary>
+    /// <summary>The two fire arcs at both sides of the character while Firestarter is on (the next Fire III is instant and free). 30 s timer.</summary>
     public bool ShowFirestarterAura { get; set; } = true;
 
     public float FirestarterAuraOpacity { get; set; } = 1f;
 
-    /// <summary>The two ice and fire spirals at both sides of the character while the Paradox marker of the gauge is on (Paradox can be cast). No timer.</summary>
+    /// <summary>The two arcs of ember and frost at both sides of the character (hung from Firestarter) while the Paradox marker of the gauge is on (Paradox can be cast). No timer.</summary>
     public bool ShowParadoxAura { get; set; } = true;
 
     public float ParadoxAuraOpacity { get; set; } = 1f;
 
     /// <summary>
-    /// The MP bar changes color while in Astral Fire: the warning when the MP no longer reaches for Fire (the finisher is next), the second color
-    /// when it no longer reaches for Flare either (ice is next). Read from the cost that the game gives.
+    /// The MP bar changes color while in Astral Fire, from the highest cost to the lowest: yellow when the MP no longer reaches for Fire II / High Fire II (the area filler is over),
+    /// orange when it no longer reaches for Fire (the finisher is next) and red when it no longer reaches for Flare either (ice is next). Read from the cost that the game gives.
     /// </summary>
     public bool ColorMpBar { get; set; } = true;
 
-    public Vector4 MpWarningColor { get; set; } = new(0.98f, 0.75f, 0.20f, 1f);
+    /// <summary>Not enough for Fire (orange). It was yellow until the colors of the three states were put in order of cost (see Plugin.SwapBlackMageMpColors).</summary>
+    public Vector4 MpWarningColor { get; set; } = new(0.97f, 0.52f, 0.18f, 1f);
 
     public Vector4 MpEmptyColor { get; set; } = GlobalColors.DefaultMpLow;
+
+    /// <summary>Not enough for Fire II / High Fire II (yellow).</summary>
+    public Vector4 MpAreaColor { get; set; } = new(0.98f, 0.75f, 0.20f, 1f);
+
+    /// <summary>The colors of Fire and Fire II were swapped once (Fire was yellow and Fire II orange; see Plugin.SwapBlackMageMpColors).</summary>
+    public bool MpColorsSwapped { get; set; }
 }
 
 /// <summary>
@@ -996,6 +1003,9 @@ public class ExtraGaugesSettings
     /// <summary>The Umbral Hearts of the Black Mage were changed once from the old blue to the white of the game's own gauge (see Plugin.WhitenUmbralHearts).</summary>
     public bool UmbralHeartsWhitened { get; set; }
 
+    /// <summary>The Astral Fire, Umbral Ice, Polyglot and Astral Soul colors of the Black Mage were changed once to the ones of the game's own gauge (see Plugin.ApplyBlackMageGameColors).</summary>
+    public bool BlackMageGameColorsApplied { get; set; }
+
     public System.Collections.Generic.Dictionary<string, ExtraGaugeJobSettings> Jobs { get; set; } = new();
 
     public ExtraGaugeJobSettings For(string abbreviation)
@@ -1027,6 +1037,14 @@ public enum WarriorReleaseMode
 }
 
 /// <summary>How the Rattling Coil stacks of the Viper are shown when the Serpent Offering bar is there.</summary>
+/// <summary>How a count that can be a number instead of pips is shown (the Umbral Hearts and the Polyglot of the Black Mage): its own row of pips (the default), a number on another bar, or both.</summary>
+public enum PartNumberMode
+{
+    Pips,
+    Number,
+    Both
+}
+
 public enum VprCoilMode
 {
     Number,
@@ -1097,6 +1115,27 @@ public class ExtraPartSettings
     /// <summary>The Serpent Offering row of the Viper: no number for the Rattling Coil stacks while there are none.</summary>
     public bool HideCoilZero { get; set; }
 
+    /// <summary>The Umbral Hearts and the Polyglot of the Black Mage: pips (the default, as it always was), a number on the Astral Fire / Umbral Ice bar, or both (the number on the pips).</summary>
+    public PartNumberMode NumberMode { get; set; } = PartNumberMode.Pips;
+
+    /// <summary>The number of this row is not written while there are none.</summary>
+    public bool HideNumberZero { get; set; } = true;
+
+    /// <summary>The Polyglot number changes colour at its maximum (it is gained slowly and is wasted at the maximum), as the blood lilies of the White Mage.</summary>
+    public bool NumberColorAtMax { get; set; } = true;
+
+    public Vector4 NumberMaxColor { get; set; } = DefaultMaxColor;
+
+    /// <summary>The number of this row written on the bar: place, offsets, size, font and colour. Hearts on the left and Polyglot on the right (set once by ExtraGaugeJobSettings.Part).</summary>
+    public FrameTextSettings NumberText { get; set; } = new() { Anchor = AnchorPoint.Left, OffsetX = 6, TextSize = 9 };
+
+    /// <summary>The place of the number was set once for its row (Polyglot on the right).</summary>
+    public bool NumberTextPlaced { get; set; }
+
+    /// <summary>The Astral Soul of the Black Mage on the Astral Fire bar: while you are in Astral Fire and have at least one stack, that bar draws the Soul (its six pips) instead of the
+    /// Astral Fire stacks, and the Soul row is not there (its place is given back). The stacks end when Astral Fire ends, so the two are never needed at the same time.</summary>
+    public bool OnElementBar { get; set; }
+
     /// <summary>The colours the user changed, by index of the row's list of colours.</summary>
     public System.Collections.Generic.Dictionary<int, Vector4> Colors { get; set; } = new();
 }
@@ -1118,6 +1157,17 @@ public class ExtraGaugeJobSettings
         {
             part = new ExtraPartSettings();
             Parts[id] = part;
+        }
+
+        // The number of the Polyglot goes on the right of the bar (the Umbral Hearts on the left, the default), once.
+        if (!part.NumberTextPlaced)
+        {
+            part.NumberTextPlaced = true;
+            if (id == "polyglot")
+            {
+                part.NumberText.Anchor = AnchorPoint.Right;
+                part.NumberText.OffsetX = -6;
+            }
         }
 
         return part;

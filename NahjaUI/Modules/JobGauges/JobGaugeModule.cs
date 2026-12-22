@@ -710,6 +710,8 @@ internal sealed partial class JobGaugeModule : IDisposable
         ThunderheadElement.IsHidden = !isBlackMage || !blackMageAura.ShowThunderheadAura;
         FirestarterElement.IsHidden = !isBlackMage || !blackMageAura.ShowFirestarterAura;
         ParadoxElement.IsHidden = !isBlackMage || !blackMageAura.ShowParadoxAura;
+        SyncAspectWidth(FirestarterElement, PrimalAspect);
+        SyncAspectWidth(ParadoxElement, PrimalAspect);
         SacredSightElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowSacredSightAura;
         SyncAspectWidth(SacredSightElement, SacredSightAspect);
         FreeCureElement.IsHidden = !IsWhiteMageOrConjurer(player) || !plugin.Configuration.JobGauges.WhiteMageAura.ShowFreeCureAura;
@@ -1033,7 +1035,8 @@ internal sealed partial class JobGaugeModule : IDisposable
                     || ReferenceEquals(other, DeliriumElement) || ReferenceEquals(other, DisesteemElement) || ReferenceEquals(other, RedProcAurasElement)
                     || ReferenceEquals(other, NastrondElement) || ReferenceEquals(other, StardiverElement)
                     || ReferenceEquals(other, RaijuElement) || ReferenceEquals(other, PhantomKamaitachiElement)
-                    || ReferenceEquals(other, BarrageElement) || ReferenceEquals(other, BlastArrowElement))
+                    || ReferenceEquals(other, BarrageElement) || ReferenceEquals(other, BlastArrowElement)
+                    || ReferenceEquals(other, FirestarterElement) || ReferenceEquals(other, ParadoxElement))
                     return MirrorAxisX(other, depth + 1);
 
                 var (otherPos, otherSize) = LayoutManager.GetRect(other.Layout);

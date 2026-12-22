@@ -522,6 +522,7 @@ internal sealed class HudBarModule : IDisposable
 
             fillColor = state switch
             {
+                BlackMageMpState.AreaWarning => blackMage.MpAreaColor,
                 BlackMageMpState.Warning => blackMage.MpWarningColor,
                 BlackMageMpState.Empty => blackMage.MpEmptyColor,
                 _ => null

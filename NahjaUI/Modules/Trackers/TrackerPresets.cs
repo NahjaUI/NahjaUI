@@ -290,10 +290,14 @@ internal static class TrackerPresets
             }
 
             // A status of yours on the TARGET (a DoT) is kept up all the time, so it stays quiet while there is time left and calls for attention only when it
-            // is about to run out. For each name, newest first, three triggers one after the other: with RefreshWindowSeconds left or fewer, the icon in full
-            // color with the time big in the center (time to refresh); with more, the icon dimmed and washed out with the time small; and the red warning
-            // while it is missing. The engine skips the triggers whose ability is not available yet (Dia at level 72, Aero II at 46...), so below the newest
-            // level the ones of the version of the DoT that the player has are the ones that count.
+            // is about to run out. The triggers are tried in order and the first one that matches decides, so they go in two blocks:
+            // 1. For each name, newest first, the two triggers of the status being on: with RefreshWindowSeconds left or fewer, the icon in full
+            //    color with the time big in the center (time to refresh); with more, the icon dimmed and washed out with the time small.
+            // 2. Then, for each name, newest first, the red warning while it is missing.
+            // All the "present" triggers come before any red warning on purpose: when several versions of a DoT can be on the enemy (the Black Mage Thunders:
+            // the single-target and the area ones are learned at the same time and only one can be on), the warning of a version that is not on must never
+            // win over the version that is. The engine skips the warnings whose ability is not available yet (Dia at level 72, Aero II at 46...), so below the
+            // newest level the warning is the one of the version of the DoT that the player has.
             if (unit == TrackerUnit.Target || quiet)
             {
                 foreach (var id in ids)
@@ -308,7 +312,10 @@ internal static class TrackerPresets
                     steady.Desaturate = true;
                     steady.Texts.Add(SmallTimeText());
                     tracker.Rules.Add(steady);
+                }
 
+                foreach (var id in ids)
+                {
                     var missing = Make(ConditionKind.StatusMissing, id);
                     missing.Red = true;
                     missing.Dim = true;
