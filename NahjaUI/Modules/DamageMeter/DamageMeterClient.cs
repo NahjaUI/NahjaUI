@@ -214,11 +214,12 @@ internal sealed class DamageMeterClient : IDisposable
             return 0;
 
         text = text.TrimEnd('%');
+        // The parser writes an infinity ("∞") for a DPS when the fight has no duration yet: that is no number (it would turn every bar into NaN).
         if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
-            return value;
+            return double.IsFinite(value) ? value : 0;
 
         if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value))
-            return value;
+            return double.IsFinite(value) ? value : 0;
 
         return 0;
     }

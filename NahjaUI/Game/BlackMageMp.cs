@@ -25,7 +25,7 @@ internal enum BlackMageMpState
 /// The state of the MP of a Black Mage in Astral Fire, read from the game: the cost that the game itself gives for Fire (the filler) and Flare (the finisher)
 /// right now, with Astral Fire and the Umbral Hearts already counted, against the MP of the player. It is not "can the action be used": that is false during
 /// the recast of the global cooldown and the bar would flicker with every spell. The two reference actions are the same at every level
-/// (Fire costs what Fire IV costs and Flare what Despair costs). Below the level of Flare there are only two states.
+/// (Fire costs what Fire IV costs and Flare what Despair costs). Each color only exists once its action is learned (no red before Flare).
 /// </summary>
 internal static class BlackMageMp
 {
@@ -34,7 +34,6 @@ internal static class BlackMageMp
 
     private static uint fireId;
     private static uint flareId;
-    private static uint despairId;
     private static uint fireIiId;
     private static uint highFireIiId;
     private static bool idsFound;
@@ -91,11 +90,11 @@ internal static class BlackMageMp
             {
                 fireId = TrackerPresets.FindAction("Fire", BlackMageId);
                 flareId = TrackerPresets.FindAction("Flare", BlackMageId);
-                despairId = TrackerPresets.FindAction("Despair", BlackMageId);
                 idsFound = true;
             }
 
-            if (fireId == 0)
+            // A color only exists once its action is learned (with the sync, the level of the moment): Fire first.
+            if (fireId == 0 || GameNames.ActionLevel(fireId) > player.Level || !GameNames.ActionUsableBy(player.JobId, fireId))
                 return BlackMageMpState.Normal;
 
             var fireCost = Cost(fireId);
@@ -108,26 +107,14 @@ internal static class BlackMageMp
             if (player.Mp >= fireCost)
                 return AreaWarning(player) ? BlackMageMpState.AreaWarning : BlackMageMpState.Normal;
 
-            // The last state: the MP reaches for neither Flare nor Despair (the two ways to spend all the MP). Without either one (before level 50, or the sync lowers the level)
-            // there are only two states.
-            var finisherCost = int.MaxValue;
-            foreach (var id in new[] { flareId, despairId })
-            {
-                if (id == 0 || GameNames.ActionLevel(id) > player.Level || !GameNames.ActionUsableBy(player.JobId, id))
-                    continue;
+            // The last state: the MP does not reach for Flare (Despair costs the same, so one is enough). Without Flare learned (before level 50, or the sync lowers
+            // the level) there is no red: the bar stays in the Fire color.
+            if (flareId == 0 || GameNames.ActionLevel(flareId) > player.Level || !GameNames.ActionUsableBy(player.JobId, flareId))
+                return BlackMageMpState.Warning;
 
-                var cost = Cost(id);
-                if (cost <= 0)
-                    return BlackMageMpState.Warning; // the game gives nothing: the bar does not claim the MP is short
-
-                finisherCost = Math.Min(finisherCost, cost);
-            }
-
-            if (finisherCost == int.MaxValue)
-                return BlackMageMpState.Empty;
-
-            LastFlareCost = finisherCost;
-            return player.Mp >= finisherCost ? BlackMageMpState.Warning : BlackMageMpState.Empty;
+            var flareCost = Cost(flareId);
+            LastFlareCost = flareCost;
+            return flareCost <= 0 || player.Mp >= flareCost ? BlackMageMpState.Warning : BlackMageMpState.Empty;
         }
         catch
         {

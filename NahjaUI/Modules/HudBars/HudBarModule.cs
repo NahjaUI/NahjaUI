@@ -431,12 +431,15 @@ internal sealed class HudBarModule : IDisposable
         var areaSize = hitSize ?? size;
 
         // Where a game window is over our frame (its menu, the map...), our click areas step aside so the window can be clicked.
-        if (plugin.GameCover.Contains(ImGui.GetIO().MousePos))
+        var covered = plugin.GameCover.Contains(ImGui.GetIO().MousePos);
+        var overRect = ImGui.IsMouseHoveringRect(areaPos, areaPos + areaSize, false);
+
+        if (covered)
             return;
 
         // No window over the frame: while the mouse is over the box we tell Dalamud the mouse is ours (so the game does not
         // get the click) and read the click ourselves.
-        var hovered = ImGui.IsMouseHoveringRect(areaPos, areaPos + areaSize, false) && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
+        var hovered = overRect && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
         if (!hovered || !MayCapture())
             return;
 

@@ -86,6 +86,7 @@ internal sealed unsafe class MouseoverActions : IDisposable
                     {
                         var gameObject = (GameObject*)unit.Address;
                         var canUse = ActionManager.CanUseActionOnTarget(actionId, gameObject);
+
                         if (canUse)
                             targetId = gameObject->GetGameObjectId().Id;
                     }

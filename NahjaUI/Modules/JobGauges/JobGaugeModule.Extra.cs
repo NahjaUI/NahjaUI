@@ -134,9 +134,19 @@ internal sealed partial class JobGaugeModule
         }
     }
 
-    // Umbral Hearts or Polyglot shown only as a number: the number goes on the Astral Fire / Umbral Ice bar, so that bar has to be shown (if not, the pips stay).
-    private static bool BlackMageNumberOnly(ExtraGaugeJobSettings settings, string id)
-        => (id == "hearts" || id == "polyglot") && settings.Part(id).NumberMode == PartNumberMode.Number && settings.Part("element").Show;
+    // Umbral Hearts or Polyglot shown only as a number: the number goes on the player's MP bar or on the Astral Fire / Umbral Ice bar, so that bar has to be shown (if not, the pips stay).
+    private bool BlackMageNumberOnly(ExtraGaugeJobSettings settings, string id)
+    {
+        if (id != "hearts" && id != "polyglot")
+            return false;
+
+        return settings.Part(id).NumberMode switch
+        {
+            PartNumberMode.Number => settings.Part("element").Show,
+            PartNumberMode.NumberOnMana => LayoutManager.IsShownNow(plugin.HudBarSystem.MpElement),
+            _ => false
+        };
+    }
 
     // The Astral Soul on the Astral Fire bar (option of the Soul row): its row is not there, and the Astral Fire bar has to be shown (if not, the Soul keeps its row).
     private static bool BlackMageSoulOnBar(ExtraGaugeJobSettings settings, string id)
@@ -145,6 +155,9 @@ internal sealed partial class JobGaugeModule
     // The moment the Astral Fire bar draws the Soul: the option is on and there is at least one stack (they only exist in Astral Fire and end with it).
     private static bool BlackMageSoulSwap(ExtraGaugeJobSettings settings, IReadOnlyList<GaugePartSnapshot> parts)
         => BlackMageSoulOnBar(settings, "soul") && parts.FirstOrDefault(p => p.Id == "soul") is { } soul && soul.Value >= 1f;
+
+    // The number of Astral Fire stacks over the Soul pips: in the middle, the standard text colour.
+    private static readonly NahjaUI.Modules.HudBars.FrameTextSettings FireStacksText = new() { Anchor = AnchorPoint.Center, TextSize = 9 };
 
     // The pips of the Astral Soul on the Astral Fire bar: the look (colour, space between pips, background, border) is the one of the Soul row, the size is the one of the bar.
     private void DrawBlackMageSoulOnBar(ImDrawListPtr drawList, ExtraGaugeDef def, ExtraGaugeJobSettings settings, IReadOnlyList<GaugePartSnapshot> all, Vector2 pos, Vector2 size)
@@ -180,12 +193,27 @@ internal sealed partial class JobGaugeModule
             if (value == 0 && own.HideNumberZero)
                 continue;
 
-            var targetId = own.NumberMode == PartNumberMode.Number && settings.Part("element").Show ? "element" : id;
-            var target = Array.FindIndex(def.Parts, p => p.Id == targetId);
-            if (target < 0 || !LayoutManager.IsShownNow(elements[target]))
-                continue;
+            Vector2 pos;
+            Vector2 size;
+            if (own.NumberMode == PartNumberMode.NumberOnMana)
+            {
+                // On the MP bar; if that bar is not there the row stays as pips and has no number.
+                var mp = plugin.HudBarSystem.MpElement;
+                if (!LayoutManager.IsShownNow(mp))
+                    continue;
 
-            var (pos, size) = LayoutManager.GetRect(elements[target].Layout);
+                (pos, size) = LayoutManager.GetRect(mp.Layout);
+            }
+            else
+            {
+                var targetId = own.NumberMode == PartNumberMode.Number && settings.Part("element").Show ? "element" : id;
+                var target = Array.FindIndex(def.Parts, p => p.Id == targetId);
+                if (target < 0 || !LayoutManager.IsShownNow(elements[target]))
+                    continue;
+
+                (pos, size) = LayoutManager.GetRect(elements[target].Layout);
+            }
+
             var look = own.NumberText;
 
             // At its maximum the Polyglot takes the colour of the option (a copy: the look the user set is not touched).
@@ -232,6 +260,11 @@ internal sealed partial class JobGaugeModule
             if (soulOnElement && partDef.Id == "element")
             {
                 DrawBlackMageSoulOnBar(drawList, def, settings, all ?? parts, pos, size);
+
+                // The Astral Fire stacks are not drawn while the Soul takes the bar: below the maximum (1 or 2) they go as a number in the middle, at the maximum there is nothing to say.
+                if (settings.Part("element").FireStacksOnSoul && part.Variant == 0 && part.Value >= 1f && part.Value < part.Max)
+                    QueueText(drawList, ((int)MathF.Floor(part.Value)).ToString(), FireStacksText, pos, size);
+
                 continue;
             }
 

@@ -200,7 +200,6 @@ internal sealed class DamageMeterModule : IDisposable
             var history = client.History();
             if (ViewIndex < history.Count)
                 return history[ViewIndex];
-
             ViewIndex = -1;
         }
 
@@ -268,7 +267,12 @@ internal sealed class DamageMeterModule : IDisposable
             if (ImGui.Begin("##nui_meter_menu", flags))
             {
                 var latest = client.Latest;
-                if (latest is not null && ImGui.Selectable($"Current: {DamageMeterEditor.Describe(latest)}##dm_menu_now", ViewIndex < 0))
+                var currentPressed = latest is not null && ImGui.Selectable($"Current: {DamageMeterEditor.Describe(latest)}##dm_menu_now", ViewIndex < 0);
+                if (latest is not null)
+                    currentPressed |= ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !menuJustOpened
+                                      && ImGui.IsMouseHoveringRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), false);
+
+                if (currentPressed)
                 {
                     ViewIndex = -1;
                     picked = true;
@@ -277,7 +281,12 @@ internal sealed class DamageMeterModule : IDisposable
                 var history = client.History();
                 for (var i = 0; i < history.Count; i++)
                 {
-                    if (ImGui.Selectable($"{DamageMeterEditor.Describe(history[i])}##dm_menu_{i}", ViewIndex == i))
+                    var pressed = ImGui.Selectable($"{DamageMeterEditor.Describe(history[i])}##dm_menu_{i}", ViewIndex == i);
+
+                    // The click is also read straight from the mouse over the row: the same way the right click that opens the menu is read.
+                    pressed |= ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !menuJustOpened
+                               && ImGui.IsMouseHoveringRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), false);
+                    if (pressed)
                     {
                         ViewIndex = i;
                         picked = true;
@@ -288,7 +297,11 @@ internal sealed class DamageMeterModule : IDisposable
                     ImGui.TextDisabled("No older fights yet.");
             }
 
-            hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows);
+            hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)
+                      || ImGui.IsMouseHoveringRect(ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize(), false);
+            if (hovered)
+                ImGui.SetNextFrameWantCaptureMouse(true);
+
             menuSize = ImGui.GetWindowSize();
             ImGui.End();
         }
@@ -401,10 +414,12 @@ internal sealed class DamageMeterModule : IDisposable
             var rowPos = new Vector2(pos.X, MathF.Round(y));
             var jobId = JobId(row.Job);
             var fraction = (float)Math.Clamp(row.Dps / best, 0.0, 1.0);
+            if (!float.IsFinite(fraction))
+                fraction = 0f;
 
             // The colored part glides to its new length instead of jumping (the parser reports about once a second).
             seenNames.Add(row.Name);
-            if (shownFractions.TryGetValue(row.Name, out var shown))
+            if (shownFractions.TryGetValue(row.Name, out var shown) && float.IsFinite(shown))
                 shown += (fraction - shown) * glide;
             else
                 shown = fraction;

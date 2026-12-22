@@ -1042,7 +1042,9 @@ public enum PartNumberMode
 {
     Pips,
     Number,
-    Both
+    Both,
+    /// <summary>A number on the player's MP bar (the default of the Umbral Hearts). It is last so that the saved numbers of the others do not change meaning.</summary>
+    NumberOnMana
 }
 
 public enum VprCoilMode
@@ -1115,7 +1117,7 @@ public class ExtraPartSettings
     /// <summary>The Serpent Offering row of the Viper: no number for the Rattling Coil stacks while there are none.</summary>
     public bool HideCoilZero { get; set; }
 
-    /// <summary>The Umbral Hearts and the Polyglot of the Black Mage: pips (the default, as it always was), a number on the Astral Fire / Umbral Ice bar, or both (the number on the pips).</summary>
+    /// <summary>The Umbral Hearts and the Polyglot of the Black Mage: pips (the default of the Polyglot), a number on the player's MP bar (the default of the Umbral Hearts), a number on the Astral Fire / Umbral Ice bar, or both (the number on the pips).</summary>
     public PartNumberMode NumberMode { get; set; } = PartNumberMode.Pips;
 
     /// <summary>The number of this row is not written while there are none.</summary>
@@ -1135,6 +1137,9 @@ public class ExtraPartSettings
     /// <summary>The Astral Soul of the Black Mage on the Astral Fire bar: while you are in Astral Fire and have at least one stack, that bar draws the Soul (its six pips) instead of the
     /// Astral Fire stacks, and the Soul row is not there (its place is given back). The stacks end when Astral Fire ends, so the two are never needed at the same time.</summary>
     public bool OnElementBar { get; set; }
+
+    /// <summary>The Astral Fire row of the Black Mage: while the Soul is drawn on this bar (see OnElementBar), the Astral Fire stacks are written as a number in the middle when they are 1 or 2 (at 3 nothing is written).</summary>
+    public bool FireStacksOnSoul { get; set; } = true;
 
     /// <summary>The colours the user changed, by index of the row's list of colours.</summary>
     public System.Collections.Generic.Dictionary<int, Vector4> Colors { get; set; } = new();
@@ -1157,6 +1162,14 @@ public class ExtraGaugeJobSettings
         {
             part = new ExtraPartSettings();
             Parts[id] = part;
+
+            // The Umbral Hearts of a row nobody has saved yet: a number in the middle of the MP bar (the ones already saved keep what they chose).
+            if (id == "hearts")
+            {
+                part.NumberMode = PartNumberMode.NumberOnMana;
+                part.NumberText.Anchor = AnchorPoint.Center;
+                part.NumberText.OffsetX = 0;
+            }
         }
 
         // The number of the Polyglot goes on the right of the bar (the Umbral Hearts on the left, the default), once.

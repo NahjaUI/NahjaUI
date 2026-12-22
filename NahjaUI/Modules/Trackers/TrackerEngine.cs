@@ -75,6 +75,12 @@ internal sealed class TrackerRuntime
 
     public TrackerState State { get; set; } = TrackerState.Hidden;
     public int ConsecutiveErrors { get; set; }
+
+    /// <summary>Bars: the most time the status had left since it was last put on (what a full bar means). The game does not give the duration, so it is the highest value seen.</summary>
+    public float BarPeak { get; set; }
+
+    /// <summary>Bars: the time left in the previous frame (a jump up means the status was refreshed).</summary>
+    public float BarLast { get; set; }
 }
 
 /// <summary>A group together with its layout element (the box that is moved in unlock mode).</summary>
@@ -205,7 +211,7 @@ internal sealed class TrackerEngine
     public TrackerRuntime AddNew(TrackerGroupRuntime? intoGroup = null)
     {
         var definition = new TrackerDefinition();
-        definition.Rules.Add(NewRule());
+        definition.Rules.Add(NewRule(intoGroup?.Definition.Display == GroupDisplay.Bars));
         plugin.Configuration.Trackers.Add(definition);
 
         var runtime = Register(definition);
@@ -219,11 +225,52 @@ internal sealed class TrackerEngine
         return runtime;
     }
 
-    /// <summary>A new trigger: it tracks nothing yet and has one text, the time.</summary>
-    public static TrackerRule NewRule() => new()
+    /// <summary>
+    /// A new trigger: it tracks nothing yet. In a group of icons it has one text, the time. In a group of bars it has two: the name at the left and the time
+    /// at the right (the defaults of Sandro's own bars, 2026-12-22). The stacks of a bar are a third text the user adds (<see cref="NewBarStacksText"/>).
+    /// </summary>
+    public static TrackerRule NewRule(bool bars = false)
     {
-        // The standard text of the time: 12 px in the centre, no offset.
-        Texts = { new TrackerTextDefinition { Size = 12, Anchor = AnchorPoint.Center, OffsetX = 0, OffsetY = 0, Sources = { new TrackerTextSource() } } }
+        var rule = new TrackerRule();
+
+        if (!bars)
+        {
+            // The standard text of the time: 12 px in the centre, no offset.
+            rule.Texts.Add(new TrackerTextDefinition { Size = 12, Anchor = AnchorPoint.Center, OffsetX = 0, OffsetY = 0, Sources = { new TrackerTextSource() } });
+            return rule;
+        }
+
+        rule.Texts.Add(new TrackerTextDefinition
+        {
+            Size = 9,
+            Anchor = AnchorPoint.Left,
+            OffsetX = 6,
+            OffsetY = 0,
+            Sources = { new TrackerTextSource { Source = TextSource.TrackerName } }
+        });
+
+        rule.Texts.Add(new TrackerTextDefinition
+        {
+            Size = 9,
+            Anchor = AnchorPoint.Right,
+            OffsetX = -6,
+            OffsetY = 0,
+            Decimals = 0,
+            DecimalsBelow = 3,
+            Sources = { new TrackerTextSource { Source = TextSource.OwnTime } }
+        });
+
+        return rule;
+    }
+
+    /// <summary>The text a user adds to a trigger of a bar (a third one, after the name and the time): the stacks, at the right, next to the time.</summary>
+    public static TrackerTextDefinition NewBarStacksText() => new()
+    {
+        Size = 9,
+        Anchor = AnchorPoint.Right,
+        OffsetX = -30,
+        OffsetY = 0,
+        Sources = { new TrackerTextSource { Source = TextSource.OwnStacks } }
     };
 
     /// <summary>Makes a copy of a tracker and puts it right below the original (inside the same group, or at the top level).</summary>
@@ -911,6 +958,7 @@ internal sealed class TrackerEngine
             try
             {
                 runtime.State = Evaluate(definition, snapshot);
+                TrackBarPeak(runtime);
             }
             catch (Exception ex)
             {
@@ -978,16 +1026,18 @@ internal sealed class TrackerEngine
             }
 
             // The box of the group is the size of one of its icons (set in the Trackers page), so the group sits exactly where the Layout says.
-            group.Element.Layout.Width = Math.Max(1, group.Definition.IconWidth);
-            group.Element.Layout.Height = Math.Max(1, group.Definition.IconHeight);
+            // In Bars the box is the size of one bar and every tracker takes that size.
+            var bars = group.Definition.Display == GroupDisplay.Bars;
+            group.Element.Layout.Width = Math.Max(1, bars ? group.Definition.BarWidth : group.Definition.IconWidth);
+            group.Element.Layout.Height = Math.Max(1, bars ? group.Definition.BarHeight : group.Definition.IconHeight);
 
             var (anchorPos, anchorSize) = LayoutManager.GetRect(group.Element.Layout);
 
             var sizes = new Vector2[shown.Count];
             for (var i = 0; i < shown.Count; i++)
-                sizes[i] = LayoutManager.GetRect(shown[i].Element.Layout).Size;
+                sizes[i] = bars ? anchorSize : LayoutManager.GetRect(shown[i].Element.Layout).Size;
 
-            var positions = Arrange(group.Definition, anchorPos, anchorSize, sizes);
+            var positions = Arrange(group.Definition, anchorPos, anchorSize, sizes, bars ? group.Definition.BarGrowth : null);
 
             // The box unlock mode shows for the group is the whole area its icons cover.
             var boxMin = positions[0];
@@ -1001,15 +1051,21 @@ internal sealed class TrackerEngine
             group.Element.DisplayRect = (boxMin, boxMax - boxMin);
 
             for (var i = 0; i < shown.Count; i++)
-                SafeDraw(shown[i], positions[i], sizes[i], unlock);
+                SafeDraw(shown[i], positions[i], sizes[i], unlock, bars, group.Definition.BarShowIcon);
         }
     }
 
-    private void SafeDraw(TrackerRuntime runtime, Vector2 pos, Vector2 size, bool ghost)
+    private void SafeDraw(TrackerRuntime runtime, Vector2 pos, Vector2 size, bool ghost, bool bar = false, bool barIcon = true)
     {
         try
         {
-            plugin.GameCover.Draw(pos, size, 80f * UiScale.Overlay, () => DrawTracker(runtime, pos, size, ghost));
+            plugin.GameCover.Draw(pos, size, 80f * UiScale.Overlay, () =>
+            {
+                if (bar)
+                    DrawTrackerBar(runtime, pos, size, ghost, barIcon);
+                else
+                    DrawTracker(runtime, pos, size, ghost);
+            });
             runtime.ConsecutiveErrors = 0;
         }
         catch (Exception ex)
@@ -1039,8 +1095,11 @@ internal sealed class TrackerEngine
     /// The group's box is the reference: the row starts at its left or right edge, or is centred on it.
     /// Icons are centred on the box across the other direction.
     /// </summary>
-    private static Vector2[] Arrange(TrackerGroupDefinition group, Vector2 anchorPos, Vector2 anchorSize, IReadOnlyList<Vector2> sizes)
+    private static Vector2[] Arrange(TrackerGroupDefinition group, Vector2 anchorPos, Vector2 anchorSize, IReadOnlyList<Vector2> sizes, GroupGrowth? growthOverride = null)
     {
+        // Bars use their own growth (always vertical); icons use the one of the group.
+        var growth = growthOverride ?? group.Growth;
+
         var scale = UiScale.Overlay;
         // A NEGATIVE spacing (-1) overlaps the icons by exactly one border, so neighbours share the same border line.
         var gap = group.Spacing < 0 ? -MathF.Max(1f, MathF.Round(scale)) : group.Spacing == 0 ? 0f : MathF.Max(1f, MathF.Round(group.Spacing * scale));
@@ -1052,8 +1111,8 @@ internal sealed class TrackerEngine
 
         var center = anchorPos + anchorSize * 0.5f;
 
-        var horizontal = group.Growth is GroupGrowth.ToRight or GroupGrowth.ToLeft or GroupGrowth.FromCenterHorizontal;
-        var reversed = group.Growth is GroupGrowth.ToLeft or GroupGrowth.Up;
+        var horizontal = growth is GroupGrowth.ToRight or GroupGrowth.ToLeft or GroupGrowth.FromCenterHorizontal;
+        var reversed = growth is GroupGrowth.ToLeft or GroupGrowth.Up;
 
         // Total length of the row (or column), gaps included.
         var total = gap * (count - 1);
@@ -1061,7 +1120,7 @@ internal sealed class TrackerEngine
             total += horizontal ? size.X : size.Y;
 
         // Where the whole row starts along its direction.
-        var start = group.Growth switch
+        var start = growth switch
         {
             GroupGrowth.ToRight => anchorPos.X,
             GroupGrowth.ToLeft => anchorPos.X + anchorSize.X - total,
@@ -1555,7 +1614,161 @@ internal sealed class TrackerEngine
             string? value = null;
             foreach (var source in text.Sources)
             {
-                value = SourceValue(source, state);
+                value = SourceValue(source, state, definition.Name, text);
+                if (value is not null)
+                    break;
+            }
+
+            if (value is null)
+                continue;
+
+            DrawOverlayText(drawList, value, Math.Clamp(text.Size, 4, 64), OverlayFont.NahjaDisplayBold, pos, size,
+                text.Anchor, new Vector2(text.OffsetX, text.OffsetY), text.Color);
+        }
+    }
+
+    // The peak of the time left of a status (what a full bar means in Bars): the game gives the time left but not the duration, so the highest value seen
+    // since the status was put on is used, and a jump up (a refresh) starts it again.
+    private static void TrackBarPeak(TrackerRuntime runtime)
+    {
+        var state = runtime.State;
+        if (!state.Visible || state.AbilityBased || !state.StatusPresent || state.Remaining <= 0f)
+        {
+            runtime.BarPeak = 0f;
+            runtime.BarLast = 0f;
+            return;
+        }
+
+        if (state.Remaining > runtime.BarLast + 0.5f || state.Remaining > runtime.BarPeak)
+            runtime.BarPeak = state.Remaining;
+
+        runtime.BarLast = state.Remaining;
+    }
+
+    // How full a segment of the bar is (0 to 1). An ability has one segment per charge: the ones with a charge are full, the one that is coming back fills
+    // little by little, the rest are empty. An ability with one charge is one bar that fills while it recharges. A status is one bar that empties as its time runs out.
+    private static float BarFraction(TrackerRuntime runtime, int segment, int segments)
+    {
+        var state = runtime.State;
+
+        if (state.AbilityBased)
+        {
+            if (segments > 1)
+            {
+                var charges = Math.Clamp(state.Charges, 0, segments);
+                if (segment < charges)
+                    return 1f;
+
+                return segment == charges && state.Total > 0f ? Math.Clamp(1f - state.Remaining / state.Total, 0f, 1f) : 0f;
+            }
+
+            if (state.Remaining <= 0f)
+                return 1f;
+
+            return state.Total > 0f ? Math.Clamp(1f - state.Remaining / state.Total, 0f, 1f) : 0f;
+        }
+
+        if (!state.StatusPresent)
+            return 0f;
+
+        // A status with no time (a permanent one) is a full bar.
+        if (state.Remaining <= 0f || runtime.BarPeak <= 0f)
+            return 1f;
+
+        return Math.Clamp(state.Remaining / runtime.BarPeak, 0f, 1f);
+    }
+
+    /// <summary>
+    /// Draws one tracker as a bar (the groups set to Bars): the icon of the tracker small at the left (if the group shows it), then the bar (one segment per charge
+    /// for an ability with charges), and the texts of the trigger that decides, each one at its own place of the bar. Only the pulse of the trigger's effects is used.
+    /// A ghost (unlock mode) is the empty box with the faded icon.
+    /// </summary>
+    private void DrawTrackerBar(TrackerRuntime runtime, Vector2 pos, Vector2 size, bool ghost, bool showIcon)
+    {
+        var definition = runtime.Definition;
+        var state = runtime.State;
+        var scale = UiScale.Overlay;
+        var drawList = ImGui.GetBackgroundDrawList();
+
+        var rounding = MathF.Min(MathF.Round(GlobalColors.Current.Rounding * scale), MathF.Min(size.X, size.Y) / 2f);
+        var thickness = MathF.Max(1f, MathF.Round(scale));
+        var end = pos + size;
+        var rule = state.Rule;
+
+        // The icon is a square of the height of the bar, at the left; the bar takes the rest.
+        var iconSide = showIcon ? MathF.Min(size.Y, size.X) : 0f;
+        var iconEnd = new Vector2(pos.X + iconSide, end.Y);
+        var barLeft = iconEnd.X;
+        var barWidth = end.X - barLeft;
+
+        // Behind everything: the gaps between the segments show this dark colour.
+        drawList.AddRectFilled(pos, end, ImGui.GetColorU32(new Vector4(0.04f, 0.04f, 0.05f, 0.9f)), rounding);
+
+        var iconIsStatus = false;
+        var iconId = showIcon ? ResolveIcon(rule ?? definition.Rules.FirstOrDefault(), state.IconActionId, out iconIsStatus, state.FoundStatusId) : 0u;
+        if (iconId != 0)
+        {
+            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
+            var margins = IconMargins.Get(iconId);
+            var (uv0, uv1) = IconUv(new Vector2(iconSide, size.Y), iconIsStatus ? StatusIconAspect : 1f, margins.Item1, margins.Item2, margins.Item3, margins.Item4);
+            var tint = ghost ? new Vector4(1f, 1f, 1f, 0.55f) : Vector4.One;
+
+            drawList.AddImageRounded(texture.Handle, pos, iconEnd, uv0, uv1, ImGui.GetColorU32(tint), rounding, ImDrawFlags.RoundCornersLeft);
+        }
+
+        // The bar: a segment per charge, in the colour of the plugin.
+        var segments = state.AbilityBased ? Math.Max(1, state.MaxCharges) : 1;
+        var gap = segments > 1 ? thickness : 0f;
+        var segmentWidth = (barWidth - gap * (segments - 1)) / segments;
+        var segmentBackground = ImGui.GetColorU32(Theme.WithAlpha(Theme.Card, 0.9f));
+
+        for (var i = 0; i < segments; i++)
+        {
+            var left = barLeft + MathF.Round(i * (segmentWidth + gap));
+            var right = i == segments - 1 ? end.X : barLeft + MathF.Round(i * (segmentWidth + gap) + segmentWidth);
+
+            // The corners that touch the outline of the bar are rounded: the right of the last segment, and the left of the first one when there is no icon.
+            var roundLeft = i == 0 && !showIcon;
+            var roundRight = i == segments - 1;
+            var flags = (roundLeft ? ImDrawFlags.RoundCornersLeft : ImDrawFlags.None) | (roundRight ? ImDrawFlags.RoundCornersRight : ImDrawFlags.None);
+            var segmentRounding = roundLeft || roundRight ? rounding : 0f;
+
+            drawList.AddRectFilled(new Vector2(left, pos.Y), new Vector2(right, end.Y), segmentBackground, segmentRounding, flags);
+
+            var fraction = ghost ? 0f : BarFraction(runtime, i, segments);
+            var fillWidth = MathF.Round((right - left) * fraction);
+            if (fillWidth <= 0f)
+                continue;
+
+            // Clipped to the segment so the fill keeps its outline.
+            drawList.PushClipRect(new Vector2(left, pos.Y), new Vector2(left + fillWidth, end.Y), true);
+            BarGradient.Fill(drawList, new Vector2(left, pos.Y), new Vector2(right, end.Y), ImGui.GetColorU32(Theme.Accent), segmentRounding, flags, left, left + fillWidth);
+            drawList.PopClipRect();
+        }
+
+        if (!ghost && rule is { Pulse: true })
+        {
+            var wave = 0.5f + 0.5f * MathF.Sin((float)ImGui.GetTime() * MathF.PI * 2f / PulsePeriodSeconds);
+            drawList.AddRectFilled(pos, end, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, PulseMaxAlpha * wave)), rounding);
+        }
+
+        var border = ImGui.GetColorU32(ghost ? Theme.Accent : new Vector4(0f, 0f, 0f, 1f));
+        BorderStyle.BarRect(drawList, pos, end, border, rounding, ImDrawFlags.None, thickness);
+
+        // The line between the icon and the bar.
+        if (showIcon)
+            drawList.AddLine(new Vector2(iconEnd.X, pos.Y), new Vector2(iconEnd.X, end.Y), border, thickness);
+
+        if (ghost)
+            return;
+
+        // The texts of the trigger that decides, as over an icon: each one with its own source, size, anchor, offset and colour, but placed on the whole bar.
+        foreach (var text in rule?.Texts ?? new List<TrackerTextDefinition>())
+        {
+            string? value = null;
+            foreach (var source in text.Sources)
+            {
+                value = SourceValue(source, state, definition.Name, text);
                 if (value is not null)
                     break;
             }
@@ -1569,15 +1782,18 @@ internal sealed class TrackerEngine
     }
 
     // What one source of a text gives right now, or null when it has nothing to show (no time left, no stacks...).
-    private string? SourceValue(TrackerTextSource text, TrackerState state)
+    private string? SourceValue(TrackerTextSource text, TrackerState state, string? trackerName = null, TrackerTextDefinition? look = null)
     {
         var snapshot = frameSnapshot;
         var player = snapshot?.Player;
 
         switch (text.Source)
         {
+            case TextSource.TrackerName:
+                return string.IsNullOrWhiteSpace(trackerName) ? null : trackerName;
+
             case TextSource.OwnTime:
-                return state.Remaining > 0f && (state.AbilityBased || state.StatusPresent) ? FormatTime(state.Remaining) : null;
+                return state.Remaining > 0f && (state.AbilityBased || state.StatusPresent) ? FormatTime(state.Remaining, look) : null;
 
             case TextSource.OwnStacks:
                 if (state.AbilityBased)
@@ -1588,7 +1804,7 @@ internal sealed class TrackerEngine
                 return state.StatusPresent ? StackText(state.Rule?.StatusId ?? 0, state.Stacks) : null;
 
             case TextSource.ComboTime:
-                return snapshot?.Combo is { Timer: > 0f } combo ? FormatTime(combo.Timer) : null;
+                return snapshot?.Combo is { Timer: > 0f } combo ? FormatTime(combo.Timer, look) : null;
 
             case TextSource.StatusTime:
             case TextSource.StatusStacks:
@@ -1601,7 +1817,7 @@ internal sealed class TrackerEngine
                         continue;
 
                     return text.Source == TextSource.StatusTime
-                        ? status.RemainingTime > 0f ? FormatTime(status.RemainingTime) : null
+                        ? status.RemainingTime > 0f ? FormatTime(status.RemainingTime, look) : null
                         : StackText(text.StatusId, status.Param);
                 }
 
@@ -1621,7 +1837,7 @@ internal sealed class TrackerEngine
                 if (!(cooldown.IsOnCooldown || recharging) || (cooldown.MaxCharges <= 1 && cooldown.Total <= GlobalCooldownSeconds))
                     return null;
 
-                return cooldown.Remaining > 0f ? FormatTime(cooldown.Remaining) : null;
+                return cooldown.Remaining > 0f ? FormatTime(cooldown.Remaining, look) : null;
         }
 
         return null;
@@ -1891,6 +2107,22 @@ internal sealed class TrackerEngine
     }
 
     // The timer as a single plain text: "17m" or "28" (whole seconds, rounded up). No spacing tricks.
+    /// <summary>The time of a text: with the decimals the text asks for while the time left is below the limit it sets (whole seconds otherwise, as always).</summary>
+    internal static string FormatTime(float seconds, TrackerTextDefinition? look)
+    {
+        if (look is { Decimals: > 0, DecimalsBelow: > 0 } && seconds < look.DecimalsBelow && seconds < 60f)
+        {
+            var decimals = Math.Clamp(look.Decimals, 1, 2);
+            var factor = decimals == 1 ? 10f : 100f;
+
+            // Rounded up like the whole seconds, so that it never shows 0.0 while there is still time.
+            var value = MathF.Ceiling(seconds * factor) / factor;
+            return value.ToString(decimals == 1 ? "0.0" : "0.00", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return FormatTime(seconds);
+    }
+
     internal static string FormatTime(float seconds)
     {
         if (seconds >= 60f)

@@ -988,15 +988,58 @@ internal sealed class TrackerEditor
                 plugin.RequestSave();
             }
 
-            var growth = definition.Growth;
-            if (EnumCombo("Grow towards", ref growth, GrowthLabel, GrowthOrder))
+            // Icons (a row that grows from the box) or Bars (the trackers stacked as bars).
+            var display = definition.Display;
+            if (EnumCombo("Show as", ref display, d => d == GroupDisplay.Bars ? "Bars" : "Icons"))
             {
-                definition.Growth = growth;
+                definition.Display = display;
                 plugin.RequestSave();
             }
 
+            var bars = definition.Display == GroupDisplay.Bars;
+
+            if (bars)
+            {
+                var barGrowth = definition.BarGrowth;
+                if (EnumCombo("Grow towards", ref barGrowth, GrowthLabel, BarGrowthOrder))
+                {
+                    definition.BarGrowth = barGrowth;
+                    plugin.RequestSave();
+                }
+
+                var barWidth = definition.BarWidth;
+                if (NahjaUI.Core.Ui.CommitInput.Int("Bar width (px)", ref barWidth, 1, 10))
+                {
+                    definition.BarWidth = Math.Clamp(barWidth, 20, 1024);
+                    plugin.RequestSave();
+                }
+
+                var barHeight = definition.BarHeight;
+                if (NahjaUI.Core.Ui.CommitInput.Int("Bar height (px)", ref barHeight, 1, 5))
+                {
+                    definition.BarHeight = Math.Clamp(barHeight, 4, 128);
+                    plugin.RequestSave();
+                }
+
+                var barIcon = definition.BarShowIcon;
+                if (ImGui.Checkbox("Show the icon in the bar", ref barIcon))
+                {
+                    definition.BarShowIcon = barIcon;
+                    plugin.RequestSave();
+                }
+            }
+            else
+            {
+                var growth = definition.Growth;
+                if (EnumCombo("Grow towards", ref growth, GrowthLabel, GrowthOrder))
+                {
+                    definition.Growth = growth;
+                    plugin.RequestSave();
+                }
+            }
+
             var spacing = definition.Spacing;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Space between icons (px)", ref spacing, 1, 5))
+            if (NahjaUI.Core.Ui.CommitInput.Int(bars ? "Space between bars (px)" : "Space between icons (px)", ref spacing, 1, 5))
             {
                 definition.Spacing = Math.Clamp(spacing, -1, 128);
                 plugin.RequestSave();
@@ -1151,7 +1194,7 @@ internal sealed class TrackerEditor
 
             if (ImGui.Button("Add trigger"))
             {
-                definition.Rules.Add(TrackerEngine.NewRule());
+                definition.Rules.Add(TrackerEngine.NewRule(plugin.TrackerSystem.FindGroup(definition.GroupId)?.Definition.Display == GroupDisplay.Bars));
                 plugin.RequestSave();
             }
         });
@@ -1395,16 +1438,23 @@ internal sealed class TrackerEditor
 
                 ImGui.Spacing();
 
-                // Effects: applied whenever this trigger matches.
-                rule.Glow = EffectCheckbox("Glow", rule.Glow);
-                rule.Pulse = EffectCheckbox("Pulse", rule.Pulse);
-                rule.Red = EffectCheckbox("Red", rule.Red);
-                rule.Dim = EffectCheckbox("Dimmed", rule.Dim);
-                rule.Desaturate = EffectCheckbox("Washed out", rule.Desaturate);
+                // Effects: applied whenever this trigger matches. A tracker in a group of Bars only has the pulse (the rest are made for icons).
+                var inBars = plugin.TrackerSystem.FindGroup(definition.GroupId)?.Definition.Display == GroupDisplay.Bars;
+                if (!inBars)
+                    rule.Glow = EffectCheckbox("Glow", rule.Glow);
 
-                // The sweep is for the triggers of an ability: it covers the part of the icon that is still recharging.
-                if (rule.IsAbility)
-                    rule.Sweep = EffectCheckbox("Recharge sweep", rule.Sweep);
+                rule.Pulse = EffectCheckbox("Pulse", rule.Pulse);
+
+                if (!inBars)
+                {
+                    rule.Red = EffectCheckbox("Red", rule.Red);
+                    rule.Dim = EffectCheckbox("Dimmed", rule.Dim);
+                    rule.Desaturate = EffectCheckbox("Washed out", rule.Desaturate);
+
+                    // The sweep is for the triggers of an ability: it covers the part of the icon that is still recharging.
+                    if (rule.IsAbility)
+                        rule.Sweep = EffectCheckbox("Recharge sweep", rule.Sweep);
+                }
 
                 ImGui.Spacing();
                 DrawRuleTexts(definition, index, rule);
@@ -1728,7 +1778,7 @@ internal sealed class TrackerEditor
 
     private static TextGroup TextGroupOf(TextSource source) => source switch
     {
-        TextSource.OwnTime or TextSource.OwnStacks => TextGroup.Trigger,
+        TextSource.OwnTime or TextSource.OwnStacks or TextSource.TrackerName => TextGroup.Trigger,
         TextSource.ComboTime => TextGroup.Combo,
         TextSource.StatusTime or TextSource.StatusStacks => TextGroup.Status,
         _ => TextGroup.Ability
@@ -1774,14 +1824,22 @@ internal sealed class TrackerEditor
         if (ImGui.Button("Add text"))
         {
             // A new text starts as the standard text of stacks: 9 px at the bottom right, 3 px up (saved as -3, the editor shows it as +3), so it does not hide behind Text 1 in the centre.
-            rule.Texts.Add(new TrackerTextDefinition
+            // On a bar it is the stacks too, at the right next to the time.
+            if (plugin.TrackerSystem.FindGroup(definition.GroupId)?.Definition.Display == GroupDisplay.Bars)
             {
-                Sources = { new TrackerTextSource { Source = TextSource.OwnStacks } },
-                Anchor = AnchorPoint.BottomRight,
-                OffsetX = 0,
-                OffsetY = -3,
-                Size = 9
-            });
+                rule.Texts.Add(TrackerEngine.NewBarStacksText());
+            }
+            else
+            {
+                rule.Texts.Add(new TrackerTextDefinition
+                {
+                    Sources = { new TrackerTextSource { Source = TextSource.OwnStacks } },
+                    Anchor = AnchorPoint.BottomRight,
+                    OffsetX = 0,
+                    OffsetY = -3,
+                    Size = 9
+                });
+            }
 
             plugin.RequestSave();
         }
@@ -1844,6 +1902,38 @@ internal sealed class TrackerEditor
             }
 
             ImGui.EndCombo();
+        }
+
+        // A text that shows a time: decimals in its last seconds. By default none (0 decimals, and 0 seconds = never).
+        if (text.Sources.Any(src => src.Source is TextSource.OwnTime or TextSource.ComboTime or TextSource.StatusTime or TextSource.AbilityCooldown))
+        {
+            var decimals = text.Decimals;
+            if (ImGui.BeginCombo("Decimals", decimals.ToString(), ImGuiComboFlags.None))
+            {
+                for (var d = 0; d <= 2; d++)
+                {
+                    if (ImGui.Selectable(d.ToString(), decimals == d))
+                    {
+                        text.Decimals = d;
+                        plugin.RequestSave();
+                    }
+                }
+
+                ImGui.EndCombo();
+            }
+
+            if (text.Decimals > 0)
+            {
+                var below = text.DecimalsBelow;
+                if (NahjaUI.Core.Ui.CommitInput.Int("Show decimals below (seconds)", ref below, 1, 5))
+                {
+                    text.DecimalsBelow = Math.Clamp(below, 0, 59);
+                    plugin.RequestSave();
+                }
+
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("The decimals only show while the time left is below this many seconds.\n0 = never: the time is always in whole seconds.");
+            }
         }
 
         var anchor = text.Anchor;
@@ -1923,7 +2013,32 @@ internal sealed class TrackerEditor
         }
 
         group = TextGroupOf(source.Source);
-        if (group != TextGroup.Combo)
+
+        // What "this trigger" can show: its time, its stacks or charges, or the name of the tracker (for the bars: the name of the ability next to the bar).
+        if (group == TextGroup.Trigger)
+        {
+            string TriggerValueLabel(TextSource value) => value switch
+            {
+                TextSource.OwnStacks => "The stacks or charges",
+                TextSource.TrackerName => "The name of the tracker",
+                _ => "The time"
+            };
+
+            if (ImGui.BeginCombo("Show", TriggerValueLabel(source.Source), ImGuiComboFlags.None))
+            {
+                foreach (var option in new[] { TextSource.OwnTime, TextSource.OwnStacks, TextSource.TrackerName })
+                {
+                    if (ImGui.Selectable(TriggerValueLabel(option), source.Source == option) && option != source.Source)
+                    {
+                        source.Source = option;
+                        plugin.RequestSave();
+                    }
+                }
+
+                ImGui.EndCombo();
+            }
+        }
+        else if (group != TextGroup.Combo)
         {
             var second = source.Source is TextSource.OwnStacks or TextSource.StatusStacks or TextSource.AbilityCharges;
             if (ImGui.BeginCombo("Show", TextValueLabel(group, second), ImGuiComboFlags.None))
@@ -2136,18 +2251,22 @@ internal sealed class TrackerEditor
         {
             Widgets.SectionLabel("Apply to every tracker in the group");
 
-            var width = group.Definition.IconWidth;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Icon width (px)", ref width, 1, 10))
+            // In Bars the size is the one of the bars (set above): the icon size is not used.
+            if (group.Definition.Display == GroupDisplay.Icons)
             {
-                group.Definition.IconWidth = Math.Clamp(width, 1, 512);
-                changed = true;
-            }
+                var width = group.Definition.IconWidth;
+                if (NahjaUI.Core.Ui.CommitInput.Int("Icon width (px)", ref width, 1, 10))
+                {
+                    group.Definition.IconWidth = Math.Clamp(width, 1, 512);
+                    changed = true;
+                }
 
-            var height = group.Definition.IconHeight;
-            if (NahjaUI.Core.Ui.CommitInput.Int("Icon height (px)", ref height, 1, 10))
-            {
-                group.Definition.IconHeight = Math.Clamp(height, 1, 512);
-                changed = true;
+                var height = group.Definition.IconHeight;
+                if (NahjaUI.Core.Ui.CommitInput.Int("Icon height (px)", ref height, 1, 10))
+                {
+                    group.Definition.IconHeight = Math.Clamp(height, 1, 512);
+                    changed = true;
+                }
             }
 
             ImGui.Spacing();
@@ -2398,6 +2517,9 @@ internal sealed class TrackerEditor
     };
 
     // The same six words as every "Grow towards" of the interface (the icon rows next to the bars and the player's groups).
+    // The bars are one under the other: only the vertical ways to grow.
+    private static readonly GroupGrowth[] BarGrowthOrder = { GroupGrowth.Up, GroupGrowth.Down, GroupGrowth.FromCenterVertical };
+
     private static readonly GroupGrowth[] GrowthOrder =
     {
         GroupGrowth.ToLeft, GroupGrowth.ToRight, GroupGrowth.Up, GroupGrowth.Down,

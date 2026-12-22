@@ -24,6 +24,16 @@ public enum GroupGrowth
     FromCenterVertical
 }
 
+/// <summary>How the trackers of a group are drawn: each one as an icon (the default) or as a bar.</summary>
+public enum GroupDisplay
+{
+    /// <summary>A row of icons that grows from the box of the group.</summary>
+    Icons,
+
+    /// <summary>The trackers stacked as bars, one under the other, all with the same width and height.</summary>
+    Bars
+}
+
 /// <summary>
 /// A group of trackers that are lined up automatically (rotation, defensives, miscellaneous...).
 /// Only the group has a position (its box in unlock mode); the icons inside it are placed by the group.
@@ -48,8 +58,22 @@ public class TrackerGroupDefinition
     /// </summary>
     public bool SharedByJobs { get; set; }
 
-    /// <summary>Space between two icons, in pixels.</summary>
+    /// <summary>Space between two icons (or two bars), in pixels.</summary>
     public int Spacing { get; set; } = 4;
+
+    /// <summary>Icons (the default) or Bars. In Bars the trackers are stacked as bars and the icon size of the group is not used.</summary>
+    public GroupDisplay Display { get; set; } = GroupDisplay.Icons;
+
+    /// <summary>Bars only: the size of every bar of the group, in pixels. The defaults of a group of bars (180 x 15, no icon, growing up) are the ones Sandro chose on 2026-12-22.</summary>
+    public int BarWidth { get; set; } = 180;
+
+    public int BarHeight { get; set; } = 15;
+
+    /// <summary>Bars only: the icon of the tracker at the left of the bar (a square of the height of the bar).</summary>
+    public bool BarShowIcon { get; set; }
+
+    /// <summary>Bars only: where the stack of bars grows (always vertical: one bar under the other). It is apart from Growth so that going back to Icons loses nothing.</summary>
+    public GroupGrowth BarGrowth { get; set; } = GroupGrowth.Up;
 
     /// <summary>Off: none of the trackers of the group is shown or watched (they keep their own settings).</summary>
     public bool Enabled { get; set; } = true;

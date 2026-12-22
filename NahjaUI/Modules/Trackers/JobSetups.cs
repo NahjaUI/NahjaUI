@@ -100,7 +100,7 @@ internal static class JobSetups
         ["Bard"] = new Job(23, "BRD", p => Pick(p.JobGaugeSystem.ElementsOf("BRD"), 0, 2), BardRotation, BardCooldowns, BardDefensives, Moves: new[] { new Move("Repelling Shot") }),
         ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
         ["Dancer"] = new Job(38, "DNC", p => Pick(p.JobGaugeSystem.ElementsOf("DNC"), 3, 2, 0, 1), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
-        ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Aetherial Manipulation") }),
+        ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Retrace"), new Move("Aetherial Manipulation"), new Move("Between the Lines") }),
         ["Summoner"] = new Job(27, "SMN", p => BottomUp(p.JobGaugeSystem.ElementsOf("SMN")), SummonerRotation, SummonerCooldowns, SummonerDefensives),
         ["Red Mage"] = new Job(35, "RDM", p => new[] { p.JobGaugeSystem.RedStackElement, p.JobGaugeSystem.RedWhiteElement, p.JobGaugeSystem.RedBlackElement }, RedMageRotation, RedMageCooldowns, RedMageDefensives),
         ["Pictomancer"] = new Job(42, "PCT", p => Pick(p.JobGaugeSystem.ElementsOf("PCT"), 1, 0, 2), PictomancerRotation, PictomancerCooldowns, PictomancerDefensives, Moves: new[] { new Move("Smudge") }),
@@ -871,10 +871,11 @@ internal static class JobSetups
     {
         // The rest from the longest cooldown to the shortest. Addle is an enfeeblement on the enemy: only its cooldown is shown.
         // None of them lights up.
-        b.Cd(row, "Surecast", new[] { "Surecast" }, new[] { "Surecast" }, glow: false);
+        // Only the cooldowns: the active state is not tracked for these jobs.
+        b.Cd(row, "Surecast", new[] { "Surecast" }, glow: false);
         b.Cd(row, "Addle", new[] { "Addle" }, glow: false);
-        b.Cd(row, "Swiftcast", new[] { "Swiftcast" }, new[] { "Swiftcast" }, glow: false);
-        b.Cd(row, "Lucid Dreaming", new[] { "Lucid Dreaming" }, new[] { "Lucid Dreaming" }, glow: false);
+        b.Cd(row, "Swiftcast", new[] { "Swiftcast" }, glow: false);
+        b.Cd(row, "Lucid Dreaming", new[] { "Lucid Dreaming" }, glow: false);
     }
 
     // ---- Paladin
@@ -1530,8 +1531,8 @@ internal static class JobSetups
 
     private static void BlackMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Retrace (the follow-up of Ley Lines) first, then Amplifier (gives Polyglot), Ley Lines, Manafont (gives MP) and Triplecast. None lights up.
-        b.Cd(row, "Retrace", new[] { "Retrace" }, glow: false);
+        // Amplifier (gives Polyglot), Ley Lines, Manafont (gives MP) and Triplecast. None lights up. Retrace and Between the Lines (the follow-ups of
+        // Ley Lines) are in "General" with Aetherial Manipulation (see Moves), not here.
         b.Cd(row, "Amplifier", new[] { "Amplifier" }, glow: false);
         b.Cd(row, "Ley Lines", new[] { "Ley Lines" }, new[] { "Ley Lines" }, glow: false);
         b.Cd(row, "Manafont", new[] { "Manafont" }, glow: false);

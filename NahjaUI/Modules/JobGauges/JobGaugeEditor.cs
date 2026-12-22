@@ -683,12 +683,12 @@ internal sealed class JobGaugeEditor
         }
     }
 
-    /// <summary>How the Umbral Hearts and the Polyglot rows of the Black Mage are shown: the pips, a number on the Astral Fire / Umbral Ice bar, or both (the Show switch of the row is the usual one).</summary>
+    /// <summary>How the Umbral Hearts and the Polyglot rows of the Black Mage are shown: the pips, a number on the MP bar, a number on the Astral Fire / Umbral Ice bar, or both (the Show switch of the row is the usual one).</summary>
     internal void DrawBlackMageNumberMode(string partId, string label)
     {
         var partSettings = plugin.Configuration.JobGauges.Extra.For("BLM").Part(partId);
-        string[] names = { "Pips", "Number on the Astral Fire / Umbral Ice bar", "Pips and number" };
-        var current = partSettings.NumberMode switch { PartNumberMode.Pips => 0, PartNumberMode.Number => 1, _ => 2 };
+        string[] names = { "Pips", "Number on the MP bar", "Number on the Astral Fire / Umbral Ice bar", "Pips and number" };
+        var current = partSettings.NumberMode switch { PartNumberMode.Pips => 0, PartNumberMode.NumberOnMana => 1, PartNumberMode.Number => 2, _ => 3 };
 
         ImGui.SetNextItemWidth(320f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
         if (ImGui.BeginCombo($"Show {label} as##blm_number_{partId}", names[current]))
@@ -698,7 +698,7 @@ internal sealed class JobGaugeEditor
                 if (!ImGui.Selectable(names[i], i == current))
                     continue;
 
-                partSettings.NumberMode = i == 0 ? PartNumberMode.Pips : i == 1 ? PartNumberMode.Number : PartNumberMode.Both;
+                partSettings.NumberMode = i == 0 ? PartNumberMode.Pips : i == 1 ? PartNumberMode.NumberOnMana : i == 2 ? PartNumberMode.Number : PartNumberMode.Both;
                 plugin.RequestSave();
             }
 
@@ -745,10 +745,10 @@ internal sealed class JobGaugeEditor
         var element = plugin.JobGaugeSystem.ElementsOf(def.Abbr)[index];
 
         var blackMageNumber = def.Abbr == "BLM" && (part.Id == "hearts" || part.Id == "polyglot");
-        var numberOnly = blackMageNumber && partSettings.NumberMode == PartNumberMode.Number && settings.Part("element").Show;
+        var numberOnly = blackMageNumber && (partSettings.NumberMode == PartNumberMode.NumberOnMana || (partSettings.NumberMode == PartNumberMode.Number && settings.Part("element").Show));
         var soulOnBar = def.Abbr == "BLM" && part.Id == "soul" && partSettings.OnElementBar && settings.Part("element").Show;
 
-        Widgets.Card($"##card_part_{id}{part.Id}", (numberOnly ? 22 : 30 + part.Colors.Length * 2 + (blackMageNumber && partSettings.NumberMode == PartNumberMode.Both ? 22 : 0)) + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") || (part.Id == "fury" && def.Abbr == "MNK") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0) + (part.Id == "soul" && def.Abbr == "BLM" ? 22 : 0), () =>
+        Widgets.Card($"##card_part_{id}{part.Id}", (numberOnly ? 22 : 30 + part.Colors.Length * 2 + (blackMageNumber && partSettings.NumberMode == PartNumberMode.Both ? 22 : 0)) + (part.Id == "sight" || (part.Id == "ogcd" && def.Abbr == "VPR") || (part.Id == "fury" && def.Abbr == "MNK") ? 2 : 0) + (part.Id == "offering" && def.Abbr == "VPR" ? 26 : 0) + (part.Id == "soul" && def.Abbr == "BLM" ? 22 : 0) + (part.Id == "element" && def.Abbr == "BLM" && settings.Part("soul").Show && settings.Part("soul").OnElementBar ? 22 : 0), () =>
         {
             // Only a number: the row does not exist (the number is on the Astral Fire / Umbral Ice bar), so its size and colours are not offered.
             if (numberOnly)
@@ -760,6 +760,14 @@ internal sealed class JobGaugeEditor
             // The Astral Soul can be drawn on the Astral Fire bar while you are in Astral Fire (its own row is then not there).
             if (def.Abbr == "BLM" && part.Id == "soul")
                 Check($"Show it on the Astral Fire bar while in Astral Fire##{id}{part.Id}onbar", partSettings.OnElementBar, v => partSettings.OnElementBar = v);
+
+            // The Astral Fire stacks as a number while this bar is drawing the Astral Soul: only offered when the Soul is set to be drawn here.
+            if (def.Abbr == "BLM" && part.Id == "element" && settings.Part("soul").Show && settings.Part("soul").OnElementBar)
+            {
+                Check($"Show the Astral Fire stacks while the Astral Soul is shown here##{id}{part.Id}firestacks", partSettings.FireStacksOnSoul, v => partSettings.FireStacksOnSoul = v);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("While this bar shows the Astral Soul, the Astral Fire stacks are hidden.\nThis writes them as a number in the middle when they are not 3 (1 or 2).");
+            }
 
             // The Astral Soul on the Astral Fire bar has no row of its own: the size is the one of that bar.
             if (soulOnBar)

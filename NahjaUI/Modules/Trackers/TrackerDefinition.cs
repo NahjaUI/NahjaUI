@@ -27,7 +27,10 @@ public enum TextSource
     AbilityCooldown,
 
     /// <summary>The charges of an ability chosen by the user.</summary>
-    AbilityCharges
+    AbilityCharges,
+
+    /// <summary>The name of the tracker (normally the name of the ability or the status it tracks).</summary>
+    TrackerName
 }
 
 /// <summary>Where the picture of a tracker comes from.</summary>
@@ -147,6 +150,13 @@ public class TrackerTextDefinition
     public AnchorPoint Anchor { get; set; } = AnchorPoint.Center;
     public int OffsetX { get; set; }
     public int OffsetY { get; set; }
+
+    /// <summary>The texts that show a time: how many decimals it has (0 to 2) in its last seconds. 0 (the default) = whole seconds always.</summary>
+    public int Decimals { get; set; }
+
+    /// <summary>The decimals only show while the time left is below this many seconds. 0 (the default) = never (whole seconds always).</summary>
+    public int DecimalsBelow { get; set; }
+
     public System.Numerics.Vector4 Color { get; set; } = new(1f, 1f, 1f, 1f);
 }
 
