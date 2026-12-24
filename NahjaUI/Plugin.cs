@@ -46,6 +46,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameInteropProvider GameInteropProvider { get; private set; } = null!;
     [PluginService] internal static INamePlateGui NamePlateGui { get; private set; } = null!;
     [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
+    [PluginService] internal static IFateTable FateTable { get; private set; } = null!;
     [PluginService] internal static ISeStringEvaluator SeStringEvaluator { get; private set; } = null!;
 
     private const string CommandName = "/nui";
@@ -76,6 +77,8 @@ public sealed class Plugin : IDalamudPlugin
     internal HudBarModule HudBarSystem { get; init; }
     internal NahjaUI.Modules.CursorRing.CursorRingModule CursorRingSystem { get; init; }
     internal NahjaUI.Modules.DutyActions.DutyActionsModule DutyActionsSystem { get; init; }
+    internal NahjaUI.Modules.DutyList.DutyListModule DutyListSystem { get; init; }
+    internal NahjaUI.Modules.Minimap.MinimapModule MinimapSystem { get; init; }
     internal MouseoverActions MouseoverSystem { get; init; }
 
     /// <summary>Makes the whole interface bigger or smaller once, on request (Layout page and the setup).</summary>
@@ -174,6 +177,8 @@ public sealed class Plugin : IDalamudPlugin
         HudBarSystem = new HudBarModule(this);
         CursorRingSystem = new NahjaUI.Modules.CursorRing.CursorRingModule(this);
         DutyActionsSystem = new NahjaUI.Modules.DutyActions.DutyActionsModule(this);
+        DutyListSystem = new NahjaUI.Modules.DutyList.DutyListModule(this);
+        MinimapSystem = new NahjaUI.Modules.Minimap.MinimapModule(this);
         MouseoverSystem = new MouseoverActions(this);
         Rescaler = new NahjaUI.Core.Profiles.ConfigRescaler(this);
         HudBarEditorPage = new HudBarEditor(this);
@@ -234,6 +239,8 @@ public sealed class Plugin : IDalamudPlugin
         Safely(() => HudBarSystem.Dispose());
         Safely(() => CursorRingSystem.Dispose());
         Safely(() => DutyActionsSystem.Dispose());
+        Safely(() => DutyListSystem.Dispose());
+        Safely(() => MinimapSystem.Dispose());
         Safely(() => StatusEffectsSystem.Dispose());
         Safely(() => PartyListSystem.Dispose());
         Safely(() => AllianceListSystem.Dispose());
@@ -327,6 +334,8 @@ public sealed class Plugin : IDalamudPlugin
         Guard("progress bars", ProgressBarSystem.Draw);
         Guard("job gauges", JobGaugeSystem.Draw);
         Guard("duty actions", DutyActionsSystem.Draw);
+        Guard("duty list", DutyListSystem.Draw);
+        Guard("minimap", MinimapSystem.Draw);
         Guard("unlock overlay", UnlockOverlay.Draw);
         Guard("cursor ring", CursorRingSystem.Draw);
 
@@ -496,6 +505,12 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     private static bool wasHidingInterface;
+
+    /// <summary>True while the game has put its interface away (cutscene, talk, shop, the summoning bell...): nothing of NahjaUI is drawn then, and the windows it replaced stay hidden too.</summary>
+    internal static bool InterfaceHidden => wasHidingInterface;
+
+    /// <summary>The same question answered right now (InterfaceHidden is the answer of the last frame of ImGui, which comes after the game has drawn its windows).</summary>
+    internal static bool GameHidingNow => GameHidesItsInterface();
 
     // Each time the interface is hidden, the log says which conditions of the game were active, so a hiding that should not happen can be traced (/xllog).
     private static void LogWhyHidden()

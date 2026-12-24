@@ -62,7 +62,7 @@ internal sealed class TooltipEditor
         Color("Border color", s.BorderColor, false, v => s.BorderColor = v, Widgets.Default(s).BorderColor);
     }
 
-    // The rows whose icons show the tooltip.
+    // The rows whose icons show the tooltip, and the minimap.
     private void DrawWhere(TooltipSettings s)
     {
         Check("Player: enhancements", s.PlayerEnhancements, v => s.PlayerEnhancements = v);
@@ -75,6 +75,8 @@ internal sealed class TooltipEditor
         Check("Party: enfeeblements", s.PartyEnfeeblements, v => s.PartyEnfeeblements = v);
         Check("Nameplates: enhancements", s.NameplateEnhancements, v => s.NameplateEnhancements = v);
         Check("Nameplates: enfeeblements", s.NameplateEnfeeblements, v => s.NameplateEnfeeblements = v);
+        Check("Minimap", s.Minimap, v => s.Minimap = v);
+        Check("Damage meter menu", s.DamageMeterMenu, v => s.DamageMeterMenu = v);
     }
 
     // Font sizes are fixed steps (each one is a real font, so the text is always sharp), like the text of every other element.

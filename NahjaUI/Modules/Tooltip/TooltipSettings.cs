@@ -22,6 +22,12 @@ public class TooltipSettings
     public bool NameplateEnhancements { get; set; }
     public bool NameplateEnfeeblements { get; set; }
 
+    /// <summary>The names that the minimap shows when the mouse is over a marker or over the icon of the weather use this box (its text size).</summary>
+    public bool Minimap { get; set; } = true;
+
+    /// <summary>The right click menu of the damage meter (its fights) uses the text size of this box.</summary>
+    public bool DamageMeterMenu { get; set; } = true;
+
     // What it says.
     public bool ShowId { get; set; } = true;
     public bool ShowSource { get; set; } = true;

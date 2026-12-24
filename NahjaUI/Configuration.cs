@@ -110,6 +110,12 @@ public class Configuration : IPluginConfiguration
     /// <summary>The row of the duty actions (the phantom actions of Occult Crescent, among others).</summary>
     public NahjaUI.Modules.DutyActions.DutyActionsSettings DutyActions { get; set; } = new();
 
+    /// <summary>The text of the game's Duty List drawn with the NahjaUI font.</summary>
+    public NahjaUI.Modules.DutyList.DutyListSettings DutyList { get; set; } = new();
+
+    /// <summary>The game's minimap, clean and with a frame of NahjaUI.</summary>
+    public NahjaUI.Modules.Minimap.MinimapSettings Minimap { get; set; } = new();
+
     // The frames (player, target, target of target, focus, party).
     public HudBarsSettings HudBars { get; set; } = new();
 

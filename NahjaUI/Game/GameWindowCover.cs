@@ -29,13 +29,20 @@ internal sealed unsafe class GameWindowCover
     private const int MaxDepth = 4;
 
     // The windows without a frame that cover our HUD, by exact name: the chat (the extra chat panels 1 to 3 are not here on purpose: the game keeps
-    // them "visible" even when you do not use them, and one of them cut the status icons of a party list in the middle of the screen).
-    private static readonly HashSet<string> CutNames = new() { "ChatLog", "ChatLogPanel_0" };
+    // them "visible" even when you do not use them, and one of them cut the status icons of a party list in the middle of the screen) and the minimap (nothing of
+    // ours should be drawn over it: with the round map, the game's own window, the plates and frames were over it; with the square one the window is hidden and
+    // this entry is skipped).
+    private static readonly HashSet<string> CutNames = new() { "ChatLog", "ChatLogPanel_0", "_NaviMap" };
 
     // The same, for every window whose name starts like this: the right click menu (and its submenus) and the hotbars (the normal ones and the cross hotbars).
     private static readonly string[] CutPrefixes = { "ContextMenu", "_ActionBar", "_ActionCross", "_ActionDoubleCross" };
 
     private readonly List<(Vector2 Min, Vector2 Max)> rects = new();
+
+    /// <summary>The name of a window that is NOT cut while it is set: the minimap sets it for its own drawing (it must not be cut by its own window) and clears it afterwards.</summary>
+    public string? IgnoreName { get; set; }
+
+    private bool Ignored(int index) => IgnoreName != null && index < rectNames.Count && rectNames[index] == IgnoreName;
 
     // The name of the window of each rectangle (only to show them while looking for the one that cuts something).
     private readonly List<string> rectNames = new();
@@ -98,6 +105,24 @@ internal sealed unsafe class GameWindowCover
 
                 var box = new Box { Min = new Vector2(float.MaxValue), Max = new Vector2(float.MinValue) };
                 currentNodes.Clear();
+                if (name == MinimapWindow)
+                {
+                    // With the square map NahjaUI draws the map itself, after the rest and over it: nothing is cut. With the round one only the map is cut (its picture, not the
+                    // zone name or the coordinates that the window has around it).
+                    if (configuration.Minimap.Enabled && configuration.Minimap.Square)
+                        continue;
+
+                    var map = MapPicture(unit);
+                    if (map.Max.X <= map.Min.X)
+                        continue;
+
+                    box.Min = map.Min;
+                    box.Max = map.Max;
+                    rects.Add((box.Min, box.Max));
+                    rectNames.Add(name);
+                    continue;
+                }
+
                 Collect(&unit->UldManager, unit->Scale, 0, new Vector2(float.MinValue), new Vector2(float.MaxValue), ref box);
 
                 if (box.Max.X <= box.Min.X || box.Max.Y <= box.Min.Y)
@@ -153,6 +178,25 @@ internal sealed unsafe class GameWindowCover
             rectNames.Clear();
             debugNodes.Clear();
         }
+    }
+
+    private const string MinimapWindow = "_NaviMap";
+    private const uint MinimapMapNodeId = 18;   // The component of the window that holds the picture of the map.
+
+    private static (Vector2 Min, Vector2 Max) MapPicture(AtkUnitBase* unit)
+    {
+        var manager = &unit->UldManager;
+        for (var i = 0; i < manager->NodeListCount && i < 200; i++)
+        {
+            var node = manager->NodeList[i];
+            if (node == null || node->NodeId != MinimapMapNodeId)
+                continue;
+
+            var min = new Vector2(node->ScreenX, node->ScreenY);
+            return (min, min + new Vector2(node->Width * unit->Scale * MathF.Abs(node->ScaleX), node->Height * unit->Scale * MathF.Abs(node->ScaleY)));
+        }
+
+        return (Vector2.Zero, Vector2.Zero);
     }
 
     private static bool HasCutPrefix(string name)
@@ -293,9 +337,10 @@ internal sealed unsafe class GameWindowCover
     /// <summary>Is the point (screen pixels) over a covering window?</summary>
     public bool Contains(Vector2 point)
     {
-        foreach (var (min, max) in rects)
+        for (var i = 0; i < rects.Count; i++)
         {
-            if (point.X >= min.X && point.X <= max.X && point.Y >= min.Y && point.Y <= max.Y)
+            var (min, max) = rects[i];
+            if (!Ignored(i) && point.X >= min.X && point.X <= max.X && point.Y >= min.Y && point.Y <= max.Y)
                 return true;
         }
 
@@ -319,9 +364,10 @@ internal sealed unsafe class GameWindowCover
         var areaMax = pos + size + new Vector2(margin);
 
         var near = false;
-        foreach (var (min, max) in rects)
+        for (var i = 0; i < rects.Count; i++)
         {
-            if (min.X < areaMax.X && max.X > areaMin.X && min.Y < areaMax.Y && max.Y > areaMin.Y)
+            var (min, max) = rects[i];
+            if (!Ignored(i) && min.X < areaMax.X && max.X > areaMin.X && min.Y < areaMax.Y && max.Y > areaMin.Y)
             {
                 near = true;
                 break;
@@ -337,9 +383,10 @@ internal sealed unsafe class GameWindowCover
         // The area minus every covering window that touches it, as a list of boxes.
         var regions = new List<(Vector2 Min, Vector2 Max)> { (areaMin, areaMax) };
 
-        foreach (var cover in rects)
+        for (var i = 0; i < rects.Count; i++)
         {
-            if (cover.Min.X >= areaMax.X || cover.Max.X <= areaMin.X || cover.Min.Y >= areaMax.Y || cover.Max.Y <= areaMin.Y)
+            var cover = rects[i];
+            if (Ignored(i) || cover.Min.X >= areaMax.X || cover.Max.X <= areaMin.X || cover.Min.Y >= areaMax.Y || cover.Max.Y <= areaMin.Y)
                 continue;
 
             var next = new List<(Vector2 Min, Vector2 Max)>();

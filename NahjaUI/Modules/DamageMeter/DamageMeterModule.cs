@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using NahjaUI.Core.Layout;
@@ -118,8 +119,21 @@ internal sealed class DamageMeterModule : IDisposable
         }
     }
 
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
+
+    private bool leftWasDown;
+    private bool rightWasDown;
+    private bool buttonPressedNow;       // A mouse button (left or right) went down this frame, read from Windows (the game may keep the click from ImGui).
+
     public void Draw()
     {
+        var leftDown = (GetAsyncKeyState(0x01) & 0x8000) != 0;
+        var rightDown = (GetAsyncKeyState(0x02) & 0x8000) != 0;
+        buttonPressedNow = (leftDown && !leftWasDown) || (rightDown && !rightWasDown);
+        leftWasDown = leftDown;
+        rightWasDown = rightDown;
+
         var settings = plugin.Configuration.DamageMeter;
         var open = PreviewRequested;
         PreviewRequested = false;
@@ -251,6 +265,10 @@ internal sealed class DamageMeterModule : IDisposable
 
         using (new ThemeScope(plugin.Configuration))
         {
+            // The text of the menu has the size of the tooltips (page Tooltip), unless the menu is switched off there.
+            using var tipFont = plugin.Configuration.Tooltip.DamageMeterMenu
+                ? plugin.Fonts.PushClosest(OverlayFont.NahjaText, plugin.Configuration.Tooltip.TextSize)
+                : null;
 
             // The corner on the mouse comes from the pivot; then, with the size of the last frame, the whole menu is moved inside the screen if it is not.
             var screen = ImGui.GetMainViewport();
@@ -308,7 +326,7 @@ internal sealed class DamageMeterModule : IDisposable
 
         // It closes after a pick, with Escape, or with a click anywhere else (the click that opened it does not count).
         if (picked || ImGui.IsKeyPressed(ImGuiKey.Escape)
-            || (!menuJustOpened && !hovered && (ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right))))
+            || (!menuJustOpened && !hovered && (buttonPressedNow || ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right))))
             menuOpen = false;
 
         menuJustOpened = false;

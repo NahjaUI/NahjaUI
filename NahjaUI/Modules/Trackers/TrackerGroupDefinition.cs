@@ -59,7 +59,7 @@ public class TrackerGroupDefinition
     public bool SharedByJobs { get; set; }
 
     /// <summary>Space between two icons (or two bars), in pixels.</summary>
-    public int Spacing { get; set; } = 4;
+    public int Spacing { get; set; } = 3;
 
     /// <summary>Icons (the default) or Bars. In Bars the trackers are stacked as bars and the icon size of the group is not used.</summary>
     public GroupDisplay Display { get; set; } = GroupDisplay.Icons;

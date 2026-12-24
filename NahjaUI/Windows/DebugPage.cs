@@ -20,9 +20,57 @@ internal sealed class DebugPage
     private uint selectedId;
     private bool hasSelection;
     private string savedMessage = string.Empty;
+    private string windowName = "_ToDoList";
 
     public void Draw()
     {
+        // The minimap: the icons worked out from the data of the game (not from the game's window) are drawn as rings over the real ones, to compare them.
+        var compare = NahjaUI.Modules.Minimap.MinimapModule.CompareData;
+        if (ImGui.Checkbox("Minimap: compare the icons with the game's data", ref compare))
+            NahjaUI.Modules.Minimap.MinimapModule.CompareData = compare;
+
+        var fromData = NahjaUI.Modules.Minimap.MinimapModule.DrawFromData;
+        if (ImGui.Checkbox("Minimap: draw the icons that the data explains from the data", ref fromData))
+            NahjaUI.Modules.Minimap.MinimapModule.DrawFromData = fromData;
+
+        var keepWindow = NahjaUI.Modules.Minimap.MinimapModule.KeepGameWindow;
+        if (ImGui.Checkbox("Minimap: keep the game's window (needed to save dumps of it and to compare; the square map hides it otherwise)", ref keepWindow))
+            NahjaUI.Modules.Minimap.MinimapModule.KeepGameWindow = keepWindow;
+
+        var seeThrough = NahjaUI.Modules.Minimap.MinimapModule.SeeThroughTest;
+        if (ImGui.Checkbox("Minimap: draw it semi-transparent (to see what the game still paints under it)", ref seeThrough))
+            NahjaUI.Modules.Minimap.MinimapModule.SeeThroughTest = seeThrough;
+
+        // Walk away from / towards the flag (or the party) while it records: it says for each frame how far it is and whether the window shows it inside the map or at the edge.
+        if (ImGui.Button("Minimap: record 10 seconds of the markers at the edge"))
+            NahjaUI.Modules.Minimap.MinimapModule.StartEdgeRecord();
+
+        if (NahjaUI.Modules.Minimap.MinimapModule.EdgeRecordMessage.Length > 0)
+        {
+            ImGui.SameLine();
+            ImGui.TextDisabled(NahjaUI.Modules.Minimap.MinimapModule.EdgeRecordMessage);
+        }
+
+        ImGui.Separator();
+
+        // The nodes of any open game window (by its internal name) go to a text file: it is how the shape of a window is learned before replacing it.
+        ImGui.SetNextItemWidth(200f);
+        ImGui.InputText("##debugwindowname", ref windowName, 48);
+        ImGui.SameLine();
+        if (ImGui.Button("Save the nodes of this window"))
+            savedMessage = AddonNodeDump.Save(windowName.Trim());
+
+        // The name of the file just saved, to paste it in the chat.
+        if (savedMessage.StartsWith("Saved: ", StringComparison.Ordinal))
+        {
+            ImGui.SameLine();
+            if (ImGui.Button("Copy the file name"))
+                ImGui.SetClipboardText(System.IO.Path.GetFileName(savedMessage.Substring(7)));
+        }
+
+        ImGui.TextDisabled("Window name: _ToDoList is the Duty List. Open it in the game (inside a duty too) and press the button.");
+        ImGui.Separator();
+
         if (ImGui.RadioButton("Enhancement / enfeeblement", !isAction))
         {
             isAction = false;
@@ -55,6 +103,11 @@ internal sealed class DebugPage
         {
             ImGui.Separator();
             DrawSelected();
+        }
+        else if (savedMessage.Length > 0)
+        {
+            ImGui.Spacing();
+            ImGui.TextWrapped(savedMessage);
         }
     }
 
