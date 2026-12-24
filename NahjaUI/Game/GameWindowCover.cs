@@ -31,8 +31,8 @@ internal sealed unsafe class GameWindowCover
     // The windows without a frame that cover our HUD, by exact name: the chat (the extra chat panels 1 to 3 are not here on purpose: the game keeps
     // them "visible" even when you do not use them, and one of them cut the status icons of a party list in the middle of the screen) and the minimap (nothing of
     // ours should be drawn over it: with the round map, the game's own window, the plates and frames were over it; with the square one the window is hidden and
-    // this entry is skipped).
-    private static readonly HashSet<string> CutNames = new() { "ChatLog", "ChatLogPanel_0", "_NaviMap" };
+    // this entry is skipped), and the window that says a duty is ready ("Duty Ready", with its own frame and no title bar).
+    private static readonly HashSet<string> CutNames = new() { "ChatLog", "ChatLogPanel_0", "_NaviMap", "ContentsFinderConfirm" };
 
     // The same, for every window whose name starts like this: the right click menu (and its submenus) and the hotbars (the normal ones and the cross hotbars).
     private static readonly string[] CutPrefixes = { "ContextMenu", "_ActionBar", "_ActionCross", "_ActionDoubleCross" };

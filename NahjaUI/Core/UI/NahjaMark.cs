@@ -13,11 +13,23 @@ namespace NahjaUI.Core.Ui;
 internal static class NahjaMark
 {
     /// <summary>Draws the icon in a square of <paramref name="size"/> pixels whose top left corner is <paramref name="pos"/>.</summary>
-    public static void Draw(ImDrawListPtr drawList, Vector2 pos, float size, bool background = true)
+    /// <param name="crisp">For small sizes: every corner of the drawing is put on a whole pixel (and the corner radii are whole pixels), so the tiles keep their edges and the gap between them instead of blurring into each other.</param>
+    public static void Draw(ImDrawListPtr drawList, Vector2 pos, float size, bool background = true, bool crisp = false)
     {
+        if (crisp)
+        {
+            pos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
+            size = MathF.Max(8f, MathF.Round(size));
+        }
+
         // Everything is laid out on a 128 x 128 grid and scaled.
         var k = size / 128f;
-        Vector2 P(float x, float y) => pos + new Vector2(x * k, y * k);
+        Vector2 P(float x, float y) => crisp
+            ? new Vector2(MathF.Round(pos.X + x * k), MathF.Round(pos.Y + y * k))
+            : pos + new Vector2(x * k, y * k);
+        // The curves of the bottom tiles in many short pieces: with the automatic number they show as straight facets when the icon is big.
+        var segments = (int)Math.Clamp(size / 3f, 12f, 64f);
+        float R(float radius) => crisp ? MathF.Max(1f, MathF.Round(radius * k)) : radius * k;
 
         // Only two tones, solid (no transparency, so nothing shows through where shapes meet): the accent and a darker one
         // (the accent over the dark tile). Top: bright left, dark right. Bottom: the other way round. The ears take the opposite tone
@@ -30,27 +42,27 @@ internal static class NahjaMark
         var innerRight = half;
 
         if (background)
-            drawList.AddRectFilled(pos, pos + new Vector2(size, size), ImGui.GetColorU32(Theme.Card), 28f * k);
+            drawList.AddRectFilled(pos, pos + new Vector2(size, size), ImGui.GetColorU32(Theme.Card), R(28f));
 
         // The two top tiles.
-        drawList.AddRectFilled(P(26f, 34f), P(61f, 65f), full, 7f * k);
-        drawList.AddRectFilled(P(67f, 34f), P(102f, 65f), half, 7f * k);
+        drawList.AddRectFilled(P(26f, 34f), P(61f, 65f), full, R(7f));
+        drawList.AddRectFilled(P(67f, 34f), P(102f, 65f), half, R(7f));
 
         // The two bottom tiles, curved outwards so that together they make the point of a shield.
         drawList.PathClear();
         drawList.PathLineTo(P(33f, 71f));
         drawList.PathLineTo(P(61f, 71f));
         drawList.PathLineTo(P(61f, 105f));
-        drawList.PathBezierCubicCurveTo(P(44f, 105f), P(26f, 92f), P(26f, 78f));
-        drawList.PathBezierCubicCurveTo(P(26f, 74f), P(29f, 71f), P(33f, 71f));
+        drawList.PathBezierCubicCurveTo(P(44f, 105f), P(26f, 92f), P(26f, 78f), segments);
+        drawList.PathBezierCubicCurveTo(P(26f, 74f), P(29f, 71f), P(33f, 71f), segments);
         drawList.PathFillConvex(half);
 
         drawList.PathClear();
         drawList.PathLineTo(P(95f, 71f));
         drawList.PathLineTo(P(67f, 71f));
         drawList.PathLineTo(P(67f, 105f));
-        drawList.PathBezierCubicCurveTo(P(84f, 105f), P(102f, 92f), P(102f, 78f));
-        drawList.PathBezierCubicCurveTo(P(102f, 74f), P(99f, 71f), P(95f, 71f));
+        drawList.PathBezierCubicCurveTo(P(84f, 105f), P(102f, 92f), P(102f, 78f), segments);
+        drawList.PathBezierCubicCurveTo(P(102f, 74f), P(99f, 71f), P(95f, 71f), segments);
         drawList.PathFillConvex(full);
 
         // The ears, and the lighter inside of each one.

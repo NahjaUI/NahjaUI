@@ -42,6 +42,21 @@ public enum MinimapZoneParts
     Both
 }
 
+/// <summary>Which way a text of several lines grows from its point: the first line is at the point and the rest go down, or the last line is at the point and the rest go up.</summary>
+public enum MinimapGrow
+{
+    Down,
+    Up
+}
+
+/// <summary>Which of the three clocks of the game the time of the minimap shows.</summary>
+public enum MinimapClock
+{
+    Eorzea,
+    Local,
+    Server
+}
+
 /// <summary>Which of the four points of the compass are drawn around the map.</summary>
 public enum MinimapCompassMode
 {
@@ -71,40 +86,72 @@ public class MinimapLabel
 [Serializable]
 public class MinimapSettings
 {
-    /// <summary>Off by default: it changes how a window of the game looks and nobody gets it without asking.</summary>
-    public bool Enabled { get; set; }
+    /// <summary>On by default while NahjaUI is in beta, so that it gets tested.</summary>
+    public bool Enabled { get; set; } = true;
 
     /// <summary>A square map with rounded corners: the game's round map stays as it is and NahjaUI paints the map in the four corners around it. Off keeps the round map.</summary>
     public bool Square { get; set; } = true;
 
+    /// <summary>The zoom of the square map (the one the mouse wheel changes), kept between sessions. 0: not chosen yet, it starts at the game's.</summary>
+    public float Zoom { get; set; }
+
     /// <summary>The coordinates of the player (never hidden: on mouse over or on the map).</summary>
-    public MinimapLabel Coordinates { get; set; } = new();
+    public MinimapLabel Coordinates { get; set; } = new() { Mode = MinimapTextMode.MouseOver, Size = 18, Anchor = AnchorPoint.Bottom, OffsetX = 0, OffsetY = 36 };
 
     /// <summary>The weather.</summary>
-    public MinimapLabel Weather { get; set; } = new() { Anchor = AnchorPoint.BottomLeft, OffsetX = 6, OffsetY = -6 };
+    public MinimapLabel Weather { get; set; } = new() { Mode = MinimapTextMode.MouseOver, Size = 18, Anchor = AnchorPoint.TopRight, OffsetX = -3, OffsetY = 3 };
 
     /// <summary>What of the weather is drawn.</summary>
-    public MinimapWeatherParts WeatherParts { get; set; } = MinimapWeatherParts.Both;
+    public MinimapWeatherParts WeatherParts { get; set; } = MinimapWeatherParts.Icon;
 
     /// <summary>Size of the weather icon, in logical pixels.</summary>
-    public int WeatherIconSize { get; set; } = 18;
+    public int WeatherIconSize { get; set; } = 36;
 
     /// <summary>The name of the area the player is in (the sub-area when there is one, like the game's own location text). Not shown by default.</summary>
-    public MinimapZoneParts ZoneParts { get; set; } = MinimapZoneParts.Area;
+    public MinimapZoneParts ZoneParts { get; set; } = MinimapZoneParts.Both;
 
-    public MinimapLabel Zone { get; set; } = new() { Mode = MinimapTextMode.Hidden, Anchor = AnchorPoint.Top, OffsetX = 0, OffsetY = 6 };
+    public MinimapLabel Zone { get; set; } = new() { Mode = MinimapTextMode.MouseOver, Size = 18, Anchor = AnchorPoint.Bottom, OffsetX = 0, OffsetY = 48 };
+
+    /// <summary>The zone text is made of these lines (any combination): the area (the place), the zone (the map) and the world the player is on.</summary>
+    public bool ZoneArea { get; set; } = true;
+
+    public bool ZoneZone { get; set; } = true;
+
+    public bool ZoneShowWorld { get; set; } = true;
+
+    /// <summary>True once the old choice of <see cref="ZoneParts"/> has been turned into the two boxes above.</summary>
+    public bool ZoneMigrated { get; set; }
+
+    /// <summary>Which way the lines of the zone text grow from its point.</summary>
+    public MinimapGrow ZoneGrow { get; set; } = MinimapGrow.Down;
+
+    /// <summary>Space between the lines of the zone text, in logical pixels.</summary>
+    public int ZoneLineGap { get; set; } = 6;
+
+    /// <summary>A clock on the map (off by default).</summary>
+    public bool TimeEnabled { get; set; } = true;
+
+    public MinimapLabel Time { get; set; } = new() { Mode = MinimapTextMode.MouseOver, Size = 18, Anchor = AnchorPoint.Top, OffsetX = 0, OffsetY = -36 };
+
+    /// <summary>Which clock: Eorzea time (ET), local time (LT) or server time (ST), the three of the game's server info bar.</summary>
+    public MinimapClock TimeKind { get; set; } = MinimapClock.Eorzea;
+
+    /// <summary>A small NahjaUI icon on the map: left click opens the window, right click turns unlock mode on or off (off by default). Its Size is the side of the icon.</summary>
+    public bool ButtonEnabled { get; set; } = true;
+
+    public MinimapLabel Button { get; set; } = new() { Mode = MinimapTextMode.MouseOver, Size = 32, Anchor = AnchorPoint.BottomLeft, OffsetX = 6, OffsetY = -6 };
 
     /// <summary>Which points of the compass are drawn around the map.</summary>
-    public MinimapCompassMode Compass { get; set; } = MinimapCompassMode.None;
+    public MinimapCompassMode Compass { get; set; } = MinimapCompassMode.AllFour;
 
     /// <summary>When the compass shows (the letters are drawn on the map).</summary>
-    public MinimapTextMode CompassShow { get; set; } = MinimapTextMode.Always;
+    public MinimapTextMode CompassShow { get; set; } = MinimapTextMode.MouseOver;
 
     /// <summary>Height of the capital letters of the compass, in logical pixels.</summary>
-    public int CompassSize { get; set; } = 14;
+    public int CompassSize { get; set; } = 18;
 
     /// <summary>Distance from the edge of the map to the letters, in logical pixels: negative inside the map, 0 on the edge, positive outside.</summary>
-    public int CompassOffset { get; set; } = -12;
+    public int CompassOffset { get; set; }
 
     /// <summary>The north letter in red, as the game's own minimap draws it.</summary>
     public bool CompassNorthRed { get; set; } = true;
@@ -337,12 +384,14 @@ internal sealed class MinimapModule : IDisposable
                     if (hiddenTest && mapImageUsable)
                     {
                         if (ownZoom <= 0f)
-                            ownZoom = mapImageUnit / addon->Scale;
+                            ownZoom = settings.Zoom > 0f ? Math.Clamp(settings.Zoom, OwnZoomMin, OwnZoomMax) : mapImageUnit / addon->Scale;
 
                         if (ownZoomNotches != 0)
                         {
                             ownZoom = Math.Clamp(ownZoom * MathF.Pow(OwnZoomStep, ownZoomNotches), OwnZoomMin, OwnZoomMax);
                             ownZoomNotches = 0;
+                            settings.Zoom = ownZoom;
+                            plugin.RequestSave();
                         }
 
                         mapImageUnit = ownZoom * addon->Scale;
@@ -507,6 +556,16 @@ internal sealed class MinimapModule : IDisposable
     private string gameTooltip = string.Empty;
     private long gameTooltipAt;
     private bool mouseOverMap;
+    private bool mouseOverButton;
+    private bool buttonLit;
+    private bool mouseOverClock;
+    private bool clockLit;
+    private bool clockVisible;
+    private Vector2 clockMin;
+    private Vector2 clockMax;
+    private bool labelDrawn;
+    private Vector2 lastLabelMin;
+    private Vector2 lastLabelMax;
     private nint tooltipRoot;
     private byte tooltipAlpha;
 
@@ -1239,6 +1298,16 @@ internal sealed class MinimapModule : IDisposable
     private unsafe string ZoneName()
     {
         var settings = plugin.Configuration.Minimap;
+
+        // The old choice (area, zone or both) is turned once into the two boxes that replace it.
+        if (!settings.ZoneMigrated)
+        {
+            settings.ZoneArea = settings.ZoneParts != MinimapZoneParts.Zone;
+            settings.ZoneZone = settings.ZoneParts != MinimapZoneParts.Area;
+            settings.ZoneMigrated = true;
+            plugin.RequestSave();
+        }
+
         if (settings.Zone.Mode == MinimapTextMode.Hidden)
             return string.Empty;
 
@@ -1252,13 +1321,71 @@ internal sealed class MinimapModule : IDisposable
             area = PlaceNameOf(info->AreaPlaceNameId);
 
         var zone = ZoneOfMap();
-        if (settings.ZoneParts == MinimapZoneParts.Zone)
-            return zone.Length > 0 ? zone : area;
 
-        if (settings.ZoneParts == MinimapZoneParts.Area || zone.Length == 0 || area.Length == 0 || zone == area)
-            return area.Length > 0 ? area : zone;
+        // From the biggest to the smallest: the world, the zone (the map) and the area (the place).
+        var lines = new List<string>();
+        if (settings.ZoneShowWorld)
+        {
+            var world = WorldName();
+            if (world.Length > 0)
+                lines.Add(world);
+        }
 
-        return zone + "\n" + area;
+        if (settings.ZoneZone && zone.Length > 0)
+            lines.Add(zone);
+
+        if (settings.ZoneArea && area.Length > 0 && !(settings.ZoneZone && zone == area))
+            lines.Add(area);
+
+        // With only one of the two on and nothing to say, the other one says it (a map without areas, an instance without a zone name).
+        if (lines.Count == 0 || (!settings.ZoneShowWorld && lines.Count == 0))
+        {
+            if (settings.ZoneZone && !settings.ZoneArea && area.Length > 0)
+                lines.Add(area);
+            else if (settings.ZoneArea && !settings.ZoneZone && zone.Length > 0)
+                lines.Add(zone);
+        }
+
+        var text = string.Join("\n", lines);
+        return text;
+    }
+
+    // The world the player is on now (the one in the game's server info bar), from the player character.
+    private static string WorldName()
+    {
+        try
+        {
+            var player = Plugin.ObjectTable.LocalPlayer;
+            return player is null ? string.Empty : player.CurrentWorld.ValueNullable?.Name.ToString() ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    // The clock of the game that was chosen: ET from the game's own Eorzea clock, LT from the computer, ST from the time the game gets from the server (it is UTC).
+    private static unsafe string ClockText(MinimapClock kind)
+    {
+        try
+        {
+            if (kind == MinimapClock.Local)
+                return "LT " + DateTime.Now.ToString("HH:mm");
+
+            if (kind == MinimapClock.Server)
+                return "ST " + DateTimeOffset.FromUnixTimeSeconds(FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.GetServerTime()).UtcDateTime.ToString("HH:mm");
+
+            var framework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance();
+            if (framework == null)
+                return string.Empty;
+
+            var seconds = framework->ClientTime.IsEorzeaTimeOverridden ? framework->ClientTime.EorzeaTimeOverride : framework->ClientTime.EorzeaTime;
+            return "ET " + DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime.ToString("HH:mm");
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 
     private uint zoneMapId = uint.MaxValue;
@@ -1406,6 +1533,8 @@ internal sealed class MinimapModule : IDisposable
         }
 
         mouseOverMap = false;
+        mouseOverButton = false;
+        mouseOverClock = false;
         if (collectedAt == 0 || !Active)
             return;
 
@@ -1425,7 +1554,9 @@ internal sealed class MinimapModule : IDisposable
         ChoosePictureValues();
         weatherIconShown = false;
         fateSpots.Clear();
+        fateMarkers.Clear();
         hoverItems.Clear();
+        clockVisible = false;
 
         plugin.GameCover.Draw(min, mapSize, 40f * scale, () =>
         {
@@ -1459,16 +1590,33 @@ internal sealed class MinimapModule : IDisposable
 
             DrawCompass(drawList, settings, min, max, scale);
             DrawLabelOnMap(drawList, label: settings.Coordinates, text: coordinates, font: CoordinatesFont, min, max, scale);
-            DrawLabelOnMap(drawList, label: settings.Zone, text: ZoneName(), font: ZoneFont, min, max, scale);
+            DrawLabelOnMap(drawList, label: settings.Zone, text: ZoneName(), font: ZoneFont, min, max, scale, grow: settings.ZoneGrow, lineGapPx: settings.ZoneLineGap);
             DrawLabelOnMap(drawList, label: settings.Weather, text: settings.WeatherParts == MinimapWeatherParts.Icon ? string.Empty : WeatherName(), font: WeatherFont, min, max, scale,
                 settings.WeatherParts == MinimapWeatherParts.Text ? 0u : weatherIcon, settings.WeatherIconSize);
+
+            if (settings.TimeEnabled)
+            {
+                DrawLabelOnMap(drawList, label: settings.Time, text: ClockText(settings.TimeKind), font: CoordinatesFont, min, max, scale, forceShow: clockLit);
+                if (labelDrawn)
+                {
+                    clockVisible = true;
+                    clockMin = lastLabelMin;
+                    clockMax = lastLabelMax;
+                }
+            }
+
+            if (settings.ButtonEnabled)
+                DrawButton(drawList, settings, min, max, scale);
 
             if (seeThroughMark >= 0)
                 DrawListFade.FadeSince(drawList, seeThroughMark, 0.35f);
         });
 
+        HandleButton(settings, min, max, scale, mouse, rightPressed);
+        HandleClock(settings, scale, mouse);
+
         // The right click menu: the lock of the compass (the game's own setting, the one of the north letter of its minimap, which is hidden here).
-        if (mouseOverMap && (rightPressed || ImGui.IsMouseClicked(ImGuiMouseButton.Right)))
+        if (mouseOverMap && !mouseOverButton && (rightPressed || ImGui.IsMouseClicked(ImGuiMouseButton.Right)))
         {
             menuOpen = true;
             menuJustOpened = true;
@@ -1492,6 +1640,8 @@ internal sealed class MinimapModule : IDisposable
             var hideActive = HideWindowTest && settings.Square && customDraw;
             if (settings.Square && customDraw
                 && (hideActive || ((mouse - (min + max) / 2f).Length() > MathF.Min(max.X - min.X, max.Y - min.Y) / 2f && !OverSomethingDrawn(mouse, scale)))
+                && !mouseOverButton
+                && !mouseOverClock
                 && plugin.HudBarSystem.MayCapture())
             {
                 ImGui.SetNextFrameWantCaptureMouse(true);
@@ -1524,6 +1674,8 @@ internal sealed class MinimapModule : IDisposable
             return;
 
         var picked = false;
+        var pickedLock = false;
+        MinimapClock? chosenClock = null;
         bool hovered;
 
         using (new ThemeScope(plugin.Configuration))
@@ -1541,9 +1693,29 @@ internal sealed class MinimapModule : IDisposable
 
             if (ImGui.Begin("##nui_minimap_menu", flags))
             {
-                picked = ImGui.Selectable(northLocked ? "Unlock the compass##minimap_menu_lock" : "Lock the compass##minimap_menu_lock", false);
-                picked |= ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !menuJustOpened
-                          && ImGui.IsMouseHoveringRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), false);
+                bool Row(string text)
+                {
+                    var hit = ImGui.Selectable(text, false);
+                    return hit | (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !menuJustOpened
+                                  && ImGui.IsMouseHoveringRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), false));
+                }
+
+                pickedLock = Row(northLocked ? "Unlock the compass##minimap_menu_lock" : "Lock the compass##minimap_menu_lock");
+                picked = pickedLock;
+
+                // The two clocks that are not the one on the map (when the clock is on), to change straight to one of them.
+                var current = plugin.Configuration.Minimap;
+                if (current.TimeEnabled)
+                {
+                    foreach (var kind in new[] { MinimapClock.Eorzea, MinimapClock.Local, MinimapClock.Server })
+                    {
+                        if (kind != current.TimeKind && Row($"{ClockName(kind)}##minimap_menu_{kind}"))
+                        {
+                            chosenClock = kind;
+                            picked = true;
+                        }
+                    }
+                }
             }
 
             hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)
@@ -1558,8 +1730,14 @@ internal sealed class MinimapModule : IDisposable
             ImGui.End();
         }
 
-        if (picked)
+        if (pickedLock)
             wantNorthLocked = !northLocked;
+
+        if (chosenClock is { } clock)
+        {
+            plugin.Configuration.Minimap.TimeKind = clock;
+            plugin.RequestSave();
+        }
 
         // It closes after a pick, with Escape, or with a click anywhere else (the click that opened it does not count).
         if (picked || ImGui.IsKeyPressed(ImGuiKey.Escape)
@@ -1569,8 +1747,107 @@ internal sealed class MinimapModule : IDisposable
         menuJustOpened = false;
     }
 
-    private static readonly uint TextColor = Pack(0.93f, 0.95f, 0.98f, 1f);
+    // The text colour of the whole interface (the global one), not a white of its own.
+    private static uint TextColor => ImGui.GetColorU32(GlobalColors.Current.Text);
     private static readonly uint TextEdge = Pack(0f, 0f, 0f, 0.75f);
+
+    // A click on the clock changes to the next clock, in the order of the game's server info bar (ET, LT, ST). The right click is left to the map's own menu, which
+    // has the other two clocks. The click does not open the big map.
+    private void HandleClock(MinimapSettings settings, float scale, Vector2 mouse)
+    {
+        clockLit = false;
+        if (!settings.TimeEnabled || !clockVisible || menuOpen)
+            return;
+
+        var pad = new Vector2(3f * scale);
+        var boxMin = clockMin - pad;
+        var boxMax = clockMax + pad;
+        var over = mouse.X >= boxMin.X && mouse.X <= boxMax.X && mouse.Y >= boxMin.Y && mouse.Y <= boxMax.Y
+                   && !plugin.GameCover.Contains(mouse) && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
+        if (!over || !plugin.HudBarSystem.MayCapture())
+            return;
+
+        mouseOverClock = true;
+        clockLit = true;
+        ImGui.SetNextFrameWantCaptureMouse(true);
+        LockCursor(true);
+
+        ImGui.GetBackgroundDrawList().AddRectFilled(boxMin, boxMax, Pack(1f, 1f, 1f, 0.12f), 3f * scale);
+
+        if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        {
+            settings.TimeKind = settings.TimeKind == MinimapClock.Eorzea ? MinimapClock.Local : settings.TimeKind == MinimapClock.Local ? MinimapClock.Server : MinimapClock.Eorzea;
+            plugin.RequestSave();
+        }
+    }
+
+    private static string ClockName(MinimapClock kind) => kind == MinimapClock.Eorzea ? "Eorzea time (ET)" : kind == MinimapClock.Local ? "Local time (LT)" : "Server time (ST)";
+
+    // The place of the NahjaUI icon: a point of the map and the same point of the icon, and an offset (like the texts).
+    private static (Vector2 Min, Vector2 Max) ButtonRect(MinimapSettings settings, Vector2 min, Vector2 max, float scale)
+    {
+        var label = settings.Button;
+        var side = MathF.Max(8f, label.Size) * scale;
+        var box = new Vector2(side, side);
+        var anchor = min + (max - min) * label.Anchor.Fraction() + new Vector2(label.OffsetX, label.OffsetY) * scale;
+        var origin = anchor - box * label.Anchor.Fraction();
+        return (origin, origin + box);
+    }
+
+    private void DrawButton(ImDrawListPtr drawList, MinimapSettings settings, Vector2 min, Vector2 max, float scale)
+    {
+        if (settings.Button.Mode == MinimapTextMode.MouseOver && !mouseOverMap && !buttonLit)
+            return;
+
+        var (boxMin, boxMax) = ButtonRect(settings, min, max, scale);
+        if (buttonLit)
+            drawList.AddRectFilled(boxMin - new Vector2(2f * scale), boxMax + new Vector2(2f * scale), Pack(1f, 1f, 1f, 0.16f), 4f * scale);
+
+        NahjaMark.Draw(drawList, boxMin, boxMax.X - boxMin.X, crisp: true);
+    }
+
+    // Mouse over the icon: a note says what the clicks do, the left click opens or closes the NahjaUI window and the right click turns unlock mode on or off (what the
+    // entry of the server info bar does). The click is taken from the game and does not open the big map.
+    private void HandleButton(MinimapSettings settings, Vector2 min, Vector2 max, float scale, Vector2 mouse, bool rightPressed)
+    {
+        // The icon is drawn before this runs, so it lights up with what this found the frame before.
+        buttonLit = false;
+        if (!settings.ButtonEnabled || menuOpen)
+            return;
+
+        var (boxMin, boxMax) = ButtonRect(settings, min, max, scale);
+        var visible = settings.Button.Mode == MinimapTextMode.Always || mouseOverMap
+                      || (mouse.X >= boxMin.X && mouse.X <= boxMax.X && mouse.Y >= boxMin.Y && mouse.Y <= boxMax.Y);
+        var over = visible && mouse.X >= boxMin.X && mouse.X <= boxMax.X && mouse.Y >= boxMin.Y && mouse.Y <= boxMax.Y
+                   && !plugin.GameCover.Contains(mouse) && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
+        if (!over || !plugin.HudBarSystem.MayCapture())
+            return;
+
+        mouseOverButton = true;
+        buttonLit = true;
+        ImGui.SetNextFrameWantCaptureMouse(true);
+        LockCursor(true);
+
+        using (new ThemeScope(plugin.Configuration))
+        {
+            ImGui.BeginTooltip();
+            ImGui.TextUnformatted("NahjaUI");
+            ImGui.TextUnformatted("Left click: open or close the window.");
+            ImGui.TextUnformatted("Right click: unlock mode, to move the elements on screen.");
+            ImGui.EndTooltip();
+        }
+
+        if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+            plugin.ToggleMainUi();
+
+        if (rightPressed || ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+        {
+            if (plugin.Layout.UnlockMode)
+                plugin.Layout.RequestExitUnlock();
+            else
+                plugin.Layout.UnlockMode = true;
+        }
+    }
 
     // A text that stays on the map, with the icon of the game before it when there is one (they go together as one block): the point of the map and the same
     // point of the block are put together, then the offset moves it (Y counts downwards, as saved everywhere).
@@ -1578,9 +1855,11 @@ internal sealed class MinimapModule : IDisposable
     private Vector2 weatherIconMin;
     private Vector2 weatherIconMax;
 
-    private void DrawLabelOnMap(ImDrawListPtr drawList, MinimapLabel label, string text, OverlayFont font, Vector2 min, Vector2 max, float scale, uint iconId = 0, float iconPx = 0f)
+    private void DrawLabelOnMap(ImDrawListPtr drawList, MinimapLabel label, string text, OverlayFont font, Vector2 min, Vector2 max, float scale, uint iconId = 0, float iconPx = 0f,
+        MinimapGrow? grow = null, float lineGapPx = 2f, bool forceShow = false)
     {
-        if (label.Mode == MinimapTextMode.Hidden || (label.Mode == MinimapTextMode.MouseOver && !mouseOverMap) || (text.Length == 0 && iconId == 0))
+        labelDrawn = false;
+        if (label.Mode == MinimapTextMode.Hidden || (label.Mode == MinimapTextMode.MouseOver && !mouseOverMap && !forceShow) || (text.Length == 0 && iconId == 0))
             return;
 
         using var face = plugin.Fonts.PushCap(font, label.Size * scale / UiScale.Overlay);
@@ -1596,13 +1875,21 @@ internal sealed class MinimapModule : IDisposable
             textWidth = MathF.Max(textWidth, measured.X);
         }
 
-        var lineGap = 2f * scale;
+        var lineGap = MathF.Round(Math.Max(0f, lineGapPx) * scale);
         var size = lines.Length > 0 ? new Vector2(textWidth, lines.Length * lineHeight + (lines.Length - 1) * lineGap) : Vector2.Zero;
         var iconSize = iconId != 0 ? iconPx * scale : 0f;
         var gap = iconId != 0 && text.Length > 0 ? 3f * scale : 0f;
         var box = new Vector2(size.X + iconSize + gap, MathF.Max(size.Y, iconSize));
         var anchor = min + (max - min) * label.Anchor.Fraction() + new Vector2(label.OffsetX, label.OffsetY) * scale;
         var origin = anchor - box * label.Anchor.Fraction();
+
+        // A text that says which way it grows has its first line at the point (down) or its last line at the point (up), whatever the point is.
+        if (grow is { } direction)
+            origin.Y = direction == MinimapGrow.Down ? anchor.Y : anchor.Y - box.Y;
+
+        lastLabelMin = origin;
+        lastLabelMax = origin + box;
+        labelDrawn = true;
 
         // With only the icon, its name shows in the box of the mouse when the cursor is over it.
         if (lines.Length == 0 && iconId != 0)
@@ -2360,6 +2647,15 @@ internal sealed class MinimapModule : IDisposable
             }
         }
 
+        // The markers of the FATEs go over the other icons (the pet and the like that stand on the player), under the arrow of the player.
+        var fateIconPx = 32f * addonScale;
+        foreach (var (spot, kindIcon) in fateMarkers)
+        {
+            DrawIcon(drawList, FateFrameIcon, spot, fateIconPx * 1.31f);
+            if (kindIcon != 0)
+                DrawIcon(drawList, kindIcon, spot, fateIconPx);
+        }
+
         // The player's own arrow is always on top of everything else.
         for (var i = 0; i < sprites.Count; i++)
         {
@@ -2407,6 +2703,7 @@ internal sealed class MinimapModule : IDisposable
     private const uint PartyIcon = 60421;    // The icon of each of the other members of the party (seen on the window's nodes).
     private const uint FateFrameIcon = 60496;   // The frame under the icon of every FATE on the map.
     private readonly Dictionary<ushort, uint> fateKindIcons = new();
+    private readonly List<(Vector2 Spot, uint KindIcon)> fateMarkers = new();   // The markers of the FATEs of this frame (the frame and the icon of the kind), drawn over the other icons of the map.
 
     private static void DrawIcon(ImDrawListPtr drawList, uint iconId, Vector2 center, float size, float turn = 0f, float alpha = 1f)
     {
@@ -2543,9 +2840,10 @@ internal sealed class MinimapModule : IDisposable
 
             fateSpots.Add(spot);
             hoverItems.Add((spot, FateTooltip(fate), iconPx * 1.31f / 2f));   // The reach is the whole frame that is drawn.
-            DrawIcon(drawList, FateFrameIcon, spot, iconPx * 1.31f);
-            if (kindIcon != 0)
-                DrawIcon(drawList, kindIcon, spot, iconPx);
+
+            // The marker itself is drawn later (see DrawSprites): the pet, the mount and the other icons that sit on the player would cover it if it went here, which
+            // is what happens when the player stands in the middle of the FATE.
+            fateMarkers.Add((spot, kindIcon));
         }
 
         drawList.PopClipRect();
@@ -2924,14 +3222,6 @@ internal sealed class MinimapModule : IDisposable
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Weather"))
-        {
-            using (Widgets.TabBody("##minimap_body_weather"))
-                DrawLabelSettings("weather", settings.Weather, settings, true);
-
-            ImGui.EndTabItem();
-        }
-
         if (ImGui.BeginTabItem("Coordinates"))
         {
             using (Widgets.TabBody("##minimap_body_coordinates"))
@@ -2940,10 +3230,34 @@ internal sealed class MinimapModule : IDisposable
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Time"))
+        {
+            using (Widgets.TabBody("##minimap_body_time"))
+                DrawTimeSettings(settings);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Weather"))
+        {
+            using (Widgets.TabBody("##minimap_body_weather"))
+                DrawLabelSettings("weather", settings.Weather, settings, true);
+
+            ImGui.EndTabItem();
+        }
+
         if (ImGui.BeginTabItem("Compass"))
         {
             using (Widgets.TabBody("##minimap_body_compass"))
                 DrawCompassSettings(settings);
+
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("NahjaUI icon"))
+        {
+            using (Widgets.TabBody("##minimap_body_button"))
+                DrawButtonSettings(settings);
 
             ImGui.EndTabItem();
         }
@@ -3014,20 +3328,56 @@ internal sealed class MinimapModule : IDisposable
 
         if (ReferenceEquals(label, settings.Zone))
         {
-            var zoneParts = settings.ZoneParts;
-            var zoneLabel = zoneParts == MinimapZoneParts.Both ? "Zone and area" : zoneParts == MinimapZoneParts.Zone ? "Zone" : "Area";
-            if (ImGui.BeginCombo("Shows##zone_parts", zoneLabel, ImGuiComboFlags.None))
+            // From the biggest to the smallest, in the same order as the lines of the text.
+            var showWorld = settings.ZoneShowWorld;
+            if (ImGui.Checkbox("Show the world##zone_world", ref showWorld))
             {
-                foreach (var (option, text) in new[] { (MinimapZoneParts.Area, "Area"), (MinimapZoneParts.Zone, "Zone"), (MinimapZoneParts.Both, "Zone and area") })
+                settings.ZoneShowWorld = showWorld;
+                plugin.RequestSave();
+            }
+
+            Widgets.Tip("The name of the world you are on.");
+
+            var showZone = settings.ZoneZone;
+            if (ImGui.Checkbox("Show the zone##zone_zone", ref showZone))
+            {
+                settings.ZoneZone = showZone;
+                plugin.RequestSave();
+            }
+
+            Widgets.Tip("The name of the map you are on (Coerthas Western Highlands, Western Thanalan...).");
+
+            var showArea = settings.ZoneArea;
+            if (ImGui.Checkbox("Show the area##zone_area", ref showArea))
+            {
+                settings.ZoneArea = showArea;
+                plugin.RequestSave();
+            }
+
+            Widgets.Tip("The place you are in (the sub-area when there is one), as the game's own location text says it.");
+
+            var grow = settings.ZoneGrow;
+            if (ImGui.BeginCombo("Grows##zone_grow", grow == MinimapGrow.Up ? "Up" : "Down", ImGuiComboFlags.None))
+            {
+                foreach (var (option, text) in new[] { (MinimapGrow.Down, "Down"), (MinimapGrow.Up, "Up") })
                 {
-                    if (ImGui.Selectable(text, option == zoneParts))
+                    if (ImGui.Selectable(text, option == grow))
                     {
-                        settings.ZoneParts = option;
+                        settings.ZoneGrow = option;
                         plugin.RequestSave();
                     }
                 }
 
                 ImGui.EndCombo();
+            }
+
+            Widgets.Tip("Down: the first line is at the position and the others go under it. Up: the last line is at the position and the others go over it. Lines that are off do not take room.");
+
+            var gap = settings.ZoneLineGap;
+            if (CommitInput.Int("Line spacing (px)##zone_gap", ref gap, 1, 2))
+            {
+                settings.ZoneLineGap = Math.Clamp(gap, 0, 40);
+                plugin.RequestSave();
             }
         }
 
@@ -3076,6 +3426,123 @@ internal sealed class MinimapModule : IDisposable
         var offsetX = label.OffsetX;
         var offsetY = label.OffsetY;
         DrawPosition(id, ref anchor, ref offsetX, ref offsetY, (a, x, y) =>
+        {
+            label.Anchor = a;
+            label.OffsetX = x;
+            label.OffsetY = y;
+        });
+    }
+
+    // The two kinds of "when it shows" that these two have: they are switched on with their own checkbox, so there is no "don't show" here.
+    private static bool VisibleCombo(string id, ref MinimapTextMode current)
+    {
+        var changed = false;
+        if (ImGui.BeginCombo($"Show##{id}_mode", current == MinimapTextMode.Always ? "Show always" : "Show on mouse over", ImGuiComboFlags.None))
+        {
+            foreach (var mode in new[] { MinimapTextMode.MouseOver, MinimapTextMode.Always })
+            {
+                if (ImGui.Selectable(mode == MinimapTextMode.Always ? "Show always" : "Show on mouse over", mode == current))
+                {
+                    current = mode;
+                    changed = true;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        return changed;
+    }
+
+    private void DrawTimeSettings(MinimapSettings settings)
+    {
+        var on = settings.TimeEnabled;
+        if (ImGui.Checkbox("Enabled##time_on", ref on))
+        {
+            settings.TimeEnabled = on;
+            plugin.RequestSave();
+        }
+
+        Widgets.Tip("Click the clock to change to the next one (ET, LT, ST, as in the game's server info bar). The other two are also in the menu of the right click on the map.");
+
+        if (!settings.TimeEnabled)
+            return;
+
+        var mode = settings.Time.Mode == MinimapTextMode.Always ? MinimapTextMode.Always : MinimapTextMode.MouseOver;
+        if (VisibleCombo("time", ref mode))
+        {
+            settings.Time.Mode = mode;
+            plugin.RequestSave();
+        }
+
+        var kind = settings.TimeKind;
+        var kindLabel = kind == MinimapClock.Eorzea ? "Eorzea time (ET)" : kind == MinimapClock.Local ? "Local time (LT)" : "Server time (ST)";
+        if (ImGui.BeginCombo("Clock##time_kind", kindLabel, ImGuiComboFlags.None))
+        {
+            foreach (var (option, text) in new[] { (MinimapClock.Eorzea, "Eorzea time (ET)"), (MinimapClock.Local, "Local time (LT)"), (MinimapClock.Server, "Server time (ST)") })
+            {
+                if (ImGui.Selectable(text, option == kind))
+                {
+                    settings.TimeKind = option;
+                    plugin.RequestSave();
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        var size = settings.Time.Size;
+        if (CommitInput.Int("Size (px)##time_size", ref size, 1, 5))
+        {
+            settings.Time.Size = Math.Clamp(size, 6, 80);
+            plugin.RequestSave();
+        }
+
+        var label = settings.Time;
+        var anchor = label.Anchor;
+        var offsetX = label.OffsetX;
+        var offsetY = label.OffsetY;
+        DrawPosition("time", ref anchor, ref offsetX, ref offsetY, (a, x, y) =>
+        {
+            label.Anchor = a;
+            label.OffsetX = x;
+            label.OffsetY = y;
+        });
+    }
+
+    private void DrawButtonSettings(MinimapSettings settings)
+    {
+        var on = settings.ButtonEnabled;
+        if (ImGui.Checkbox("Enabled##button_on", ref on))
+        {
+            settings.ButtonEnabled = on;
+            plugin.RequestSave();
+        }
+
+        Widgets.Tip("A small NahjaUI icon on the map. Left click opens or closes the NahjaUI window; right click turns unlock mode on or off. It does the same as the entry of the game's server info bar, so that one can be turned off.");
+
+        if (!settings.ButtonEnabled)
+            return;
+
+        var mode = settings.Button.Mode == MinimapTextMode.Always ? MinimapTextMode.Always : MinimapTextMode.MouseOver;
+        if (VisibleCombo("button", ref mode))
+        {
+            settings.Button.Mode = mode;
+            plugin.RequestSave();
+        }
+
+        var size = settings.Button.Size;
+        if (CommitInput.Int("Size (px)##button_size", ref size, 1, 2))
+        {
+            settings.Button.Size = Math.Clamp(size, 8, 80);
+            plugin.RequestSave();
+        }
+
+        var label = settings.Button;
+        var anchor = label.Anchor;
+        var offsetX = label.OffsetX;
+        var offsetY = label.OffsetY;
+        DrawPosition("button", ref anchor, ref offsetX, ref offsetY, (a, x, y) =>
         {
             label.Anchor = a;
             label.OffsetX = x;

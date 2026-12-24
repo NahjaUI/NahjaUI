@@ -64,6 +64,9 @@ internal sealed class LayoutElement
     /// <summary>True when the module decides the size of the element every frame (the status effects, from their icon settings), so unlock mode does not offer width/height fields.</summary>
     public bool SizeIsAutomatic { get; set; }
 
+    /// <summary>True when the module decides the height of the element every frame (a list that is as tall as what it holds) but the width is the user's: unlock mode offers only the width field.</summary>
+    public bool HeightIsAutomatic { get; set; }
+
     /// <summary>True when the element has its own common position in PvP (the progress bars: PvP has another column of bars).</summary>
     public bool SeparatePvp { get; set; }
 

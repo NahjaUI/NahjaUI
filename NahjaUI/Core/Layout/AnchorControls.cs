@@ -84,6 +84,9 @@ internal static class AnchorControls
             changed = true;
         }
 
+        if (element.HeightIsAutomatic)
+            return changed;
+
         ImGui.SameLine();
 
         ImGui.SetNextItemWidth(fieldWidth);

@@ -68,7 +68,44 @@ internal sealed class DebugPage
                 ImGui.SetClipboardText(System.IO.Path.GetFileName(savedMessage.Substring(7)));
         }
 
+        // Which characters each font of the game has (to know which ones the NahjaUI fonts lack).
+        if (ImGui.Button("Save the characters of the game's fonts"))
+            savedMessage = GameFontDump.Save();
+
+        ImGui.TextDisabled("Writes a text file with the characters of each font of the game (open it as UTF-8).");
+
         ImGui.TextDisabled("Window name: _ToDoList is the Duty List. Open it in the game (inside a duty too) and press the button.");
+
+        // Records what the game does while the user clicks in that window (see ClickRecorder): the events the window gets and the calls to the map and the Journal.
+        if (!ClickRecorder.Recording)
+        {
+            if (ImGui.Button("Record the clicks on this window"))
+                ClickRecorder.Start(windowName.Trim());
+        }
+        else
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"Recording ({ClickRecorder.LineCount} lines). Click in the game now.");
+            ImGui.SameLine();
+            if (ImGui.Button("Stop and save"))
+                savedMessage = ClickRecorder.Stop(true);
+        }
+
+        if (!NahjaUI.Modules.DutyList.DutyListModule.FrameRecording)
+        {
+            if (ImGui.Button("Record the frames of NahjaUI's Duty List"))
+                NahjaUI.Modules.DutyList.DutyListModule.StartFrameRecord();
+        }
+        else
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"Recording the Duty List ({NahjaUI.Modules.DutyList.DutyListModule.FrameLineCount} lines).");
+            ImGui.SameLine();
+            if (ImGui.Button("Stop and save##dutyframes"))
+                savedMessage = NahjaUI.Modules.DutyList.DutyListModule.StopFrameRecord();
+        }
+
+        ImGui.TextDisabled("Inside a duty, record about 10 seconds while the clock flickers, then stop. It writes only the moments in which something changes or a frame is slow.");
+
+        ImGui.TextDisabled("It only watches: it writes down what the window receives and what the game calls (map, Journal) when you click, for example on the objective of a quest of the game's own Duty List. Turn NahjaUI's Duty List off first so the game's one is the one you click.");
         ImGui.Separator();
 
         if (ImGui.RadioButton("Enhancement / enfeeblement", !isAction))

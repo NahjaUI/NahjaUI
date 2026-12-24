@@ -67,6 +67,9 @@ internal static class AddonNodeDump
                 MarkerDump(addon, lines);
             }
 
+            if (addonName == "_ToDoList")
+                TodoDump(lines);
+
             var folder = Path.Combine(Plugin.PluginInterface.GetPluginConfigDirectory(), "debug-icons");
             Directory.CreateDirectory(folder);
             var clean = addonName.Replace("_", string.Empty);
@@ -78,6 +81,142 @@ internal static class AddonNodeDump
         {
             return $"Could not save: {exception.Message}";
         }
+    }
+
+    // The text of a string of the game, only when its pointer and its length are sane (an empty pointer with a length made a read throw once).
+    private static unsafe string GameText(FFXIVClientStructs.FFXIV.Client.System.String.Utf8String* text)
+    {
+        if (text == null)
+            return "(null)";
+
+        if (text->StringLength == 0 || text->StringLength > 1024 || (byte*)text->StringPtr == null)
+            return string.Empty;
+
+        return text->ToString().Replace("\n", " | ");
+    }
+
+    // The data the game keeps for the Duty List (the quests it tracks, the objective of the duty, the FATE), next to the nodes of the window: to learn what each text of the window
+    // comes from before drawing the list from the data.
+    private static unsafe void TodoDump(List<string> lines)
+    {
+        lines.Add(string.Empty);
+        lines.Add("=== Duty List: data of the game ===");
+        try
+        {
+            var ui = FFXIVClientStructs.FFXIV.Client.Game.UI.UIState.Instance();
+            if (ui == null)
+            {
+                lines.Add("  no UIState");
+                return;
+            }
+
+            var quests = ui->QuestTodoList.Todo.TrackedQuests;
+            var count = (int)Math.Min((long)quests.Count, 30L);
+            lines.Add($"-- Tracked quests (count {quests.Count}): index  quest id  icon  sequence  current objective  objectives  leve data id/assignment type  name");
+            for (var i = 0; i < count; i++)
+            {
+                var q = quests.First + i;
+                lines.Add($"  {i,2}  quest {q->QuestId}  icon {q->IconId}  seq {q->Sequence}  current {q->CurrentObjective}  objectives {q->ObjectivesCount}  leve {q->LeveDataId}/{q->LeveAssignmentType}  class job level {q->ClassJobLevel}  \"{GameText(&q->Name)}\"  id-text \"{GameText(&q->Id)}\"");
+                var objectives = q->Objectives;
+                for (var j = 0; j < Math.Min(q->ObjectivesCount, objectives.Length); j++)
+                {
+                    fixed (FFXIVClientStructs.FFXIV.Client.Game.UI.QuestTodoList.TrackedQuest.QuestObjective* o = &objectives[j])
+                    {
+                        lines.Add($"      objective {j}  checked {o->IsTodoChecked}  seq {o->Sequence}  args {o->TodoArg0},{o->TodoArg1},{o->TodoArg2}  countable {o->ToDoParamCountableNum}  territory {o->TerritoryTypeId}  map {o->MapId}  place {o->PlaceNameZoneId}  \"{GameText(&o->Objective)}\"  progress \"{GameText(&o->ProgressText)}\"");
+                        var levels = o->LevelEntries;
+                        for (var k = 0; k < levels.Length; k++)
+                        {
+                            if (levels[k].LevelId == 0 && levels[k].PlaceNameId == 0)
+                                continue;
+
+                            lines.Add($"          level entry {k}  place {levels[k].PlaceNameId}  level {levels[k].LevelId}  at {levels[k].X:0.0},{levels[k].Y:0.0},{levels[k].Z:0.0}  radius {levels[k].Radius:0.0}  icon {levels[k].Icon}");
+                        }
+                    }
+                }
+            }
+
+            lines.Add($"-- DirectorTodo (duty): shown {ui->DirectorTodo.IsShown}  title \"{GameText(&ui->DirectorTodo.Title)}\"  objective \"{GameText(&ui->DirectorTodo.Objective)}\"  relief \"{GameText(&ui->DirectorTodo.ReliefText)}\"");
+            lines.Add($"-- FateDirectorTodo: shown {ui->FateDirectorTodo.IsShown}  title \"{GameText(&ui->FateDirectorTodo.Title)}\"  objective \"{GameText(&ui->FateDirectorTodo.Objective)}\"  relief \"{GameText(&ui->FateDirectorTodo.ReliefText)}\"");
+            lines.Add($"-- MassivePcContentTodo: shown {ui->MassivePcContentTodo.Shown}  title \"{GameText(&ui->MassivePcContentTodo.Title)}\"  objective \"{GameText(&ui->MassivePcContentTodo.Objective)}\"  relief \"{GameText(&ui->MassivePcContentTodo.ReliefText)}\"");
+        }
+        catch (Exception exception)
+        {
+            lines.Add($"  could not read the data: {exception.Message}");
+        }
+
+        ArrayDump(lines);
+    }
+
+    // The two tables of the game that the window itself is drawn from (its strings and its numbers): the quest titles and objectives, the title and the clock of the duty,
+    // its objectives with their type and value, the FATE... Every index is written so that each one can be matched with what the window shows.
+    private static unsafe void ArrayDump(List<string> lines)
+    {
+        lines.Add(string.Empty);
+        lines.Add("=== Duty List: the tables the window is drawn from ===");
+        try
+        {
+            var stage = AtkStage.Instance();
+            if (stage == null)
+            {
+                lines.Add("  no stage");
+                return;
+            }
+
+            var strings = stage->GetStringArrayData(StringArrayType.ToDoList);
+            if (strings == null)
+            {
+                lines.Add("  no string table");
+            }
+            else
+            {
+                lines.Add($"-- Strings (index  text), {strings->Size} entries. Known groups: 0-4 queued duties, 5-8 queue messages, 9-68 quest titles and then details, 119-158 quest status, 159 duty title, 160 leve, 161 left of timer, 162 duty timer, 163-164 duty item, 165-174 duty objectives, 175-184 duty timers, 185 FATE title, 186 FATE detail, 187 FATE level, 188 FATE timer, 189 level sync button, 190-199 FATE objectives, 200-209 FATE timers, 210 duty title text, 211 readying text");
+                for (var i = 0; i < strings->Size && i < 300; i++)
+                {
+                    var text = strings->StringArray[i].ToString();
+                    if (text.Length == 0)
+                        continue;
+
+                    lines.Add($"  S{i,3}  \"{Printable(text)}\"");
+                }
+            }
+
+            var numbers = stage->GetNumberArrayData(NumberArrayType.ToDoList);
+            if (numbers == null)
+            {
+                lines.Add("  no number table");
+            }
+            else
+            {
+                lines.Add($"-- Numbers (index  value, only the non-zero ones), {numbers->Size} entries. Known: 0 hide, 2 duty timer on, 3 header icon, 4 duty state (0 hidden, 1 queue, 2 duty, 3 one line), 7 quest list on, 8 quest count, 9-18 quest icon, 19-28 objectives per quest, 29-38 progress, 129 duty section, 130 duty icon, 136 duty objective count, 137-146 their type, 147-156 their value, 167 completed bits, 171 FATE shown, 172 bonus, 173 level sync button, 174 FATE icon, 175 FATE objective count, 176-185 type, 186-195 value");
+                for (var i = 0; i < numbers->Size && i < 300; i++)
+                {
+                    var value = numbers->IntArray[i];
+                    if (value != 0)
+                        lines.Add($"  N{i,3}  {value}");
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            lines.Add($"  could not read the tables: {exception.Message}");
+        }
+    }
+
+    // A text with its control codes of the game written as \xNN so that nothing is lost and the file stays plain text.
+    private static string Printable(string text)
+    {
+        var builder = new System.Text.StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (c == '\n')
+                builder.Append(" | ");
+            else if (c < 0x20)
+                builder.Append("\\x").Append(((int)c).ToString("X2"));
+            else
+                builder.Append(c);
+        }
+
+        return builder.ToString();
     }
 
     // The markers of the minimap two ways, to learn how the data of the game (the agent of the map) becomes what the window draws: the lists of the agent, and the marker
@@ -334,7 +473,7 @@ internal static class AddonNodeDump
         {
             var textNode = node->GetAsAtkTextNode();
             if (textNode != null)
-                text += $"  text \"{Escape(textNode->NodeText.ToString().Replace("\n", "\\n"))}\"  font {(int)textNode->FontType} / {textNode->FontSize}";
+                text += $"  text \"{Escape(textNode->NodeText.ToString().Replace("\n", "\\n"))}\"  font {(int)textNode->FontType} / {textNode->FontSize}  color {textNode->TextColor.R},{textNode->TextColor.G},{textNode->TextColor.B},{textNode->TextColor.A}  edge {textNode->EdgeColor.R},{textNode->EdgeColor.G},{textNode->EdgeColor.B},{textNode->EdgeColor.A}";
         }
 
         // Images and nine-grids: which picture (an icon of the game, or a texture file and the part of it) and how it is tinted.

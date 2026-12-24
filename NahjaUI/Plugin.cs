@@ -229,6 +229,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
 
         // Each part is closed on its own: if one fails, the others still run (above all the ones that give back the game's windows).
+        Safely(() => NahjaUI.Game.ClickRecorder.Stop(false));
         Safely(() => ServerInfoBar.Dispose());
         Safely(() => WindowSystem.RemoveAllWindows());
         Safely(() => MainWindow.Dispose());
@@ -649,6 +650,7 @@ public sealed class Plugin : IDalamudPlugin
         catch (System.Exception ex)
         {
             health.Frame(name, false);
+            RecordFailure(name, ex);
             state.Failures++;
             if (state.Failures >= 3)
             {
@@ -656,6 +658,34 @@ public sealed class Plugin : IDalamudPlugin
                 state.PausedUntil = System.DateTime.UtcNow.AddSeconds(10);
                 Log.Error(ex, "NahjaUI: {Name} failed several times in a row and rests for 10 seconds.", name);
             }
+        }
+    }
+
+    // What went wrong in each part, kept in a file (debug-icons/part-errors.txt) the first time each different error happens: a failure that comes and goes (the part
+    // recovers 30 frames later) is never written to the game's log, so this is the only place to see what it was.
+    private readonly System.Collections.Generic.Dictionary<string, string> lastFailures = new();
+
+    private void RecordFailure(string name, System.Exception ex)
+    {
+        try
+        {
+            var stack = (ex.StackTrace ?? string.Empty).Split('\n');
+            var text = ex.GetType().Name + ": " + ex.Message + "\n" + string.Join("\n", System.Linq.Enumerable.Take(stack, 8));
+            if (lastFailures.TryGetValue(name, out var known) && known == text)
+                return;
+
+            lastFailures[name] = text;
+            var folder = System.IO.Path.Combine(PluginInterface.GetPluginConfigDirectory(), "debug-icons");
+            System.IO.Directory.CreateDirectory(folder);
+            var builder = new System.Text.StringBuilder();
+            foreach (var (part, failure) in lastFailures)
+                builder.Append("== ").Append(part).Append("\n").Append(failure).Append("\n\n");
+
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "part-errors.txt"), builder.ToString(), new System.Text.UTF8Encoding(true));
+        }
+        catch
+        {
+            // Writing the report must never fail the part again.
         }
     }
 
