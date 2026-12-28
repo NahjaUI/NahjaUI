@@ -21,9 +21,21 @@ internal sealed class DebugPage
     private bool hasSelection;
     private string savedMessage = string.Empty;
     private string windowName = "_ToDoList";
+    private int iconToSave = 60493;
 
     public void Draw()
     {
+        // Any icon of the game by its number, as a PNG in the debug-icons folder (the markers of the map, say), to look at the real picture.
+        ImGui.SetNextItemWidth(120f);
+        ImGui.InputInt("##icon_to_save", ref iconToSave, 0, 0);
+        ImGui.SameLine();
+        if (ImGui.Button("Save this icon of the game") && iconToSave > 0)
+        {
+            var iconFolder = Path.Combine(Plugin.PluginInterface.GetPluginConfigDirectory(), "debug-icons");
+            Directory.CreateDirectory(iconFolder);
+            SaveIcon((uint)iconToSave, Path.Combine(iconFolder, $"icon_{iconToSave}.png"));
+        }
+
         // The minimap: the icons worked out from the data of the game (not from the game's window) are drawn as rings over the real ones, to compare them.
         var compare = NahjaUI.Modules.Minimap.MinimapModule.CompareData;
         if (ImGui.Checkbox("Minimap: compare the icons with the game's data", ref compare))
@@ -51,6 +63,18 @@ internal sealed class DebugPage
             ImGui.TextDisabled(NahjaUI.Modules.Minimap.MinimapModule.EdgeRecordMessage);
         }
 
+        // Every action the game is asked to use (also the calls of other addons) with the state of its action queue before and after: press it, spam the action that does
+        // not come out (over the frame of the one to resurrect, say) for some seconds, press it again, and the file says what the game answered each time.
+        if (!NahjaUI.Modules.HudBars.MouseoverActions.Recording)
+        {
+            if (ImGui.Button("Actions: start recording the calls to use an action"))
+                NahjaUI.Modules.HudBars.MouseoverActions.StartRecording();
+        }
+        else if (ImGui.Button($"Actions: stop and save ({NahjaUI.Modules.HudBars.MouseoverActions.RecordedCount} calls)"))
+        {
+            savedMessage = NahjaUI.Modules.HudBars.MouseoverActions.StopRecording();
+        }
+
         ImGui.Separator();
 
         // The nodes of any open game window (by its internal name) go to a text file: it is how the shape of a window is learned before replacing it.
@@ -67,6 +91,12 @@ internal sealed class DebugPage
             if (ImGui.Button("Copy the file name"))
                 ImGui.SetClipboardText(System.IO.Path.GetFileName(savedMessage.Substring(7)));
         }
+
+        // A ray from the camera to each object near it, against the walls and floors of the game: the file says which ones are blocked and how long the rays took.
+        if (ImGui.Button("Save the line of sight to the objects around"))
+            savedMessage = LineOfSightProbe.Save();
+
+        ImGui.TextDisabled("Stand somewhere with walls or another floor between you and some NPCs or players, look at the game and press it (it changes nothing on screen).");
 
         // Which characters each font of the game has (to know which ones the NahjaUI fonts lack).
         if (ImGui.Button("Save the characters of the game's fonts"))
@@ -283,7 +313,13 @@ internal sealed class DebugPage
                 return;
             }
 
-            var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
+            // The picture loads in the background: when it is not there yet, an empty one would be saved (a file of 98 bytes), so it waits for the next press.
+            if (!Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).TryGetWrap(out var texture, out _))
+            {
+                savedMessage = $"Icon {iconId} is still loading: press the button again.";
+                return;
+            }
+
             var png = new Guid("1b7cfaf4-713f-473c-bbcd-6137425faeaf");
 
             savedMessage = $"Saving {path}";

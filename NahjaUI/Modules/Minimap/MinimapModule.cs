@@ -219,6 +219,7 @@ internal sealed class MinimapModule : IDisposable
     private bool pendingMapToggle;
     private Vector2 mapImageOrigin;
 
+    private float gameImageUnit = 1f;     // Screen pixels per unit of the picture at the zoom the game's own window has (the sprites read from it are placed for this one).
     private float mapImageUnit = 1f;      // Screen pixels per unit of the picture.
     private float mapImageWidth = 2048f;  // Units of the picture.
 
@@ -378,6 +379,8 @@ internal sealed class MinimapModule : IDisposable
                 {
                     var mapComponent = ((AtkComponentNode*)node)->Component;
                     mapImageUsable = mapComponent != null && ReadMapImage(&mapComponent->UldManager, addon->Scale);
+
+                    gameImageUnit = mapImageUnit;
 
                     // Test with the window hidden: the game does not get the mouse for a window that is not visible, so the zoom is NahjaUI's own (the wheel over the map). It starts
                     // at the zoom the game had and does not change the game's. The picture and everything else drawn from the data use mapImageUnit, so only this changes.
@@ -2076,6 +2079,10 @@ internal sealed class MinimapModule : IDisposable
                 var marker = agent->EventMarkers[i];
                 if (marker.IconId != 0 && marker.MapId == agent->CurrentMapId)
                     data.Add((marker.IconId, Spot(marker.Position.X, marker.Position.Z), $"event {i}", 0f));
+                // A FATE that an NPC has to start comes with map 0 (as the events of other zones do), so it is told apart by its territory, which the marker carries.
+                // If the game leaves that empty, this adds nothing and the copy of the window (PvpPlayerIcons) is what is drawn.
+                else if (marker.IconId != 0 && marker.MapId == 0 && marker.MarkerType == 1 && marker.Radius <= 0f && marker.TerritoryTypeId != 0 && marker.TerritoryTypeId == agent->CurrentTerritoryId)
+                    data.Add((marker.IconId, Spot(marker.Position.X, marker.Position.Z), $"fatestart {FateName(marker.DataId)}", 0f));
             }
         }
         catch
@@ -2112,7 +2119,7 @@ internal sealed class MinimapModule : IDisposable
 
             // The icon over the head of a NPC is not the one of the minimap: the game's sheet of event icons says which minimap icon goes with each (none for some: the shops).
             if (NameplateToMapIcon().TryGetValue(icon, out var mapIcon))
-                data.Add((mapIcon, Spot(obj.Position.X, obj.Position.Z), $"npc {obj.Name} (nameplate {icon})", 0f));
+                data.Add((mapIcon, Spot(obj.Position.X, obj.Position.Z), $"npc {NpcLabel(obj.BaseId, obj.Name.ToString())} (nameplate {icon})", 0f));
             else
                 noMapIcon.Add($"{icon} {obj.Name}");
         }
@@ -2263,7 +2270,7 @@ internal sealed class MinimapModule : IDisposable
             var angle = EdgeAngle(offset);
             var reach = MathF.Max(half - (isFlag ? FlagInset : PartyInset) * addonScale, 0f);   // The square where the whole icon fits.
             if (MathF.Abs(offset.X) > reach || MathF.Abs(offset.Y) > reach)
-                edgeData.Add((icon, angle, isFlag));
+                edgeData.Add((icon, angle, isFlag, label));
             else
                 inside.Add((icon, spot, label));
         }
@@ -2274,7 +2281,8 @@ internal sealed class MinimapModule : IDisposable
             if (member.Name.ToString() == ownName || member.Territory.RowId != (uint)Plugin.ClientState.TerritoryType)
                 continue;
 
-            Place(PartyIcon, Spot(member.Position.X, member.Position.Z), member.Name.ToString(), false);
+            // The name shown is the one of streamer mode when it is on, as everywhere else in NahjaUI.
+            Place(PartyIcon, Spot(member.Position.X, member.Position.Z), NahjaUI.Game.StreamerMode.Name(member.Name.ToString(), true, member.EntityId), false);
         }
 
         // Only when the flag is on this map.
@@ -2290,7 +2298,7 @@ internal sealed class MinimapModule : IDisposable
     }
 
     // The markers at the edge: the icon, the angle (clockwise from up) of its direction and whether it is the flag.
-    private readonly List<(uint Icon, float Angle, bool Flag)> edgeData = new();
+    private readonly List<(uint Icon, float Angle, bool Flag, string Label)> edgeData = new();
 
     // What is drawn of a marker at the edge: only its icon (the icon of a member 1.6 times its size and half transparent; the icon of the flag normal). The disc and the arrow that
     // the window's pieces also have were tried (23:59-00:11) and came out as a rectangle of the texture next to the icon in the video of the game: they are not drawn.
@@ -2307,10 +2315,14 @@ internal sealed class MinimapModule : IDisposable
             var spot = direction * EdgeDistance(direction, half);
             var reach = MathF.Max(half - inset, 0f);
             spot = new Vector2(Math.Clamp(spot.X, -reach, reach), Math.Clamp(spot.Y, -reach, reach));
+            var size = edge.Flag ? 20f * unit : 20f * 1.6f * unit;
             if (edge.Flag)
-                DrawIcon(drawList, edge.Icon, center + spot, 20f * unit);
+                DrawIcon(drawList, edge.Icon, center + spot, size);
             else
-                DrawIcon(drawList, edge.Icon, center + spot, 20f * 1.6f * unit, 0f, 127f / 255f);
+                DrawIcon(drawList, edge.Icon, center + spot, size, 0f, 127f / 255f);
+
+            if (edge.Label.Length > 0)
+                hoverItems.Add((center + spot, edge.Label, size / 2f));
         }
     }
 
@@ -2350,6 +2362,53 @@ internal sealed class MinimapModule : IDisposable
 
             found.Add($"object scan: window icon {sprite.IconId} is on \"{obj.Name}\" ({obj.ObjectKind}, nameplate {plate}): value found at {(hits.Count == 0 ? "no offset" : string.Join(", ", hits))}");
         }
+    }
+
+    // The NPCs that give leves are named by what they give in the game's tooltip ("Levemete", "Grand Company Leves"), not by their own name: their data in the sheet of NPCs
+    // (ENpcBase) lists the events they hold, and one of them is a row of the sheet of leve assignments, whose Type is that text.
+    private static readonly Dictionary<uint, string> npcLabels = new();
+
+    private const uint GuildhestsText = 3165;   // "Guildhests" in the game's table of texts.
+
+    private static string NpcLabel(uint baseId, string name)
+    {
+        if (npcLabels.TryGetValue(baseId, out var known))
+            return known.Length > 0 ? known : name;
+
+        var label = string.Empty;
+        try
+        {
+            var npcs = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ENpcBase>();
+            var assignments = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.GuildleveAssignment>();
+            var guildhests = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.GuildOrderGuide>();
+            var texts = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Addon>();
+            if (npcs != null && assignments != null && npcs.TryGetRow(baseId, out var npc))
+            {
+                foreach (var data in npc.ENpcData)
+                {
+                    if (data.RowId != 0 && assignments.TryGetRow(data.RowId, out var assignment) && assignment.Type.ToString() is { Length: > 0 } type)
+                    {
+                        label = type;
+                        break;
+                    }
+
+                    // The NPCs of the guildhests (Tiroro, a "Battlewarden"): one of their events is a row of the sheet of guildhest guides, and the game's tooltip says "Guildhests"
+                    // (the text of that row of the table of texts of the game, Addon 3165).
+                    if (data.RowId != 0 && guildhests != null && guildhests.HasRow(data.RowId) && texts != null && texts.TryGetRow(GuildhestsText, out var text) && text.Text.ToString() is { Length: > 0 } guildhest)
+                    {
+                        label = guildhest;
+                        break;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            label = string.Empty;
+        }
+
+        npcLabels[baseId] = label;
+        return label.Length > 0 ? label : name;
     }
 
     private Dictionary<uint, uint> NameplateToMapIcon()
@@ -2589,6 +2648,29 @@ internal sealed class MinimapModule : IDisposable
             if (sprites[i].IconId == PlayerIcon)
                 continue;
 
+            // The other players of a Frontline (and the like): the game draws them only as nodes of its own window (AgentMap.MiniMapMarkers is empty there), so they are
+            // taken from the window as they are, with the icon the game gives them (the game tells friends from enemies by the icon). The few that the data of the
+            // events also knows are already drawn underneath, so a copy that sits on one of those is left out.
+            if (replaced[i] < 0 && PvpPlayerIcons.Contains(sprites[i].IconId))
+            {
+                // The window placed it for its own zoom; NahjaUI's zoom is its own, so its distance from the middle is scaled by the difference (the size stays).
+                var middle = (min + max) / 2f;
+                var ratio = gameImageUnit > 0f ? mapImageUnit / gameImageUnit : 1f;
+                var placed = sprites[i] with { Center = middle + (sprites[i].Center - middle) * ratio };
+                var duplicated = false;
+                for (var n = 0; n < fromData.Count && !duplicated; n++)
+                    duplicated = fromData[n].Icon == sprites[i].IconId && (fromData[n].Spot - placed.Center).Length() < iconPx * 0.6f;
+
+                if (!duplicated)
+                {
+                    DrawSprite(drawList, placed);
+                    if (EventMarkerName(placed.IconId, (placed.Center - middle).Length() / ((mapDataOk ? mapSizeFactor : sizeFactor) * mapImageUnit)) is { Length: > 0 } name)
+                        hoverItems.Add((placed.Center, name, iconPx / 2f));
+                }
+
+                continue;
+            }
+
             if (replaced[i] >= 0 && fromData[replaced[i]].Source.StartsWith("event ", StringComparison.Ordinal))
                 continue;   // Already drawn underneath.
 
@@ -2666,6 +2748,43 @@ internal sealed class MinimapModule : IDisposable
         drawList.PopClipRect();
     }
 
+    // The name of a marker that only the window draws: the event marker of the agent with the same icon that is at the same distance from the player (the turn of the
+    // picture does not matter for a distance). When the marker is a FATE (type 1) its data is the number of the FATE, and the name is the one of the game's table.
+    private static unsafe string EventMarkerName(uint icon, float yalms)
+    {
+        try
+        {
+            var agent = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
+            if (agent == null || Plugin.ObjectTable.LocalPlayer is not { } player)
+                return string.Empty;
+
+            var best = -1;
+            var bestDifference = 2f;
+            for (var i = 0; i < agent->EventMarkers.Count && i < 200; i++)
+            {
+                var marker = agent->EventMarkers[i];
+                if (marker.IconId != icon || marker.MarkerType != 1)
+                    continue;
+
+                var difference = MathF.Abs(new Vector2(marker.Position.X - player.Position.X, marker.Position.Z - player.Position.Z).Length() - yalms);
+                if (difference < bestDifference)
+                {
+                    best = i;
+                    bestDifference = difference;
+                }
+            }
+
+            if (best >= 0 && Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Fate>() is { } fates && fates.TryGetRow(agent->EventMarkers[best].DataId, out var fate))
+                return fate.Name.ToString();
+        }
+        catch
+        {
+            // A read of the game's list: a failure gives no tooltip.
+        }
+
+        return string.Empty;
+    }
+
     // One picture of the map: an icon of the game or a part of a texture of the game, turned if the game turns it.
     private static void DrawSprite(ImDrawListPtr drawList, MapSprite sprite)
     {
@@ -2700,6 +2819,7 @@ internal sealed class MinimapModule : IDisposable
     private const uint PlayerIcon = 60443;   // The arrow of the player on the map.
     private const uint PetIcon = 60961;     // The icon of the pet of the player.
     private const byte PetSubKind = 3;       // The kind of battle NPC the pets are (seen in the dumps).
+    private static readonly HashSet<uint> PvpPlayerIcons = new() { 60458, 60358, 60359, 60360, 60361, 60585, 60586, 60587, 60588, 60589, 60590, 60591, 60592, 60572, 60574, 60598, 60624, 60626, 60628, 60630 };   // What the window draws and the data does not know (60458: the FATEs that an NPC has to start, e.g. "Svara's Flight" in Coerthas, whose event marker comes with map 0 together with those of other zones; and in a Frontline: the dots of the other players and the bases and flags (triangles, squares, pentagons), seen in the dumps of the zone.
     private const uint PartyIcon = 60421;    // The icon of each of the other members of the party (seen on the window's nodes).
     private const uint FateFrameIcon = 60496;   // The frame under the icon of every FATE on the map.
     private readonly Dictionary<ushort, uint> fateKindIcons = new();
@@ -2707,7 +2827,17 @@ internal sealed class MinimapModule : IDisposable
 
     private static void DrawIcon(ImDrawListPtr drawList, uint iconId, Vector2 center, float size, float turn = 0f, float alpha = 1f)
     {
-        var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
+        // Some ids that the markers carry are not icons of the game (the area of a FATE, 60493): the game throws for them and that took the whole map down for the frame.
+        IDalamudTextureWrap texture;
+        try
+        {
+            texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
         var half = new Vector2(size / 2f);
         var tint = alpha >= 1f ? 0xFFFFFFFFu : Pack(1f, 1f, 1f, alpha);
         if (turn == 0f)
@@ -3044,8 +3174,23 @@ internal sealed class MinimapModule : IDisposable
         return name;
     }
 
+    private static string FateName(uint fateId)
+    {
+        try
+        {
+            return Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Fate>() is { } fates && fates.TryGetRow(fateId, out var fate) ? fate.Name.ToString() : string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
     private static string? LabelOf(string source)
     {
+        if (source.StartsWith("fatestart ", StringComparison.Ordinal))
+            return source.Substring(10);
+
         if (source.StartsWith("agent ", StringComparison.Ordinal))
         {
             var open = source.IndexOf('(');

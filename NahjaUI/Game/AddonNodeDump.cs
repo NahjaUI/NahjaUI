@@ -280,7 +280,7 @@ internal static class AddonNodeDump
                     else if (text != null)
                         tip = $"(no readable text, length {text->StringLength})";
 
-                    lines.Add($"  {i,3}  icon {e.IconId}  pos {e.Position.X:0.0},{e.Position.Y:0.0},{e.Position.Z:0.0}  radius {e.Radius:0.0}  map {e.MapId}  type {e.MarkerType}  data {e.DataId}  level {e.LevelId}  state {e.EventState}  flags {e.Flags}  \"{tip}\"");
+                    lines.Add($"  {i,3}  icon {e.IconId}  pos {e.Position.X:0.0},{e.Position.Y:0.0},{e.Position.Z:0.0}  radius {e.Radius:0.0}  map {e.MapId}  type {e.MarkerType}  data {e.DataId}  level {e.LevelId}  territory {e.TerritoryTypeId}  zone {e.PlaceNameZoneId}  state {e.EventState}  flags {e.Flags}  \"{tip}\"");
                 }
             }
             catch (Exception exception)
@@ -326,7 +326,9 @@ internal static class AddonNodeDump
             for (var i = 0; i < Math.Min((int)agent->TempMapMarkerCount, temp.Length); i++)
             {
                 var t = temp[i];
-                lines.Add($"  {i,3}  icon {t.MapMarker.IconId}  type {t.Type}  style {t.StyleFlags}  raw {t.MapMarker.X},{t.MapMarker.Y}");
+                var tooltip = t.TooltipText;
+                var tooltipText = GameText(&tooltip);
+                lines.Add($"  {i,3}  icon {t.MapMarker.IconId}  type {t.Type}  style {t.StyleFlags}  raw {t.MapMarker.X},{t.MapMarker.Y}  secondary {t.MapMarker.SecondaryIconId}  scale {t.MapMarker.Scale}  iconFlags {t.MapMarker.IconFlags}  subtext style {t.MapMarker.SubtextStyle}/{t.MapMarker.SubtextOrientation}  index {t.MapMarker.Index}  tooltip \"{Escape(tooltipText)}\"");
             }
 
             lines.Add("-- MapMarkers (index  dataType/key  icon  X,Y raw)");
@@ -474,6 +476,18 @@ internal static class AddonNodeDump
             var textNode = node->GetAsAtkTextNode();
             if (textNode != null)
                 text += $"  text \"{Escape(textNode->NodeText.ToString().Replace("\n", "\\n"))}\"  font {(int)textNode->FontType} / {textNode->FontSize}  color {textNode->TextColor.R},{textNode->TextColor.G},{textNode->TextColor.B},{textNode->TextColor.A}  edge {textNode->EdgeColor.R},{textNode->EdgeColor.G},{textNode->EdgeColor.B},{textNode->EdgeColor.A}";
+        }
+
+        // The events the node answers to (type/param, as the game registered them): what a click on it sends to the window.
+        var firstEvent = node->AtkEventManager.Event;
+        if (firstEvent != null)
+        {
+            var chain = new System.Text.StringBuilder("  events");
+            var guard = 0;
+            for (var e = firstEvent; e != null && guard < 16; e = e->NextEvent, guard++)
+                chain.Append($" {e->State.EventType}/{e->Param}");
+
+            text += chain.ToString();
         }
 
         // Images and nine-grids: which picture (an icon of the game, or a texture file and the part of it) and how it is tinted.

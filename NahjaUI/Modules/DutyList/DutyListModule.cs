@@ -8,6 +8,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Interface.GameFonts;
+using Dalamud.Interface.Textures;
 using Dalamud.Interface.ManagedFontAtlas;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.System.String;
@@ -395,11 +396,13 @@ internal sealed class DutyListModule : IDisposable
     }
 
     // Cleans a text like Clean does and, when the game colours parts of it, tells the colour of each character.
-    private static string ParseColors(string raw, out ColorMap? map)
+    // dropSymbols: the symbols of the game's font (private-use characters, like the icon of your own company in front of its name in a Frontline) are left out, since
+    // our font cannot draw them and they would show as "?".
+    private static string ParseColors(string raw, out ColorMap? map, bool dropSymbols = false)
     {
         map = null;
         if (raw.IndexOf('\u0002') < 0)
-            return Clean(raw);
+            return DropSymbols(Clean(raw), dropSymbols);
 
         var text = new StringBuilder(raw.Length);
         var foreground = new List<uint>(raw.Length);
@@ -449,7 +452,7 @@ internal sealed class DutyListModule : IDisposable
                 continue;
             }
 
-            if (c == '\n' || c >= 0x20)
+            if ((c == '\n' || c >= 0x20) && !(dropSymbols && c >= 0xE000 && c <= 0xF8FF))
             {
                 text.Append(c);
                 foreground.Add(currentFg);
@@ -460,7 +463,7 @@ internal sealed class DutyListModule : IDisposable
         }
 
         if (!colored)
-            return Clean(raw);
+            return DropSymbols(Clean(raw), dropSymbols);
 
         // Trimmed like Clean does, keeping the colours of what stays.
         var first = 0;
@@ -477,6 +480,21 @@ internal sealed class DutyListModule : IDisposable
 
         map = new ColorMap(foreground.GetRange(first, count).ToArray(), glow.GetRange(first, count).ToArray());
         return text.ToString(first, count);
+    }
+
+    private static string DropSymbols(string text, bool drop)
+    {
+        if (!drop)
+            return text;
+
+        var builder = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (c < 0xE000 || c > 0xF8FF)
+                builder.Append(c);
+        }
+
+        return builder.ToString().Trim();
     }
 
     // The private-use characters at the start (the symbols of the game's font) and the text after them.
@@ -751,7 +769,8 @@ internal sealed class DutyListModule : IDisposable
     private const int DutyItemStrings = 163;      // 163 and 164: label and tooltip of the duty item
     private const int DutyObjectiveStrings = 165; // 165..174
     private const int MaxLines = 10;
-    private const int WorldVisitState = 513;      // the value of number 4 seen while travelling to another world (one dump: the title is string 210 and the lines are strings 0 to 4)
+    private const string AverageWaitText = "Average Wait Time";   // The second half of the queue message in English; in another language the message stays on one line.
+    private const int WorldVisitState = 513;      // the value of number 4 seen while travelling to another world (the title is string 210; the lines are strings 0 to 4 and the messages strings 5 to 8)
     private const int WorldVisitTitleString = 210;
     private const int FateTitleString = 185;      // 185 title, 186 description, 187 level, 188 clock, 189 button of Level Sync, 190..199 objectives
     private const int FateObjectiveStrings = 190;
@@ -760,11 +779,11 @@ internal sealed class DutyListModule : IDisposable
     // Packed the way ImGui wants it (alpha, blue, green, red).
     private sealed record ColorMap(uint[] Fg, uint[] Glow);
 
-    private sealed record QuestBlock(string Title, string Symbols, List<string> Lines, List<ColorMap?>? LineColors = null);
+    private sealed record QuestBlock(string Title, string Symbols, List<string> Lines, List<ColorMap?>? LineColors = null, uint Icon = 0);
 
     private sealed record ObjectiveLine(string Text, bool Done, ColorMap? Colors = null);
 
-    private sealed record DutyBlock(string Title, string Timer, List<ObjectiveLine> Objectives, string Description = "", string Note = "");
+    private sealed record DutyBlock(string Title, string Timer, List<ObjectiveLine> Objectives, string Description = "", string Note = "", bool Queue = false);
 
     // A FATE: the title, its level and clock, the text of the button of Level Sync (empty when it has none), what it asks for (a bar of progress from 0 to 1 when the game gives one; -1 when not) and its description.
     private sealed record FateObjective(string Text, float Progress);
@@ -866,7 +885,7 @@ internal sealed class DutyListModule : IDisposable
             // What the list has that NahjaUI does not know is not a reason to hide the list: it is drawn anyway and the menu says what it was (to find out what is missing).
             var unsupported = string.Empty;
             var state = n[4];
-            if (state != 0 && state != 2 && state != WorldVisitState)
+            if (state != 0 && state != 1 && state != 2 && state != WorldVisitState)
                 unsupported += "state " + state + "; ";
 
             // (The icons of the duty section, 131 to 135, and the mark of a bonus FATE are not drawn, but the texts around them are.)
@@ -909,21 +928,51 @@ internal sealed class DutyListModule : IDisposable
                     if (!AllGlyphs(title) || lines.Exists(l => !AllGlyphs(l)))
                         unsupported += "a letter the font lacks (quest); ";
 
-                    quests.Add(new QuestBlock(title, symbols, lines, lineColors));
+                    // The icon of the quest at the end of its row (numbers 9 and on: the game changes it when the quest can be handed in, among other things).
+                    quests.Add(new QuestBlock(title, symbols, lines, lineColors, n[9 + i] > 0 ? (uint)n[9 + i] : 0u));
                 }
             }
 
             DutyBlock? duty = null;
-            if (state == WorldVisitState)
+            if (state == WorldVisitState || state == 1)
             {
                 var visitTitle = Clean(Str(strings, WorldVisitTitleString));
                 var visitLines = new List<ObjectiveLine>();
                 var visitGlyphs = AllGlyphs(visitTitle);
-                for (var i = 0; i < 5; i++)
+                // Number 5 is how many lines of destination there are (strings 0 to 4) and number 6 how many messages come after them (strings 5 to 8: an empty one that only
+                // leaves a gap, "Position in Queue: 3" and "Time Elapsed: 0:03 Average Wait Time: Less than 5m"; two dumps while waiting to travel). The messages that
+                // are not counted keep old text, so only the counted ones are read.
+                var destinationLines = n[5] > 0 ? Math.Min(n[5], 5) : 5;
+                var messageLines = Math.Clamp(n[6], 0, 4);
+                for (var i = 0; i < destinationLines + messageLines; i++)
                 {
-                    var line = ParseColors(Str(strings, i), out var lineMap);
+                    var index = i < destinationLines ? i : 5 + (i - destinationLines);
+                    var raw = Str(strings, index);
+
+                    // The line of roles of a queue has the icons of the game's font (macro 0x12) between its numbers; they are not drawn yet, so the line is left out and the menu says so.
+                    if (raw.Contains("\u0002\u0012"))
+                    {
+                        unsupported += "the role icons of the duty queue; ";
+                        continue;
+                    }
+
+                    var line = ParseColors(raw, out var lineMap);
                     if (line.Length == 0)
                         continue;
+
+                    // "Time Elapsed: 0:03" and "Average Wait Time: Less than 5m" come in one string; they go on two lines (the game's own text joins them with a space or a slash).
+                    var waitCut = lineMap == null ? line.IndexOf(AverageWaitText, StringComparison.Ordinal) : -1;
+                    if (waitCut > 0)
+                    {
+                        var elapsed = line[..waitCut].TrimEnd(' ', '/', '\n');
+                        var average = line[waitCut..];
+                        visitGlyphs &= AllGlyphs(elapsed) && AllGlyphs(average);
+                        if (elapsed.Length > 0)
+                            visitLines.Add(new ObjectiveLine(elapsed, false));
+
+                        visitLines.Add(new ObjectiveLine(average, false));
+                        continue;
+                    }
 
                     visitGlyphs &= AllGlyphs(line);
                     visitLines.Add(new ObjectiveLine(line, false, lineMap));
@@ -932,7 +981,8 @@ internal sealed class DutyListModule : IDisposable
                 if (!visitGlyphs)
                     unsupported += "a letter the font lacks (world visit); ";
 
-                duty = new DutyBlock(visitTitle, string.Empty, visitLines);
+                // Queue also for the world visit: its title makes the game's own list show its window of position and wait (WorldTravelFinderStatus; recorded), as the title of the duty queue shows the Duty Finder's.
+                duty = new DutyBlock(visitTitle, string.Empty, visitLines, Queue: true);
             }
             // The duty section is on in a duty (state 2) and also in a leve (state 0, with the section on: its description is string 160 and a note goes after the objectives).
             else if (state == 2 || n[129] != 0)
@@ -948,7 +998,7 @@ internal sealed class DutyListModule : IDisposable
                     if (type != 0 && type != 1 && type != 2 && type != 4)
                         unsupported += "objective type " + type + "; ";
 
-                    var text = ParseColors(Str(strings, DutyObjectiveStrings + i), out var objectiveMap);
+                    var text = ParseColors(Str(strings, DutyObjectiveStrings + i), out var objectiveMap, true);
                     if (!AllGlyphs(text))
                         unsupported += "a letter the font lacks (objective); ";
 
@@ -1010,6 +1060,9 @@ internal sealed class DutyListModule : IDisposable
 
     // The id of each tracked quest by its name (the name comes from the Quest sheet: the tracked quest itself arrives with no text), to know which quest a title is.
     private readonly Dictionary<string, ushort> questIds = new();
+
+    // The same for the levequests the game tracks (the tracked entry of a leve has the id of the leve and no name; its name comes from the Leve sheet).
+    private readonly Dictionary<string, ushort> leveIds = new();
     private ulong questIdsSignature;
 
     private unsafe void RefreshQuestIds()
@@ -1030,13 +1083,23 @@ internal sealed class DutyListModule : IDisposable
 
         questIdsSignature = signature;
         questIds.Clear();
+        leveIds.Clear();
 
         try
         {
             var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Quest>();
+            var leveSheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Leve>();
             for (var i = 0; i < count; i++)
             {
                 var id = (tracked.First + i)->QuestId;
+                if ((tracked.First + i)->LeveAssignmentType != 0)
+                {
+                    if (leveSheet.TryGetRow(id, out var leve))
+                        leveIds[leve.Name.ToString().Trim()] = id;
+
+                    continue;
+                }
+
                 if (sheet.TryGetRow(65536u + id, out var row))
                     questIds[SplitSymbols(row.Name.ToString(), out _).Trim()] = id;
             }
@@ -1045,6 +1108,7 @@ internal sealed class DutyListModule : IDisposable
         {
             // Without names no title can be matched: the list is drawn, only the clicks are off.
             questIds.Clear();
+            leveIds.Clear();
         }
     }
 
@@ -1059,6 +1123,69 @@ internal sealed class DutyListModule : IDisposable
         var list = Plugin.GameGui.GetAddonByName("_ToDoList");
         var listId = list.IsNull ? (ushort)0 : ((AtkUnitBase*)list.Address)->Id;
         agent->OpenForQuest(questId, 1, listId);
+    }
+
+    // The same for a levequest (recorded in the game's own list: the Journal is opened with the id of the leve and the type 2; the block of the leve that has the timer
+    // calls it with 0 as its fourth value and the row of the leve among the quests with the id of the list's window).
+    private static unsafe void OpenLeveJournal(ushort leveId, bool timerBlock)
+    {
+        var agent = AgentQuestJournal.Instance();
+        if (agent == null)
+            return;
+
+        var list = Plugin.GameGui.GetAddonByName("_ToDoList");
+        var listId = timerBlock || list.IsNull ? (ushort)0 : ((AtkUnitBase*)list.Address)->Id;
+        agent->OpenForQuest(leveId, 2, listId);
+    }
+
+    // The map of a levequest: type "quest log" with the zone and the map of the place the leve starts at (the Leve sheet says it with its start level) and the name of the leve,
+    // as in the game's own call. A second click closes the map.
+    private static unsafe void OpenLeveOnMap(ushort leveId)
+    {
+        var map = AgentMap.Instance();
+        if (map == null)
+            return;
+
+        var key = (ushort)(leveId | 0x8000);
+        if (Visible("AreaMap") && mapQuest == key)
+        {
+            map->AgentInterface.Hide();
+            mapQuest = 0;
+            return;
+        }
+
+        string name;
+        uint territory;
+        uint mapId;
+        try
+        {
+            var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Leve>();
+            if (!sheet.TryGetRow(leveId, out var row) || row.LevelStart.RowId == 0 || row.LevelStart.ValueNullable is not { } level)
+                return;
+
+            name = row.Name.ToString();
+            mapId = level.Map.RowId;
+            territory = level.Territory.RowId;
+            if (mapId == 0)
+                return;
+        }
+        catch (Exception exception)
+        {
+            Plugin.Log.Warning(exception, "Duty list: the place of the levequest could not be read.");
+            return;
+        }
+
+        var list = Plugin.GameGui.GetAddonByName("_ToDoList");
+        var title = Utf8String.FromString(name);
+        var info = stackalloc OpenMapInfo[1];
+        info->Type = MapType.QuestLog;
+        info->AddonId = list.IsNull ? 0u : ((AtkUnitBase*)list.Address)->Id;
+        info->TerritoryId = territory;
+        info->MapId = mapId;
+        info->TitleString = *title;
+        map->OpenMap(info);
+        title->Dtor();
+        mapQuest = key;
     }
 
     // The button of Level Sync of a FATE. What the game's own button does when it is clicked was recorded (Debug, "Record the clicks on this window"): the window "_ToDoList"
@@ -1110,6 +1237,67 @@ internal sealed class DutyListModule : IDisposable
         ((AtkEventListener*)addon)->ReceiveEvent(AtkEventType.ButtonClick, LevelSyncEventParam, atkEvent, (AtkEventData*)dataMemory);
     }
 
+    // The title of the duty queue ("Duty Finder"). Recorded in the game's own list: a click on its title makes the window "_ToDoList" receive a click (type 4, parameter 6, the target
+    // being a collision node of the list) that shows and hides the window "ContentsFinderStatus"; the game calls no function we know of. The same event is made here and sent to the
+    // list, as with Level Sync. Nothing is done when the node is not found.
+    private static unsafe void PressDutyFinderTitle()
+    {
+        var list = Plugin.GameGui.GetAddonByName("_ToDoList");
+        if (list.IsNull)
+            return;
+
+        var addon = (AtkUnitBase*)list.Address;
+        var count = Math.Min((int)addon->UldManager.NodeListCount, 200);
+        for (var i = 0; i < count; i++)
+        {
+            var node = addon->UldManager.NodeList[i];
+            if (node == null || (int)node->Type < 1000)
+                continue;
+
+            var component = ((AtkComponentNode*)node)->Component;
+            if (component == null)
+                continue;
+
+            var inner = Math.Min((int)component->UldManager.NodeListCount, 50);
+            for (var j = 0; j < inner; j++)
+            {
+                var child = component->UldManager.NodeList[j];
+                if (child == null || child->NodeId != DutyFinderCollisionNodeId || !child->IsVisible())
+                    continue;
+
+                // Only the collision whose event has the parameter of the Duty Finder title.
+                var found = false;
+                for (var e = child->AtkEventManager.Event; e != null; e = e->NextEvent)
+                    found |= e->Param == DutyFinderEventParam;
+
+                if (!found)
+                    continue;
+
+                var eventMemory = stackalloc byte[0x80];
+                for (var k = 0; k < 0x80; k++)
+                    eventMemory[k] = 0;
+
+                var atkEvent = (AtkEvent*)eventMemory;
+                atkEvent->Target = (AtkEventTarget*)child;
+                atkEvent->Listener = (AtkEventListener*)addon;
+                atkEvent->Param = DutyFinderEventParam;
+                eventMemory[0x28] = (byte)AtkEventType.MouseUp;
+                eventMemory[0x2A] = 0x84;
+                eventMemory[0x2B] = 0x01;
+
+                var dataMemory = stackalloc byte[0x40];
+                for (var k = 0; k < 0x40; k++)
+                    dataMemory[k] = 0;
+
+                ((AtkEventListener*)addon)->ReceiveEvent(AtkEventType.MouseUp, DutyFinderEventParam, atkEvent, (AtkEventData*)dataMemory);
+                return;
+            }
+        }
+    }
+
+    private const uint DutyFinderCollisionNodeId = 15;
+    private const int DutyFinderEventParam = 6;
+
     // The click on the name of the duty opens and closes the game's duty information window (found by recording the game's own list: the window "ContentsFinderMenu" is shown and hidden).
     private static unsafe void ToggleDutyInformation()
     {
@@ -1129,23 +1317,6 @@ internal sealed class DutyListModule : IDisposable
 
     // The quest whose place is on the map because of a click here: a second click on it closes the map (the game's own list does the same).
     private static ushort mapQuest;
-
-    // Automatic justification: the game keeps a flag "aligned to the right" in its own list (at 0x4D7 of the window, as FFXIVClientStructs documents it); when it cannot be read, the side of the screen decides.
-    private static unsafe bool AutomaticToRight(bool fallback)
-    {
-        try
-        {
-            var pointer = Plugin.GameGui.GetAddonByName("_ToDoList");
-            if (pointer.IsNull)
-                return fallback;
-
-            return *((byte*)pointer.Address + 0x4D7) != 0;
-        }
-        catch
-        {
-            return fallback;
-        }
-    }
 
     private static unsafe bool Visible(string name)
     {
@@ -1225,7 +1396,7 @@ internal sealed class DutyListModule : IDisposable
         return false;
     }
 
-    private readonly record struct Row(string Text, string Symbols, float Y, float Indent, float Cap, OverlayFont Font, Vector4 Color, bool Right, ushort QuestId, int Click, uint[]? Fg = null, uint[]? Glow = null, bool TitleEdge = false, float Bar = -1f, float IndentRight = float.NaN);
+    private readonly record struct Row(string Text, string Symbols, float Y, float Indent, float Cap, OverlayFont Font, Vector4 Color, bool Right, ushort QuestId, int Click, uint[]? Fg = null, uint[]? Glow = null, bool TitleEdge = false, float Bar = -1f, float IndentRight = float.NaN, uint Icon = 0);
 
     // NahjaUI's own colours, the ones the rest of the interface uses (they follow the global colours): titles in the gold of the levels, everything else in the normal text colour.
     private static Vector4 TitleColor => GlobalColors.Current.LevelText;
@@ -1299,55 +1470,58 @@ internal sealed class DutyListModule : IDisposable
 
         if (data.Fate is { } fate)
         {
-            if (fate.Title.Length > 0)
-                Add(fate.Title, string.Empty, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, 0, 0, width, null, true);
-
-            y += titleGapPx;
-
-            // The level and the clock go on the same line, the clock after the level (before it when the text is justified to the right).
-            if (fate.Level.Length > 0 || fate.Timer.Length > 0)
+            // The clock goes right after the title of the FATE (before it when the text is justified to the right), on the same line and with the size of the title, like the duty.
+            var fateClockGap = Gap(cap);
+            var fateTimerWidth = 0f;
+            if (fate.Timer.Length > 0)
             {
-                var fateClockGap = Gap(detailCap);
-                var fateTimerWidth = 0f;
-                if (fate.Timer.Length > 0)
-                {
-                    using var clockFace = plugin.Fonts.PushCap(OverlayFont.NahjaDisplayBold, detailCap);
-                    fateTimerWidth = TabularWidth(clockFace, fate.Timer);
-                }
+                using var clockFace = plugin.Fonts.PushCap(OverlayFont.NahjaDisplayBold, cap);
+                fateTimerWidth = TabularWidth(clockFace, fate.Timer);
+            }
 
-                var fateLine = y;
-                var levelWidth = 0f;
-                if (fate.Level.Length > 0)
+            var fateLine = y;
+            var fateTitleWidth = 0f;
+            if (fate.Title.Length > 0)
+            {
+                var before = rows.Count;
+                Add(fate.Title, string.Empty, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, 0, 0, width - (fate.Timer.Length > 0 ? fateTimerWidth + fateClockGap : 0f), null, true);
+                if (rows.Count > before)
                 {
-                    var before = rows.Count;
-                    Add(fate.Level, string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, 0f, false, 0, 0, width - (fate.Timer.Length > 0 ? fateTimerWidth + fateClockGap : 0f));
-                    if (rows.Count > before)
-                    {
-                        using var levelFace = plugin.Fonts.PushCap(OverlayFont.NahjaDisplay, detailCap);
-                        levelWidth = levelFace.Width(rows[before].Text);
-                        // Justified to the right the clock goes at the edge and the level before it: the level is always the one on the left, as in the game.
-                        rows[before] = rows[before] with { IndentRight = fate.Timer.Length > 0 ? fateTimerWidth + fateClockGap : 0f };
-                    }
-                }
-
-                if (fate.Timer.Length > 0)
-                {
-                    var after = y;
-                    y = fateLine;
-                    Add(fate.Timer, string.Empty, detailCap, OverlayFont.NahjaDisplayBold, White, levelWidth > 0f ? levelWidth + fateClockGap : 0f, false, 0, 0, width + fateTimerWidth + fateClockGap);
-                    y = Math.Max(after, y);
-                    rows[^1] = rows[^1] with { IndentRight = 0f };
+                    using var titleFace = plugin.Fonts.PushCap(OverlayFont.NahjaDisplay, cap);
+                    fateTitleWidth = titleFace.Width(rows[before].Text);
                 }
             }
 
-            // The parts inside the FATE are separated by "Title to description"; "Quest spacing" is only between blocks (the whole FATE is one block).
+            if (fate.Timer.Length > 0)
+            {
+                var after = y;
+                y = fateLine;
+                Add(fate.Timer, string.Empty, cap, OverlayFont.NahjaDisplayBold, White, fateTitleWidth > 0f ? fateTitleWidth + fateClockGap : 0f, false, 0, 0, width + fateTimerWidth + fateClockGap);
+                y = Math.Max(after, y);
+            }
+
+            // The FATE is two blocks: the title with its clock and the level, and then the button of Level Sync, the bars and the description.
+            // Inside a block the parts are separated by "Title to description"; between the two blocks (and after the second) goes "Quest spacing", like between quests.
             var fatePartGap = titleGapPx;
-            y += fatePartGap;
+            var fateQuestGap = MathF.Round(Math.Clamp(settings.QuestGapPx, 0, 40) * scale);
+            var secondBlock = fate.Sync.Length > 0 || fate.Description.Length > 0;
+            foreach (var objective in fate.Objectives)
+                secondBlock |= objective.Text.Length > 0 || objective.Progress >= 0f;
+
+            // The level is on its own line, with the size of the description.
+            if (fate.Level.Length > 0)
+            {
+                y += fatePartGap;
+                Add(fate.Level, string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, 0f, false, 0, 0, width);
+            }
+
+            if (secondBlock)
+                y += fateQuestGap;
 
             // The button of Level Sync: a click here makes the game's own button receive the click it would get (see PressLevelSync).
             if (fate.Sync.Length > 0)
             {
-                Add(fate.Sync, string.Empty, detailCap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, 0, 4, width);
+                Add(fate.Sync, string.Empty, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, 0, 4, width);
                 y += fatePartGap;
             }
 
@@ -1388,7 +1562,9 @@ internal sealed class DutyListModule : IDisposable
                 if (duty.Title.Length > 0)
                 {
                     var before = rows.Count;
-                    Add(duty.Title, string.Empty, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, 0, 3, width - (duty.Timer.Length > 0 ? timerWidth + clockGap : 0f), null, true);
+                    // The title of a levequest with its timer opens the Journal at the leve; any other duty opens the duty information.
+                    leveIds.TryGetValue(duty.Title.Trim(), out var dutyLeve);
+                    Add(duty.Title, string.Empty, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, dutyLeve, duty.Queue ? 8 : dutyLeve != 0 ? 5 : 3, width - (duty.Timer.Length > 0 ? timerWidth + clockGap : 0f), null, true);
                     if (rows.Count > before)
                     {
                         using var titleFace = plugin.Fonts.PushCap(OverlayFont.NahjaDisplay, cap);
@@ -1416,17 +1592,32 @@ internal sealed class DutyListModule : IDisposable
             if (duty.Note.Length > 0)
                 Add(duty.Note, string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, indent, false, 0, 0, width);
 
-            y += Gap(cap);
+            // The duty (or the world visit) is one block, like a FATE: "Title to description" inside it and "Quest spacing" after it.
+            y += MathF.Round(Math.Clamp(settings.QuestGapPx, 0, 40) * scale);
         }
 
         foreach (var quest in data.Quests)
         {
             questIds.TryGetValue(quest.Title.Trim(), out var questId);
-            Add(quest.Title, quest.Symbols, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, questId, questId != 0 ? 1 : 0, width, null, true);
+            leveIds.TryGetValue(quest.Title.Trim(), out var leveId);
+            if (questId != 0)
+                leveId = 0;
+
+            // A levequest among the quests: its title opens the Journal at the leve (click 6) and its description the map (click 7), like those of a quest.
+            var titleClick = questId != 0 ? 1 : leveId != 0 ? 6 : 0;
+            var detailClick = questId != 0 ? 2 : leveId != 0 ? 7 : 0;
+            if (questId == 0)
+                questId = leveId;
+
+            var questRow = rows.Count;
+            Add(quest.Title, quest.Symbols, cap, OverlayFont.NahjaDisplay, TitleColor, 0f, false, questId, titleClick, width - (quest.Symbols.Length > 0 ? MathF.Round(cap * scale * 1.5f) : 0f), null, true);
+            if (rows.Count > questRow && quest.Icon != 0)
+                rows[questRow] = rows[questRow] with { Icon = quest.Icon };
+
             y += titleGapPx;
 
             for (var lineIndex = 0; lineIndex < quest.Lines.Count; lineIndex++)
-                Add(quest.Lines[lineIndex], string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, indent, false, questId, questId != 0 ? 2 : 0, width, quest.LineColors != null && lineIndex < quest.LineColors.Count ? quest.LineColors[lineIndex] : null);
+                Add(quest.Lines[lineIndex], string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, indent, false, questId, detailClick, width, quest.LineColors != null && lineIndex < quest.LineColors.Count ? quest.LineColors[lineIndex] : null);
 
             y += MathF.Round(Math.Clamp(settings.QuestGapPx, 0, 40) * scale);
         }
@@ -1452,10 +1643,10 @@ internal sealed class DutyListModule : IDisposable
         var covered = plugin.GameCover.Contains(mouse);
         var clickable = !sample && !plugin.Layout.UnlockMode && !covered && !ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
 
-        // Automatic: to the side of the screen the box is on. The symbol of a title goes on the side the text is justified to, like the text.
+        // Automatic: decided by NahjaUI, to the side of the screen the box is on (the game's own flag is not used). The symbol of a title goes on the side the text is justified to, like the text.
         var screen = ImGui.GetMainViewport();
         var toRight = settings.Justify == DutyListJustify.Right
-                      || (settings.Justify == DutyListJustify.Automatic && AutomaticToRight(boxPos.X + width / 2f > screen.Pos.X + screen.Size.X / 2f));
+                      || (settings.Justify == DutyListJustify.Automatic && boxPos.X + width / 2f > screen.Pos.X + screen.Size.X / 2f);
 
         // The row the mouse is over (only over its text and its symbol, not the empty space of the box), if it has a click.
         var hoveredQuest = (ushort)0;
@@ -1475,8 +1666,8 @@ internal sealed class DutyListModule : IDisposable
                 var rowTextWidth = face.Width(row.Text);
                 var rowSymbol = row.Symbols.Length > 0 && symbolFont is { Available: true } ? face.Height * 1.2f + face.Height * 0.2f : 0f;
                 var rowIndentHover = toRight && !float.IsNaN(row.IndentRight) ? row.IndentRight : row.Indent;
-                var left = toRight ? boxPos.X + width - rowIndentHover - rowTextWidth : boxPos.X + rowIndentHover - rowSymbol;
-                var right = toRight ? boxPos.X + width - rowIndentHover + rowSymbol : boxPos.X + rowIndentHover + rowTextWidth;
+                var left = toRight ? boxPos.X + width - rowIndentHover - rowTextWidth - rowSymbol : boxPos.X + rowIndentHover;
+                var right = toRight ? boxPos.X + width - rowIndentHover : boxPos.X + rowIndentHover + rowTextWidth + rowSymbol;
                 if (mouse.X >= left && mouse.X <= right)
                 {
                     hoveredQuest = row.QuestId;
@@ -1500,6 +1691,14 @@ internal sealed class DutyListModule : IDisposable
                         ToggleDutyInformation();
                     else if (hoveredClick == 4)
                         PressLevelSync();
+                    else if (hoveredClick == 8)
+                        PressDutyFinderTitle();
+                    else if (hoveredClick == 5)
+                        OpenLeveJournal(hoveredQuest, true);
+                    else if (hoveredClick == 6)
+                        OpenLeveJournal(hoveredQuest, false);
+                    else if (hoveredClick == 7)
+                        OpenLeveOnMap(hoveredQuest);
                     else
                         OpenQuestOnMap(hoveredQuest);
                 }
@@ -1543,14 +1742,25 @@ internal sealed class DutyListModule : IDisposable
                 var clock = row.Font == OverlayFont.NahjaDisplayBold;
                 var textWidth = clock ? TabularWidth(face, row.Text) : face.Width(row.Text);
 
-                // The symbol of a title hangs outside the edge the text is justified to, so every title (with or without symbol) ends or starts in the same place as the lines under it.
+                // The symbol of a title goes on the inner side of the text, as in the game: before the text when it is justified to the right and after it when it is justified to the left. So every title (with or without symbol) ends or starts in the same place as the lines under it, and the icons of the quests are all in the same vertical.
                 var rowIndent = toRight && !float.IsNaN(row.IndentRight) ? row.IndentRight : row.Indent;
                 var x = toRight ? boxPos.X + width - rowIndent - textWidth : boxPos.X + rowIndent;
 
                 if (hasSymbol)
                 {
-                    var symbolX = toRight ? x + textWidth + face.Height * 0.2f : x - symbolWidth;
+                    var symbolX = toRight ? x - symbolWidth : x + textWidth + face.Height * 0.2f;
                     DrawSymbolRun(drawList, row.Symbols, symbolX, top + face.Height / 2f, face.Height * 1.4f, color, edge);
+                }
+
+                // The icon of the quest, outside the edge the text is justified to (after the symbol when there is one), centred on the line.
+                if (row.Icon != 0)
+                {
+                    var iconSize = face.Height * 2f;
+                    var iconGap = face.Height * 0.2f;
+                    var iconCenterX = toRight ? x + textWidth + iconGap + iconSize / 2f : x - iconGap - iconSize / 2f;
+                    var iconCenter = new Vector2(iconCenterX, top + face.Height / 2f);
+                    var texture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(row.Icon)).GetWrapOrEmpty();
+                    drawList.AddImage(texture.Handle, iconCenter - new Vector2(iconSize / 2f), iconCenter + new Vector2(iconSize / 2f), Vector2.Zero, Vector2.One, 0xFFFFFFFFu);
                 }
 
                 if (clock)

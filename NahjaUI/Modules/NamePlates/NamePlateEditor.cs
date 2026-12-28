@@ -66,6 +66,23 @@ internal sealed class NamePlateEditor
             DrawCopyButton(style, kind);
         });
 
+        // Only for NPCs and objects: the game hides their plates behind walls and on other floors, ours are drawn over everything unless this is on.
+        if (kind == NamePlateRelation.Other)
+        {
+            var master = plugin.Configuration.NamePlates;
+            Widgets.Card("##card_np_walls", 4, () =>
+            {
+                var hide = master.HideBehindWalls;
+                if (ImGui.Checkbox("Hide behind walls", ref hide))
+                {
+                    master.HideBehindWalls = hide;
+                    plugin.RequestSave();
+                }
+
+                Widgets.Tip("Hides the plates of NPCs and objects that walls or floors hide from the camera, as the game does with its own. A plate that is partly visible is shown whole. Off: every plate is drawn wherever the object is.");
+            });
+        }
+
         DrawStyle(style, kind);
 
         kindBody.Dispose();

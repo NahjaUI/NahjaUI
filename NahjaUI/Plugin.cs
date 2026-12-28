@@ -152,6 +152,7 @@ public sealed class Plugin : IDalamudPlugin
             NahjaUI.Modules.Filters.DefaultFilters.AddMissingThunders(Configuration.Filters);
             NahjaUI.Modules.Filters.DefaultFilters.AddMedicaIiiToHealing(Configuration.Filters);
             NahjaUI.Modules.Filters.DefaultFilters.RemoveClosedPositionFromDancePartner(Configuration.Filters);
+            NahjaUI.Modules.Filters.DefaultFilters.TrimCrowdControl(Configuration.Filters);
             HangBardSongsFromSoulVoice(Configuration);
             ApplyRedMageManaColors(Configuration.JobGauges.RedMage);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreak);

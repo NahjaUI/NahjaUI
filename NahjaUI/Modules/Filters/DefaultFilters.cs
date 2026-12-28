@@ -210,6 +210,52 @@ internal static class DefaultFilters
         return true;
     }
 
+    /// <summary>The statuses of crowd control besides the stun: Sleep (3), Bind (13) and Heavy (14), the ones the actions of the game use. Each one is only used when its name in the game's table is the expected one.</summary>
+    public static List<uint> CrowdControlExtraIds()
+    {
+        var result = new List<uint>();
+        foreach (var (id, name) in new[] { (3u, "Sleep"), (13u, "Bind"), (14u, "Heavy") })
+        {
+            if (Game.GameNames.StatusName(id) == name)
+                result.Add(id);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Once, for the configurations saved with the statuses that share the name of Sleep, Bind and Heavy: takes those other ones out of the saved "Crowd control" filter and
+    /// leaves Sleep (3), Bind (13) and Heavy (14). Whatever else is in the filter stays. If the user deleted the filter, it is not created again.
+    /// </summary>
+    public static bool TrimCrowdControl(FiltersSettings filters)
+    {
+        if (filters.CrowdControlTrimmed)
+            return false;
+
+        filters.CrowdControlTrimmed = true;
+        filters.CrowdControlExtrasAdded = true;
+
+        var filter = filters.Find(FiltersSettings.CrowdControlId);
+        if (filter is null)
+            return true;
+
+        var keep = CrowdControlExtraIds();
+        foreach (var row in Plugin.DataManager.GetExcelSheet<Status>(Dalamud.Game.ClientLanguage.English))
+        {
+            var name = row.Name.ToString();
+            if (name is "Sleep" or "Bind" or "Heavy" && !keep.Contains(row.RowId))
+                filter.StatusIds.Remove(row.RowId);
+        }
+
+        foreach (var id in keep)
+        {
+            if (!filter.StatusIds.Contains(id))
+                filter.StatusIds.Add(id);
+        }
+
+        return true;
+    }
+
     /// <summary>Recreates the default filters that are missing (same ids, so what uses them finds them again). The ones that exist are not touched.</summary>
     public static int RestoreMissing(FiltersSettings filters)
     {
@@ -220,6 +266,8 @@ internal static class DefaultFilters
             var crowdControl = new StatusFilter { Id = FiltersSettings.CrowdControlId, Name = "Crowd control" };
             if (Game.GameNames.StatusName(2) == "Stun")
                 crowdControl.StatusIds.Add(2);
+
+            crowdControl.StatusIds.AddRange(CrowdControlExtraIds());
 
             filters.Filters.Add(crowdControl);
             restored++;

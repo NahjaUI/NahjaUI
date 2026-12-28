@@ -248,6 +248,13 @@ internal sealed class NamePlateModule : IDisposable
         // Only the kinds of plate that are switched on.
         var plates = snapshot.NamePlates.Where(p => settings.StyleOf(p.Relation).Active).ToList();
 
+        // NPCs and objects that the walls or floors of the game hide from the camera (see PlateSight). The target is always kept.
+        if (settings.HideBehindWalls)
+        {
+            PlateSight.NewFrame();
+            plates = plates.Where(p => p.Relation != NamePlateRelation.Other || p.IsTarget || !PlateSight.IsHidden(p.Key)).ToList();
+        }
+
         cutsceneMembers.Clear();
         partyJobs.Clear();
         foreach (var member in snapshot.Party)
@@ -292,6 +299,37 @@ internal sealed class NamePlateModule : IDisposable
     private static uint JobIconOf(PartyJobIconStyle iconStyle, uint jobId) =>
         (iconStyle == PartyJobIconStyle.Light ? 62100u : 62000u) + jobId;
 
+    // The entity ids of the objects the game currently has a plate slot for (UI3DModule: the list of the nameplates). Null when it cannot be read or has nothing in it.
+    private static unsafe HashSet<uint>? GameNamePlateObjects()
+    {
+        try
+        {
+            var module = FFXIVClientStructs.FFXIV.Client.UI.UIModule.Instance();
+            if (module == null)
+                return null;
+
+            var ui3d = module->GetUI3DModule();
+            if (ui3d == null)
+                return null;
+
+            var result = new HashSet<uint>();
+            var ids = ui3d->NamePlateObjectIds;
+            for (var i = 0; i < ids.Length; i++)
+            {
+                var id = ids[i].ObjectId;
+                if (id != 0 && id != 0xE0000000u)
+                    result.Add(id);
+            }
+
+            return result.Count > 0 ? result : null;
+        }
+        catch (Exception exception)
+        {
+            Plugin.Log.Warning(exception, "NahjaUI: the list of nameplates of the game could not be read.");
+            return null;
+        }
+    }
+
     private void DrawIconsWithoutPlate(ImDrawListPtr drawList, float scale, NamePlateSettings settings, GameSnapshot snapshot)
     {
         var style = settings.Party;
@@ -300,10 +338,16 @@ internal sealed class NamePlateModule : IDisposable
 
         var withPlate = new HashSet<uint>(snapshot.NamePlates.Where(p => p.Relation == NamePlateRelation.Party).Select(p => p.EntityId));
         var ownId = snapshot.Player?.EntityId ?? 0u;
+        var listed = GameNamePlateObjects();
 
         foreach (var member in snapshot.Party)
         {
             if (member.EntityId == ownId || member.JobId == 0 || withPlate.Contains(member.EntityId))
+                continue;
+
+            // The game keeps a list of the objects it works the plates of (the ones in range and on screen). A member who is not in it is too far for the game to put
+            // anything over his head, so no icon either. When the list cannot be read (or is empty) the icon is drawn as before.
+            if (listed is not null && !listed.Contains(member.EntityId))
                 continue;
 
             if (Plugin.ObjectTable.SearchByEntityId(member.EntityId) is not { } gameObject)

@@ -39,6 +39,12 @@ public class NamePlateSettings
     public NamePlateStyle EnemyPlayers { get; set; } = NamePlateStyle.Create(NamePlateRelation.EnemyPlayer);
     public NamePlateStyle OtherPlates { get; set; } = NamePlateStyle.Create(NamePlateRelation.Other);
 
+    /// <summary>
+    /// The plates of NPCs and objects ("Others") are hidden while the walls or floors of the game hide the object from the camera (the game does this by itself with its
+    /// own plates; ours are drawn over everything). A plate that is partly visible is shown whole. Off by default until it has been tested enough.
+    /// </summary>
+    public bool HideBehindWalls { get; set; }
+
     /// <summary>The starting enfeeblements row of the enemies was put in place (once, so a later change of the user is never undone).</summary>
     public bool EnemyRowSeeded { get; set; }
 

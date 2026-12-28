@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Numerics;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -27,6 +29,48 @@ internal sealed unsafe class MouseoverActions : IDisposable
     private bool placing;
 
     private static readonly Dictionary<uint, bool> GroundActions = new();
+
+    // Debug only (Debug page): every call to UseAction is written down with what the game's action manager says before and after it, to find out why an
+    // action is not carried out (a queued action that never fires, another addon's call...). Nothing here is saved or changes how actions are played.
+    private static readonly List<string> RecordedCalls = new();
+    private static long recordStart;
+    public static bool Recording { get; private set; }
+    public static int RecordedCount => RecordedCalls.Count;
+
+    public static void StartRecording()
+    {
+        RecordedCalls.Clear();
+        recordStart = Environment.TickCount64;
+        Recording = true;
+    }
+
+    public static string StopRecording()
+    {
+        Recording = false;
+        try
+        {
+            var folder = Path.Combine(Plugin.PluginInterface.GetPluginConfigDirectory(), "debug-icons");
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, $"mouseover-actions_{DateTime.Now:HHmmss}.txt");
+            var header = new[]
+            {
+                $"{DateTime.Now:HH:mm:ss}  {RecordedCalls.Count} calls of UseAction (stops at 4000)",
+                "ms  action  type  mode  target asked -> target used  hovered frame  canUse  | state before  | returned  | state after  | status of the game for the target used",
+                "state: lock = animation lock, queued = the game's queue (action/target), cast = the spell being cast (elapsed/total)"
+            };
+
+            File.WriteAllLines(path, header.Concat(RecordedCalls));
+            return "Saved: " + path;
+        }
+        catch (Exception exception)
+        {
+            return "Failed: " + exception.Message;
+        }
+    }
+
+    private static string State(ActionManager* manager) =>
+        $"lock {manager->AnimationLock:0.00} queued {(manager->ActionQueued ? $"{manager->QueuedActionType}/{manager->QueuedActionId}->{manager->QueuedTargetId.Id:X}" : "no")} " +
+        $"cast {(manager->CastActionId != 0 ? $"{manager->CastActionId} {manager->CastTimeElapsed:0.0}/{manager->CastTimeTotal:0.0}" : "no")}";
 
     private static bool IsGroundAction(uint actionId)
     {
@@ -59,11 +103,15 @@ internal sealed unsafe class MouseoverActions : IDisposable
 
     private bool Detour(ActionManager* manager, ActionType actionType, uint actionId, ulong targetId, uint extraParam, ActionManager.UseActionMode mode, uint comboRouteId, bool* outOptAreaTargeted)
     {
+        var askedTarget = targetId;
+        var hoveredEntity = 0u;
+        var canUseText = "-";
         try
         {
             if (plugin.Configuration.MouseoverActions && actionType == ActionType.Action && !placing)
             {
                 var entityId = plugin.HudBarSystem.HoveredFrameEntityId;
+                hoveredEntity = entityId;
                 if (entityId != 0)
                 {
                     var unit = Plugin.ObjectTable.SearchByEntityId(entityId);
@@ -86,6 +134,7 @@ internal sealed unsafe class MouseoverActions : IDisposable
                     {
                         var gameObject = (GameObject*)unit.Address;
                         var canUse = ActionManager.CanUseActionOnTarget(actionId, gameObject);
+                        canUseText = canUse ? "yes" : "no";
 
                         if (canUse)
                             targetId = gameObject->GetGameObjectId().Id;
@@ -103,7 +152,24 @@ internal sealed unsafe class MouseoverActions : IDisposable
             }
         }
 
-        return hook!.Original(manager, actionType, actionId, targetId, extraParam, mode, comboRouteId, outOptAreaTargeted);
+        if (!Recording || RecordedCalls.Count >= 4000)
+            return hook!.Original(manager, actionType, actionId, targetId, extraParam, mode, comboRouteId, outOptAreaTargeted);
+
+        var before = State(manager);
+        var status = "?";
+        try
+        {
+            status = manager->GetActionStatus(actionType, actionId, targetId).ToString();
+        }
+        catch
+        {
+            // Only a note for the record.
+        }
+
+        var returned = hook!.Original(manager, actionType, actionId, targetId, extraParam, mode, comboRouteId, outOptAreaTargeted);
+        var name = actionType == ActionType.Action && Plugin.DataManager.GetExcelSheet<ActionSheet>().TryGetRow(actionId, out var row) ? row.Name.ToString() : "";
+        RecordedCalls.Add($"{Environment.TickCount64 - recordStart}  {actionId} {name}  {actionType}  {mode}  {askedTarget:X} -> {targetId:X}  {hoveredEntity:X}  {canUseText}  | {before}  | {returned}  | {State(manager)}  | {status}");
+        return returned;
     }
 
     public void Dispose()

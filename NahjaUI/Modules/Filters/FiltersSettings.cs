@@ -80,7 +80,13 @@ public class FiltersSettings
     /// <summary>The Dancer's own Closed Position was taken out once from the saved "Dance Partner" filter (see DefaultFilters.RemoveClosedPositionFromDancePartner).</summary>
     public bool DancePartnerClosedRemoved { get; set; }
 
-    /// <summary>The first time: the filters the interface starts with. Crowd control has the one stun of the game; the others wait for the user to fill them.</summary>
+    /// <summary>Sleep, Bind and Heavy were added once to the saved "Crowd control" filter (see DefaultFilters.AddMovementAndSleepToCrowdControl).</summary>
+    public bool CrowdControlExtrasAdded { get; set; }
+
+    /// <summary>The saved "Crowd control" filter was left with only Sleep (3), Bind (13) and Heavy (14) of those names, once (see DefaultFilters.TrimCrowdControl).</summary>
+    public bool CrowdControlTrimmed { get; set; }
+
+    /// <summary>The first time: the filters the interface starts with. Crowd control has the stun, the sleep, the bind and the heavy of the game; the others wait for the user to fill them.</summary>
     public void EnsureStarters()
     {
         if (StartersCreated)
@@ -92,6 +98,11 @@ public class FiltersSettings
         if (GameNames.StatusName(2) == "Stun")
             crowdControl.StatusIds.Add(2);
 
+        foreach (var id in DefaultFilters.CrowdControlExtraIds())
+            crowdControl.StatusIds.Add(id);
+
+        CrowdControlExtrasAdded = true;
+        CrowdControlTrimmed = true;
         Filters.Add(crowdControl);
         Filters.Add(new StatusFilter { Name = "Defensives" });
         Filters.Add(new StatusFilter { Name = "Damage windows" });
