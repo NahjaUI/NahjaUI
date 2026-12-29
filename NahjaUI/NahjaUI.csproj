@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.6.10.0</Version>
+    <Version>0.6.11.0</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Nahja Stark</Author>
     <Name>NahjaUI</Name>
@@ -39,6 +39,18 @@ Join the testers on Discord: https://nahjaui.github.io/discord</Description>
     <EmbeddedResource Include="Assets\Auras\thunderhead.png" LogicalName="Aura.thunderhead.png" />
     <EmbeddedResource Include="Assets\Auras\firestarter_right.png" LogicalName="Aura.firestarter_right.png" />
     <EmbeddedResource Include="Assets\Auras\paradox_right.png" LogicalName="Aura.paradox_right.png" />
+    <EmbeddedResource Include="Assets\Auras\enkindle_bahamut.png" LogicalName="Aura.enkindle_bahamut.png" />
+    <EmbeddedResource Include="Assets\Auras\enkindle_phoenix.png" LogicalName="Aura.enkindle_phoenix.png" />
+    <EmbeddedResource Include="Assets\Auras\enkindle_solar_bahamut.png" LogicalName="Aura.enkindle_solar_bahamut.png" />
+    <EmbeddedResource Include="Assets\Auras\deathflare_right.png" LogicalName="Aura.deathflare_right.png" />
+    <EmbeddedResource Include="Assets\Auras\rekindle_right.png" LogicalName="Aura.rekindle_right.png" />
+    <EmbeddedResource Include="Assets\Auras\sunflare_right.png" LogicalName="Aura.sunflare_right.png" />
+    <EmbeddedResource Include="Assets\Auras\crimson_cyclone_right.png" LogicalName="Aura.crimson_cyclone_right.png" />
+    <EmbeddedResource Include="Assets\Auras\crimson_strike_right.png" LogicalName="Aura.crimson_strike_right.png" />
+    <EmbeddedResource Include="Assets\Auras\mountain_buster_right.png" LogicalName="Aura.mountain_buster_right.png" />
+    <EmbeddedResource Include="Assets\Auras\slipstream_right.png" LogicalName="Aura.slipstream_right.png" />
+    <EmbeddedResource Include="Assets\Auras\ruin_iv.png" LogicalName="Aura.ruin_iv.png" />
+    <EmbeddedResource Include="Assets\Auras\searing_flash_right.png" LogicalName="Aura.searing_flash_right.png" />
     <EmbeddedResource Include="Assets\Auras\sacred_sight_1_stacks_right.png" LogicalName="Aura.sacred_sight_1_stacks_right.png" />
     <EmbeddedResource Include="Assets\Auras\sacred_sight_2_stacks_right.png" LogicalName="Aura.sacred_sight_2_stacks_right.png" />
     <EmbeddedResource Include="Assets\Auras\sacred_sight_3_stacks_right.png" LogicalName="Aura.sacred_sight_3_stacks_right.png" />

@@ -71,7 +71,8 @@ internal sealed partial class JobGaugeModule
         "blade_of_honor_right", "delirium_1_stacks_right", "delirium_2_stacks_right", "delirium_3_stacks_right", "disesteem_right",
         "salt_and_darkness", "dark_arts", "nastrond_right", "stardiver_right", "starcross_right", "rise_of_the_dragon", "mirage_dive", "prefulgence",
         "thorned_flourish", "raiju_1_stacks_right", "raiju_2_stacks_right", "raiju_3_stacks_right", "phantom_kamaitachi_right", "tenri_jindo",
-        "shadow_walker"
+        "shadow_walker", "enkindle_bahamut", "enkindle_phoenix", "enkindle_solar_bahamut", "deathflare_right", "rekindle_right", "sunflare_right",
+        "crimson_cyclone_right", "crimson_strike_right", "mountain_buster_right", "slipstream_right", "ruin_iv", "searing_flash_right"
     };
 
     // The width of the Primal Wrath arch over its height (the image is 960 x 576, the same proportion as its box of 150 x 90).

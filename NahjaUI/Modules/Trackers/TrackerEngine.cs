@@ -1018,6 +1018,10 @@ internal sealed class TrackerEngine
                     shown.Add(member);
             }
 
+            // A group that shows something is never given back (a status of somebody else can bring a tracker to a row that no ability of the player fills yet).
+            if (shown.Count > 0)
+                group.Element.Collapsed = false;
+
             // The group has its own "show when" conditions (all its trackers follow them).
             if (shown.Count == 0 || !plugin.Layout.IsShown(group.Element))
             {
@@ -1220,18 +1224,14 @@ internal sealed class TrackerEngine
         if (tracker.Rules.Count == 0)
             return true;
 
-        // A status that only the player can have (OnlyMine: Magick Barrier) comes from his own ability, so it does not count while that ability is not learned yet:
-        // otherwise a row with only such a tracker (the defensives of a job that has not learned its one yet) would keep its place empty instead of giving it back.
+        // A status of anybody (not OnlyMine) counts only for a tracker that has no ability: with an ability that is not learned yet, the status is the effect of that same ability
+        // (Aquaveil, Temperance...), so it cannot come to the player at a level where the ability is not there. Otherwise a row of such trackers (the defensives of a healer in a dungeon
+        // synced to level 41) would never give its place back and the row under it would leave a gap.
         var hasAbility = false;
         foreach (var rule in tracker.Rules)
         {
             if (!rule.IsAbility)
-            {
-                if (!rule.OnlyMine)
-                    return true;
-
                 continue;
-            }
 
             if (rule.ActionId == 0 || ActionAvailable(rule.ActionId, player))
                 return true;
@@ -1239,7 +1239,7 @@ internal sealed class TrackerEngine
             hasAbility = true;
         }
 
-        // Only own statuses and no ability to learn: the source is unknown, so it stays as it was. With an ability that is not learned: it cannot show.
+        // Only statuses and no ability to learn: the source is unknown, so it stays as it was. With an ability that is not learned: it cannot show.
         return !hasAbility;
     }
 
@@ -1307,6 +1307,7 @@ internal sealed class TrackerEngine
         ConditionKind.StatusPresent or ConditionKind.StatusMissing => MatchStatus(rule, snapshot, player),
         ConditionKind.AbilityHighlighted => MatchActivated(rule, snapshot),
         ConditionKind.AbilityUsable => MatchUsable(rule, snapshot),
+        ConditionKind.PetMissing => snapshot.Context.PetOut ? TrackerState.Hidden : new TrackerState(true, false, 0f, 0, Rule: rule),
         _ => MatchCooldown(rule, snapshot)
     };
 

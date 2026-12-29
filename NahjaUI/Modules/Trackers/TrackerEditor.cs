@@ -596,6 +596,8 @@ internal sealed class TrackerEditor
             case ConditionKind.AbilityFull:
             case ConditionKind.AbilityNotFull:
                 return "Cooldown";
+            case ConditionKind.PetMissing:
+                return "Pet";
         }
 
         if (rule.StatusId == 0)
@@ -1122,6 +1124,9 @@ internal sealed class TrackerEditor
     private static readonly ConditionKind[] StatusConditions =
         { ConditionKind.StatusPresent, ConditionKind.StatusMissing };
 
+    private static readonly ConditionKind[] PetConditions =
+        { ConditionKind.PetMissing };
+
     private static readonly ConditionKind[] AbilityConditions =
         { ConditionKind.AbilityHighlighted, ConditionKind.AbilityOnCooldown, ConditionKind.AbilityOffCooldown, ConditionKind.AbilityFull, ConditionKind.AbilityNotFull, ConditionKind.AbilityUsable };
 
@@ -1143,6 +1148,7 @@ internal sealed class TrackerEditor
         ConditionKind.AbilityOffCooldown => "Off cooldown",
         ConditionKind.AbilityFull => "Full of charges",
         ConditionKind.AbilityUsable => "Highlighted and off cooldown",
+        ConditionKind.PetMissing => "You have no pet out",
         _ => "Not full of charges"
     };
 
@@ -1279,6 +1285,9 @@ internal sealed class TrackerEditor
     // What a folded trigger shows after its title: what it tracks and when it counts ("Requiescat · status on you, present").
     private static string RuleSummary(TrackerRule rule)
     {
+        if (rule.Kind == ConditionKind.PetMissing)
+            return "your pet, not out";
+
         var id = rule.IsAbility ? rule.ActionId : rule.StatusId;
         if (id == 0)
             return "(nothing selected)";
@@ -1371,12 +1380,14 @@ internal sealed class TrackerEditor
             if (!collapsed)
             {
                 // Two steps: what is tracked (a status or an ability), then in which situation.
-                var tracksAbility = rule.IsAbility;
-                if (ImGui.BeginCombo("Track", tracksAbility ? "An ability" : "An enhancement or enfeeblement", ImGuiComboFlags.None))
+                var tracksPet = rule.Kind == ConditionKind.PetMissing;
+                var tracksAbility = rule.IsAbility && !tracksPet;
+                if (ImGui.BeginCombo("Track", tracksPet ? "Your pet" : tracksAbility ? "An ability" : "An enhancement or enfeeblement", ImGuiComboFlags.None))
                 {
-                    if (ImGui.Selectable("An enhancement or enfeeblement", !tracksAbility) && tracksAbility)
+                    if (ImGui.Selectable("An enhancement or enfeeblement", !tracksAbility && !tracksPet) && (tracksAbility || tracksPet))
                     {
                         rule.Kind = ConditionKind.StatusPresent;
+                        rule.ActionId = 0;
                         pick.Query = string.Empty;
                         pick.Initialized = false;
                         plugin.RequestSave();
@@ -1390,10 +1401,20 @@ internal sealed class TrackerEditor
                         plugin.RequestSave();
                     }
 
+                    // The pet (Summoner, Scholar, Machinist...): the trigger is on while the player has none out. The icon is chosen below, like in any trigger
+                    // (the ability that summons it, for example).
+                    if (ImGui.Selectable("Your pet", tracksPet) && !tracksPet)
+                    {
+                        rule.Kind = ConditionKind.PetMissing;
+                        rule.ActionId = 0;
+                        rule.StatusId = 0;
+                        plugin.RequestSave();
+                    }
+
                     ImGui.EndCombo();
                 }
 
-                var options = tracksAbility ? AbilityConditions : StatusConditions;
+                var options = tracksPet ? PetConditions : tracksAbility ? AbilityConditions : StatusConditions;
 
                 // An ability with a single charge has no "full" and no "not full": they are offered only when the game says it has
                 // several charges (or while that is not known yet). The saved value always stays visible.
@@ -1413,7 +1434,9 @@ internal sealed class TrackerEditor
                     ImGui.EndCombo();
                 }
 
-                if (isStatus)
+                if (tracksPet)
+                    ImGui.TextDisabled("Shown while you have no pet out (Carbuncle or a demi-summon, the fairy...). Choose its icon below.");
+                else if (isStatus)
                     DrawStatusPart(definition, index, rule, pick, unit);
                 else
                     DrawAbilityPart(definition, index, rule, pick);
@@ -1452,7 +1475,7 @@ internal sealed class TrackerEditor
                     rule.Desaturate = EffectCheckbox("Washed out", rule.Desaturate);
 
                     // The sweep is for the triggers of an ability: it covers the part of the icon that is still recharging.
-                    if (rule.IsAbility)
+                    if (rule.IsAbility && !tracksPet)
                         rule.Sweep = EffectCheckbox("Recharge sweep", rule.Sweep);
                 }
 

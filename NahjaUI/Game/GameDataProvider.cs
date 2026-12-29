@@ -48,6 +48,9 @@ internal sealed class GameDataProvider : IDisposable
     // Your chocobo companion: found by scanning the object table now and then (not every frame), then looked up by id.
     private uint chocoboId;
     private long nextChocoboSearchFrame;
+    private uint petId;
+    private long nextPetSearchFrame;
+    private long lastPetFrame;
 
     // Cooldowns are only read for the actions someone asked for.
     private readonly HashSet<uint> watchedActions = new();
@@ -184,6 +187,9 @@ internal sealed class GameDataProvider : IDisposable
         // The chocobo companion, out or not (the list of the game only shows it in a party; the trackers count it as a party member).
         var companion = Section<IBattleNpc?>("companion", () => FindChocobo(localPlayer), null);
 
+        // Whether the player has a pet out (for the trigger "You have no pet out" of the trackers).
+        var petOut = Section("pet", () => FindPet(localPlayer), true);
+
         var context = Section("context", () => new ContextSnapshot(
             Plugin.ClientState.TerritoryType,
             Plugin.Condition[ConditionFlag.InCombat],
@@ -194,7 +200,9 @@ internal sealed class GameDataProvider : IDisposable
             Plugin.ClientState.IsPvP,
             Plugin.ClientState.IsPvPExcludingDen,
             localPlayer.StatusFlags.HasFlag(StatusFlags.WeaponOut),
-            companion is not null), ContextSnapshot.None);
+            companion is not null,
+            petOut,
+            IsOwnLevelSynced()), ContextSnapshot.None);
 
         // The player is the base of everything: if it cannot be read, the whole snapshot stays empty (see OnUpdate).
         var player = WithGaugeStatuses(ToUnit(localPlayer));
@@ -246,6 +254,13 @@ internal sealed class GameDataProvider : IDisposable
     /// <summary>The seconds that your chocobo companion has left out (the game's own timer), or 0 when the game does not say.</summary>
     public float ChocoboSecondsLeft { get; private set; }
 
+    // Is the level of the player synced down (duty, FATE...)? The game only tells it about the player himself.
+    private static unsafe bool IsOwnLevelSynced()
+    {
+        var state = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
+        return state != null && state->IsLevelSynced;
+    }
+
     private unsafe void ReadChocoboColor()
     {
         byte stain;
@@ -274,6 +289,36 @@ internal sealed class GameDataProvider : IDisposable
             var rgb = row.Color;
             ChocoboColor = new Vector4(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
         }
+    }
+
+    // Whether the player has a pet out: any pet of the game's object table owned by the player (Carbuncle, a demi-summon, the fairy... whatever its name). Looked for now and then,
+    // and when it is not there it still counts for two seconds, so the change between Carbuncle and a demi-summon does not flash the warning.
+    private bool FindPet(IGameObject localPlayer)
+    {
+        if (petId != 0 && Plugin.ObjectTable.SearchByEntityId(petId) is IBattleNpc known &&
+            known.BattleNpcKind == BattleNpcSubKind.Pet && known.OwnerId == localPlayer.EntityId)
+        {
+            lastPetFrame = frame;
+            return true;
+        }
+
+        if (frame >= nextPetSearchFrame)
+        {
+            nextPetSearchFrame = frame + 30;
+            petId = 0;
+
+            foreach (var gameObject in Plugin.ObjectTable)
+            {
+                if (gameObject is IBattleNpc npc && npc.BattleNpcKind == BattleNpcSubKind.Pet && npc.OwnerId == localPlayer.EntityId)
+                {
+                    petId = npc.EntityId;
+                    lastPetFrame = frame;
+                    return true;
+                }
+            }
+        }
+
+        return frame - lastPetFrame < 120;
     }
 
     // Your chocobo companion, or null when it is not out. Looked for by scanning the object table now and then, whatever the party list shows.
@@ -718,7 +763,7 @@ internal sealed class GameDataProvider : IDisposable
             31 => BuildMachinist(),
             38 => BuildDancer(player, Plugin.Condition[ConditionFlag.InCombat] || (Plugin.TargetManager.Target is { } enemy && ReachCheck.IsEnemy(enemy.EntityId))),
             25 or 7 => BuildBlackMage(player),    // Thaumaturge has the same gauge, with only what it has learned so far
-            27 => BuildSummoner(),
+            27 => BuildSummoner(player),
             42 => BuildPictomancer(player),
             _ => null
         };
@@ -1365,10 +1410,12 @@ internal sealed class GameDataProvider : IDisposable
     // The action is learned: its level is reached and its quest (if any) is done. An action that cannot be found by name counts as learned, so a wrong name never hides a row.
     private static bool GaugeLearned(UnitSnapshot player, uint jobId, string actionName)
     {
+        // The Summoner's actions of the Arcanist (Energy Drain at level 10) belong to the Arcanist in the game's data; without this the search finds the one of the Scholar.
+        var lookupJob = jobId == 27 ? 26u : jobId;
         var key = $"{jobId}:{actionName}";
         if (!GaugeActionIds.TryGetValue(key, out var id))
         {
-            id = NahjaUI.Modules.Trackers.TrackerPresets.FindAction(actionName, jobId);
+            id = NahjaUI.Modules.Trackers.TrackerPresets.FindAction(actionName, lookupJob);
             GaugeActionIds[key] = id;
         }
 
@@ -1390,32 +1437,171 @@ internal sealed class GameDataProvider : IDisposable
         return id != 0 && GameNames.ActionLevel(id) <= player.Level && GameNames.ActionUsableBy(player.JobId, id);
     }
 
-    private GaugePartSnapshot[] BuildSummoner()
+    private static uint smnRuinId, smnBahamutId;
+    private static uint[] smnBahamutForms = Array.Empty<uint>(), smnPhoenixForms = Array.Empty<uint>(), smnSolarForms = Array.Empty<uint>();
+    private static bool smnIdsFound;
+
+    // The demi-summon that is out: the game turns Ruin III into the action of the trance (Astral Impulse for Bahamut, Fountain of Fire for Phoenix,
+    // Umbral Impulse for Solar Bahamut). Before Summon Bahamut is learned, the same action belongs to the Dreadwyrm Trance. 3: Bahamut, 4: Phoenix, 5: Solar Bahamut, 6: Dreadwyrm.
+    private static unsafe int SummonerDemiVariant(int level)
+    {
+        if (!smnIdsFound)
+        {
+            smnRuinId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Ruin III", 27);
+
+            // All the rows with the name (the data has several, most of them empty): the game gives back one of them.
+            smnBahamutForms = NahjaUI.Modules.Trackers.TrackerPresets.FindActions("Astral Impulse");
+            smnPhoenixForms = NahjaUI.Modules.Trackers.TrackerPresets.FindActions("Fountain of Fire");
+            smnSolarForms = NahjaUI.Modules.Trackers.TrackerPresets.FindActions("Umbral Impulse");
+            smnBahamutId = NahjaUI.Modules.Trackers.TrackerPresets.FindAction("Summon Bahamut", 27);
+            smnIdsFound = true;
+        }
+
+        var manager = ActionManager.Instance();
+        if (manager == null || smnRuinId == 0)
+            return 3;
+
+        var current = manager->GetAdjustedActionId(smnRuinId);
+        if (current != smnRuinId)
+        {
+            if (Array.IndexOf(smnPhoenixForms, current) >= 0)
+                return 4;
+
+            if (Array.IndexOf(smnSolarForms, current) >= 0)
+                return 5;
+
+            if (Array.IndexOf(smnBahamutForms, current) >= 0)
+                return smnBahamutId != 0 && GameNames.ActionLevel(smnBahamutId) > level ? 6 : 3;
+        }
+
+        return 3;
+    }
+
+    // The buttons of the Summoner that change form. Not read by name: the ids are the ones of the game's own data (the Debug page of the plugin).
+    private const uint SmnEnkindleId = 7429;
+    private const uint SmnAstralFlowId = 25822;
+    private static readonly uint[] SmnEnkindleForms = { 7429, 16516, 36998 };      // Bahamut, Phoenix, Solar Bahamut
+    private static readonly uint[] SmnAstralForms = { 3582, 25830, 36996, 25835, 25885, 25836, 25837 };   // Deathflare, Rekindle, Sunflare, Crimson Cyclone, Crimson Strike, Mountain Buster, Slipstream
+
+    // The action is on its recast (the same reading as the cooldowns of the trackers, for an action of one charge).
+    private static unsafe bool SmnOnRecast(ActionManager* manager, uint id)
+    {
+        var group = manager->GetRecastGroup((int)ActionType.Action, id);
+        var detail = group >= 0 ? manager->GetRecastGroupDetail(group) : null;
+        if (detail != null)
+            return detail->IsActive && detail->Elapsed < manager->GetRecastTimeForGroup(group);
+
+        return manager->IsRecastTimerActive(ActionType.Action, id);
+    }
+
+    // The part of the auras (no row of the gauge uses it): Variant is the form of Enkindle that can be used (0: none, 1: Bahamut, 2: Phoenix, 3: Solar Bahamut) and Variant2 the form
+    // of Astral Flow (0: none, 1 Deathflare, 2 Rekindle, 3 Sunflare, 4 Crimson Cyclone, 5 Crimson Strike, 6 Mountain Buster, 7 Slipstream). Value and Max are the time of the demi-summon.
+    // The forms of the trance and Enkindle only count while they are not on their recast (they stay as a form of the button after being used); the ones of the primals
+    // go away by themselves when the favor is spent (they are weaponskills: their recast is the GCD, so it is not read).
+    private static unsafe GaugePartSnapshot SummonerAuras(int level, float demi, float demiMax, bool primalPhase)
+    {
+        // Enkindle only exists inside a real trance (Bahamut, Phoenix, Solar Bahamut: 15 seconds at most). While a primal is summoned or attuned the timer of the gauge can
+        // be running too (the primal lasts longer), so a primal phase, or a time over the length of a trance, is not a trance.
+        var inTrance = demi > 0f && demi <= 15500f && !primalPhase;
+
+        var manager = ActionManager.Instance();
+        var enkindle = 0;
+        var astral = 0;
+        if (manager != null)
+        {
+            var current = manager->GetAdjustedActionId(SmnEnkindleId);
+            var form = Array.IndexOf(SmnEnkindleForms, current);
+            if (form >= 0 && inTrance && GameNames.ActionLevel(SmnEnkindleId) <= level && !SmnOnRecast(manager, current))
+                enkindle = form + 1;
+
+            current = manager->GetAdjustedActionId(SmnAstralFlowId);
+            var next = manager->GetAdjustedActionId(current);
+            if (next != current)
+                current = next;
+
+            form = Array.IndexOf(SmnAstralForms, current);
+            if (form >= 0 && (form >= 3 || !SmnOnRecast(manager, current)))
+                astral = form + 1;
+        }
+
+        return new GaugePartSnapshot("auras", GaugePartKind.Pips, demi, demiMax, 0f, null, enkindle, Variant2: astral);
+    }
+
+    // The statuses that open Ruin IV (Further Ruin, from Energy Drain and Energy Siphon: 60 seconds) and Searing Flash (Ruby's Glimmer, from Searing Light: 30 seconds).
+    // The ids are the ones of the game's table of statuses ("Able to execute Ruin IV" and "Able to execute Searing Flash"), not read by name.
+    private const uint SmnFurtherRuinId = 2701;
+    private const uint SmnRubysGlimmerId = 3873;
+    private const float SmnFurtherRuinSeconds = 60f;
+    private const float SmnRubysGlimmerSeconds = 30f;
+
+    // The part "procs": Value is the time left of Further Ruin as a fraction of its length (0: not there) and Value2 the same for Ruby's Glimmer.
+    private static GaugePartSnapshot SummonerProcs(UnitSnapshot player)
+    {
+        var ruin = 0f;
+        var searing = 0f;
+        foreach (var status in player.Statuses)
+        {
+            if (status.Id == SmnFurtherRuinId)
+                ruin = Math.Max(ruin, Math.Clamp(status.RemainingTime / SmnFurtherRuinSeconds, 0.001f, 1f));
+            else if (status.Id == SmnRubysGlimmerId)
+                searing = Math.Max(searing, Math.Clamp(status.RemainingTime / SmnRubysGlimmerSeconds, 0.001f, 1f));
+        }
+
+        return new GaugePartSnapshot("procs", GaugePartKind.Pips, ruin, 1f, 0f, null, Value2: searing);
+    }
+
+    private GaugePartSnapshot[] BuildSummoner(UnitSnapshot player)
     {
         var gauge = Plugin.JobGauges.Get<SMNGauge>();
 
-        // The two Aetherflow stacks are two bits of the flags.
-        var flags = (int)gauge.AetherFlags;
-        var aetherflow = (flags & 1) + ((flags >> 1) & 1);
+        // The Aetherflow stacks are a number (0 to 2) in the two lowest bits of the flags, not one bit for each stack (with two stacks the value is 2, bit 1 only).
+        var aetherflow = (int)gauge.AetherFlags & 3;
 
-        // The Trance row: the time of the primal that is attuned (Ifrit, Titan, Garuda: 30 seconds) or of the demi-summon that is out.
+        // The Trance row: while a primal is attuned (Ifrit, Titan, Garuda) it is a row of pips, one for each stack left (2 for Ifrit, 4 for Titan and Garuda) in the colour of
+        // the primal; the time of the attunement (30 seconds) goes on the pip of the primal in the primals row. With a demi-summon out it is its bar, with its time.
         var attunement = (int)gauge.AttunementType;
+        var stacks = (int)gauge.AttunementCount;
         float demi = gauge.SummonTimerRemaining;
         var demiMax = RememberMax("smn.demi", demi, 15000f);
+        var attuned = gauge.AttunementTimerRemaining > 0 && attunement is >= 1 and <= 3;
 
         GaugePartSnapshot trance;
-        if (gauge.AttunementTimerRemaining > 0 && attunement is >= 1 and <= 3)
-            trance = Bar("trance", gauge.AttunementTimerRemaining, 30000f, Secs(gauge.AttunementTimerRemaining), attunement - 1);
+        if (attuned)
+            trance = Pips("trance", Math.Clamp(stacks, 0, 4), Math.Max(attunement == 1 ? 2 : 4, stacks), 0f, null, attunement - 1);
         else if (demi > 0f)
-            trance = Bar("trance", demi, demiMax, Secs(demi), 3);
+            trance = Bar("trance", demi, demiMax, Secs(demi), SummonerDemiVariant(player.Level));
         else
             trance = Bar("trance", 0f, 1f, null, 3);
+
+        // The primals row: a primal is lit while it can be summoned and also while its attunement lasts (summoning it clears the "ready" flag, but the stacks are
+        // still there until they are spent). The time of the attunement goes over the pip of the primal that is attuned (Variant is its place plus one, 0: none).
+        var active = attuned && stacks > 0 ? attunement - 1 : -1;
+        var primalColors = new[] { gauge.IsIfritReady || active == 0 ? 0 : -1, gauge.IsTitanReady || active == 1 ? 1 : -1, gauge.IsGarudaReady || active == 2 ? 2 : -1 };
+
+        // While a demi-summon is out the primals cannot be summoned (the game highlights them again when it ends): the ones that are ready show dimmed, in their colour.
+        // The one that is attuned stays lit.
+        var primalLit = 0;
+        var primalDim = 0;
+        for (var i = 0; i < primalColors.Length; i++)
+        {
+            if (primalColors[i] < 0)
+                continue;
+
+            if (demi > 0f && i != active)
+                primalDim |= 1 << i;
+            else
+                primalLit |= 1 << i;
+        }
+
+        var primals = new GaugePartSnapshot("primals", GaugePartKind.Slots, 0f, 3, 0f, active >= 0 ? Secs(gauge.AttunementTimerRemaining) : null, active + 1, primalColors, primalLit, Dim: primalDim);
 
         return new[]
         {
             Pips("aetherflow", aetherflow, 2),
-            Slots("primals", gauge.IsIfritReady ? 0 : -1, gauge.IsTitanReady ? 1 : -1, gauge.IsGarudaReady ? 2 : -1),
-            trance
+            primals,
+            trance,
+            SummonerAuras(player.Level, demi, demiMax, attuned || attunement != 0),
+            SummonerProcs(player)
         };
     }
 

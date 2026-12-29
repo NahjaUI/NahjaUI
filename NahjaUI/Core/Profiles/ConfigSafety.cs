@@ -116,6 +116,39 @@ internal static class ConfigMigrations
 
         RemoveBardDotRows(config);
         ForgetRetiredElements(config);
+        FixSummonerEnergyDrain(config);
+    }
+
+    // The tracker of the Summoner's Energy Drain was made with the Scholar's action (167), which the Summoner cannot use, so it never showed. The Summoner's is the one of the
+    // Arcanist (16508). It does nothing once there is none left, so it can run every time.
+    private static void FixSummonerEnergyDrain(Configuration config)
+    {
+        const uint scholar = 167;
+        const uint arcanist = 16508;
+
+        foreach (var tracker in config.Trackers)
+        {
+            if (tracker.Name != "Energy Drain" || !tracker.Load.JobIds.Contains(27) || tracker.Load.JobIds.Contains(28))
+                continue;
+
+            foreach (var rule in tracker.Rules)
+            {
+                if (rule.ActionId == scholar)
+                    rule.ActionId = arcanist;
+
+                if (rule.IconActionId == scholar)
+                    rule.IconActionId = arcanist;
+
+                foreach (var text in rule.Texts)
+                {
+                    foreach (var source in text.Sources)
+                    {
+                        if (source.ActionId == scholar)
+                            source.ActionId = arcanist;
+                    }
+                }
+            }
+        }
     }
 
     // Version 3 to 4: the songs of the Bard go on top and the Soul Voice below (it was the other way round: the Soul Voice was the root and the songs hung from it).

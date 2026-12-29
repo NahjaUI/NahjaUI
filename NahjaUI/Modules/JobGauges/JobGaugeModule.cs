@@ -177,6 +177,7 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         RegisterWarriorElements();
         RegisterThunderheadElement();
+        RegisterSummonerAuraElements();
         RegisterSacredSightElement();
         RegisterFreeCureElement();
         RegisterDivineGraceElement();
@@ -623,6 +624,10 @@ internal sealed partial class JobGaugeModule : IDisposable
             ThunderheadElement.IsHidden = true;
             FirestarterElement.IsHidden = true;
             ParadoxElement.IsHidden = true;
+            SummonerEnkindleElement.IsHidden = true;
+            SummonerAstralFlowElement.IsHidden = true;
+            SummonerRuinIVElement.IsHidden = true;
+            SummonerSearingFlashElement.IsHidden = true;
             SacredSightElement.IsHidden = true;
             FreeCureElement.IsHidden = true;
             DivineGraceElement.IsHidden = true;
@@ -712,6 +717,14 @@ internal sealed partial class JobGaugeModule : IDisposable
         ParadoxElement.IsHidden = !isBlackMage || !blackMageAura.ShowParadoxAura;
         SyncAspectWidth(FirestarterElement, PrimalAspect);
         SyncAspectWidth(ParadoxElement, PrimalAspect);
+        var summonerAura = plugin.Configuration.JobGauges.SummonerAura;
+        var isSummoner = player is null || player.JobId == SummonerJobId;
+        SummonerEnkindleElement.IsHidden = !isSummoner || !summonerAura.AnyEnkindle;
+        SummonerAstralFlowElement.IsHidden = !isSummoner || !summonerAura.AnyAstralFlow;
+        SummonerRuinIVElement.IsHidden = !isSummoner || !summonerAura.ShowRuinIVAura;
+        SummonerSearingFlashElement.IsHidden = !isSummoner || !summonerAura.ShowSearingFlashAura;
+        SyncAspectWidth(SummonerAstralFlowElement, PrimalAspect);
+        SyncAspectWidth(SummonerSearingFlashElement, PrimalAspect);
         SacredSightElement.IsHidden = !isWhiteMage || !plugin.Configuration.JobGauges.WhiteMageAura.ShowSacredSightAura;
         SyncAspectWidth(SacredSightElement, SacredSightAspect);
         FreeCureElement.IsHidden = !IsWhiteMageOrConjurer(player) || !plugin.Configuration.JobGauges.WhiteMageAura.ShowFreeCureAura;
@@ -827,6 +840,9 @@ internal sealed partial class JobGaugeModule : IDisposable
 
         // The auras of the Black Mage procs (Thunderhead and Firestarter) and of its Paradox marker.
         DrawBlackMageAuras(blackMageAura, player, previewJob, unlock, isBlackMage, ParadoxActive(snapshot));
+
+        // The auras of the Summoner: Enkindle (top) and Astral Flow (first lateral) in the form the game gives the button.
+        DrawSummonerAuras(summonerAura, snapshot, player, previewJob, unlock, isSummoner);
 
         // The aura of Sacred Sight of the White Mage.
         DrawSacredSightAura(plugin.Configuration.JobGauges.WhiteMageAura, player, previewJob, unlock, isWhiteMage);
@@ -1036,7 +1052,7 @@ internal sealed partial class JobGaugeModule : IDisposable
                     || ReferenceEquals(other, NastrondElement) || ReferenceEquals(other, StardiverElement)
                     || ReferenceEquals(other, RaijuElement) || ReferenceEquals(other, PhantomKamaitachiElement)
                     || ReferenceEquals(other, BarrageElement) || ReferenceEquals(other, BlastArrowElement)
-                    || ReferenceEquals(other, FirestarterElement) || ReferenceEquals(other, ParadoxElement))
+                    || ReferenceEquals(other, FirestarterElement) || ReferenceEquals(other, ParadoxElement) || ReferenceEquals(other, SummonerAstralFlowElement))
                     return MirrorAxisX(other, depth + 1);
 
                 var (otherPos, otherSize) = LayoutManager.GetRect(other.Layout);

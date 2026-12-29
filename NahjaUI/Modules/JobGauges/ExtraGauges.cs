@@ -171,13 +171,17 @@ internal static class ExtraGauges
 
         new(27, "SMN", "Summoner", new GaugePartDef[]
         {
-            new("aetherflow", "Aetherflow", 6, new[] { C(1f, 0.60f, 0.35f) }, new[] { "Aetherflow" }),
-            new("primals", "Primals ready", 6, new[] { C(0.95f, 0.40f, 0.30f), C(1f, 0.80f, 0.35f), C(0.50f, 0.90f, 0.55f) }, new[] { "Ifrit", "Titan", "Garuda" }),
-            new("trance", "Trance", 6, new[] { C(0.95f, 0.40f, 0.30f), C(1f, 0.80f, 0.35f), C(0.50f, 0.90f, 0.55f), C(0.50f, 0.70f, 1f) }, new[] { "Ifrit", "Titan", "Garuda", "Demi-summon" })
+            // The colors of the game's gauge (the Lodestone job guide image). The gems are almost white in the middle, so these are the ones of their border
+            // (the stronger ones): purple Aetherflow, red Ifrit, orange Titan, green Garuda. The demi-summon bar is the teal of Bahamut, taken from the left of
+            // its gradient (the right end turns almost white); Phoenix is the red-orange, Solar Bahamut the light blue and Dreadwyrm Trance (before Bahamut) the olive yellow.
+            new("aetherflow", "Aetherflow", 6, new[] { C(0.72f, 0.46f, 0.88f) }, new[] { "Aetherflow" }, Level: 10),
+            new("primals", "Primals ready", 6, new[] { C(0.85f, 0.25f, 0.22f), C(0.92f, 0.62f, 0.28f), C(0.30f, 0.85f, 0.25f) }, new[] { "Ifrit", "Titan", "Garuda" }, Level: 6),
+            new("trance", "Trance", 6, new[] { C(0.85f, 0.25f, 0.22f), C(0.92f, 0.62f, 0.28f), C(0.30f, 0.85f, 0.25f), C(0.15f, 0.60f, 0.61f), C(0.66f, 0.22f, 0.08f), C(0.52f, 0.76f, 1f), C(0.60f, 0.56f, 0.12f) }, new[] { "Ifrit", "Titan", "Garuda", "Bahamut", "Phoenix", "Solar Bahamut", "Dreadwyrm Trance" }, Level: 6)
         }, new[] { "JobHudSMN0", "JobHudSMN1" }, new GaugePartSnapshot[]
         {
             new("aetherflow", GaugePartKind.Pips, 1, 2),
-            new("primals", GaugePartKind.Slots, 0, 3, SlotColors: new[] { 0, 1, -1 }),
+            // The text of the row is the seconds of the attunement, over the pip of the primal that is attuned (the first one in the preview).
+            new("primals", GaugePartKind.Slots, 0, 3, SlotColors: new[] { 0, 1, -1 }, Text: "28", Variant: 1),
             new("trance", GaugePartKind.Bar, 18000, 30000, Text: "18")
         }),
 

@@ -241,7 +241,7 @@ internal sealed class MinimapModule : IDisposable
 
     // What the game shows on the map (the icons of the places and the people, the arrows at the edge, the cone of the player), read each frame so that NahjaUI can draw
     // all of it itself. A picture is an icon of the game (IconId) or a part of a texture file (Path and Part: x, y, width, height of the part).
-    private readonly record struct MapSprite(uint IconId, string Path, Vector4 Part, Vector2 Center, Vector2 Size, float Rotation, float Alpha);
+    private readonly record struct MapSprite(uint IconId, string Path, Vector4 Part, Vector2 Center, Vector2 Size, float Rotation, float Alpha, float EdgeAngle = float.NaN);
     private readonly List<MapSprite> sprites = new();
 
     // True while NahjaUI draws the whole map (the square one) and the game's own drawing of it is invisible.
@@ -1172,6 +1172,8 @@ internal sealed class MinimapModule : IDisposable
                     }
 
                     sprite = sprite with { Center = markerCenter + offset };
+                    if ((int)node->Type == 1001)
+                        sprite = sprite with { EdgeAngle = node->Rotation };   // An arrow at the edge: its direction (clockwise from up) is what the game's node turns by.
 
                     sprites.Add(sprite);
                 }
@@ -1557,6 +1559,7 @@ internal sealed class MinimapModule : IDisposable
         ChoosePictureValues();
         weatherIconShown = false;
         fateSpots.Clear();
+        fateSeenAngles.Clear();
         fateMarkers.Clear();
         hoverItems.Clear();
         clockVisible = false;
@@ -2239,6 +2242,19 @@ internal sealed class MinimapModule : IDisposable
     private const uint FlagIcon = 60561;   // The red flag the player puts on the map.
 
     // The direction the game gives to a marker at the edge: atan2(dx, -dz) plus the turn of the picture (the offset is from the place the object would have on the map, already turned).
+    // Is this arrow at the edge pointing at a FATE that NahjaUI's map already shows (same direction, within about three degrees)?
+    private bool EdgeOfSeenFate(float angle)
+    {
+        foreach (var seen in fateSeenAngles)
+        {
+            var difference = MathF.Abs(MathF.IEEERemainder(angle - seen, MathF.Tau));
+            if (difference < 0.05f)
+                return true;
+        }
+
+        return false;
+    }
+
     private static float EdgeAngle(Vector2 fromCenter) => MathF.Atan2(fromCenter.X, -fromCenter.Y);
 
     // How far from the middle of the square the frame is along a direction (the direction is a unit vector, half the side of the square).
@@ -2317,7 +2333,16 @@ internal sealed class MinimapModule : IDisposable
             spot = new Vector2(Math.Clamp(spot.X, -reach, reach), Math.Clamp(spot.Y, -reach, reach));
             var size = edge.Flag ? 20f * unit : 20f * 1.6f * unit;
             if (edge.Flag)
+            {
+                // The game's flag at the edge is the red arrow (piece 22 of its texture, 24 x 24) on the circle, and the icon of the flag 14 units inside it (the node of the window
+                // puts the arrow at 68 from the middle and the icon at 54: seen in the dumps of 11:34 and 22:55). Here the arrow goes on the frame and the icon follows it inside.
+                var arrowReach = MathF.Max(half - 12f * unit, 0f);
+                var arrowSpot = direction * EdgeDistance(direction, half);
+                arrowSpot = new Vector2(Math.Clamp(arrowSpot.X, -arrowReach, arrowReach), Math.Clamp(arrowSpot.Y, -arrowReach, arrowReach));
+                DrawSprite(drawList, new MapSprite(0, "ui/uld/NaviMap_hr1.tex", new Vector4(424f, 96f, 24f, 24f), center + arrowSpot, new Vector2(24f * unit), edge.Angle, 1f));
+                spot = arrowSpot - direction * 14f * unit;
                 DrawIcon(drawList, edge.Icon, center + spot, size);
+            }
             else
                 DrawIcon(drawList, edge.Icon, center + spot, size, 0f, 127f / 255f);
 
@@ -2369,6 +2394,79 @@ internal sealed class MinimapModule : IDisposable
     private static readonly Dictionary<uint, string> npcLabels = new();
 
     private const uint GuildhestsText = 3165;   // "Guildhests" in the game's table of texts.
+
+    private readonly List<(Vector2 Spot, string Label)> npcSpotList = new();
+    private int npcSpotFrame = -1;
+    private static readonly Dictionary<uint, string> npcTitles = new();
+
+    private static string NpcTitle(uint baseId)
+    {
+        if (npcTitles.TryGetValue(baseId, out var known))
+            return known;
+
+        var title = string.Empty;
+        try
+        {
+            if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ENpcResident>() is { } residents && residents.TryGetRow(baseId, out var resident))
+                title = resident.Title.ToString();
+        }
+        catch
+        {
+            title = string.Empty;
+        }
+
+        npcTitles[baseId] = title;
+        return title;
+    }
+
+    // The NPC (a named event NPC) whose place on the map is under an icon that only the window draws, as the text the game shows for it, or null. The window's own place is turned
+    // into NahjaUI's zoom first (it placed the icon for its zoom); the NPC's place is worked out like every marker of the data.
+    private string? NpcLabelAt(Vector2 windowCenter, Vector2 min, Vector2 max, float iconPx)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } player)
+            return null;
+
+        var middle = (min + max) / 2f;
+        var pixelsPerYalm = (mapDataOk ? mapSizeFactor : sizeFactor) * mapImageUnit;
+        var frameNumber = ImGui.GetFrameCount();
+        if (npcSpotFrame != frameNumber)
+        {
+            npcSpotFrame = frameNumber;
+            npcSpotList.Clear();
+            var cos = MathF.Cos(mapImageTurn);
+            var sin = MathF.Sin(mapImageTurn);
+            foreach (var obj in Plugin.ObjectTable)
+            {
+                if (obj is null || obj.ObjectKind != Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc)
+                    continue;
+
+                var name = obj.Name.ToString();
+                if (name.Length == 0)
+                    continue;
+
+                var flat = new Vector2(obj.Position.X - player.Position.X, obj.Position.Z - player.Position.Z) * pixelsPerYalm;
+                var spot = middle + new Vector2(flat.X * cos - flat.Y * sin, flat.X * sin + flat.Y * cos);
+                var title = NpcTitle(obj.BaseId);
+                npcSpotList.Add((spot, NpcLabel(obj.BaseId, title.Length > 0 ? title : name)));
+            }
+        }
+
+        var ratio = gameImageUnit > 0f ? mapImageUnit / gameImageUnit : 1f;
+        var placed = middle + (windowCenter - middle) * ratio;
+        string? best = null;
+        var bestDistance = iconPx * 0.4f;
+        foreach (var (spot, label) in npcSpotList)
+        {
+            var distance = (spot - placed).Length();
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = label;
+            }
+        }
+
+        return best;
+    }
 
     private static string NpcLabel(uint baseId, string name)
     {
@@ -2648,10 +2746,26 @@ internal sealed class MinimapModule : IDisposable
             if (sprites[i].IconId == PlayerIcon)
                 continue;
 
+            // The arrow at the edge (the leve or quest that is out of range): the window puts it on the edge of its round map; here it goes on the frame of the square, in the same direction.
+            if (!float.IsNaN(sprites[i].EdgeAngle) && plugin.Configuration.Minimap.Square)
+            {
+                if (EdgeOfSeenFate(sprites[i].EdgeAngle))
+                    continue;
+
+                var edgeCenter = (min + max) / 2f;
+                var edgeHalf = MathF.Min(max.X - min.X, max.Y - min.Y) / 2f;
+                var direction = Direction(sprites[i].EdgeAngle);
+                var reach = MathF.Max(edgeHalf - sprites[i].Size.X / 2f - 2f * addonScale, 0f);
+                var spot = direction * EdgeDistance(direction, edgeHalf);
+                spot = new Vector2(Math.Clamp(spot.X, -reach, reach), Math.Clamp(spot.Y, -reach, reach));
+                DrawSprite(drawList, sprites[i] with { Center = edgeCenter + spot });
+                continue;
+            }
+
             // The other players of a Frontline (and the like): the game draws them only as nodes of its own window (AgentMap.MiniMapMarkers is empty there), so they are
             // taken from the window as they are, with the icon the game gives them (the game tells friends from enemies by the icon). The few that the data of the
             // events also knows are already drawn underneath, so a copy that sits on one of those is left out.
-            if (replaced[i] < 0 && PvpPlayerIcons.Contains(sprites[i].IconId))
+            if (replaced[i] < 0 && IsPvpMapIcon(sprites[i].IconId))
             {
                 // The window placed it for its own zoom; NahjaUI's zoom is its own, so its distance from the middle is scaled by the difference (the size stays).
                 var middle = (min + max) / 2f;
@@ -2683,6 +2797,12 @@ internal sealed class MinimapModule : IDisposable
             if (replaced[i] < 0)
             {
                 DrawSprite(drawList, sprites[i]);
+
+                // An icon that only the window draws (the data does not list it): when an NPC with a name stands right under it, the game's tooltip is that NPC's title
+                // (the Gemstone Trader: Tepli's title in the sheet of NPC names). Only NPCs that are not the player, the party or a pet.
+                if (sprites[i].IconId != 0 && float.IsNaN(sprites[i].EdgeAngle) && sprites[i].IconId != PlayerIcon && sprites[i].IconId != PartyIcon && sprites[i].IconId != PetIcon
+                    && NpcLabelAt(sprites[i].Center, min, max, iconPx) is { Length: > 0 } npcTitle)
+                    hoverItems.Add((sprites[i].Center, npcTitle, iconPx / 2f));
             }
             else
             {
@@ -2733,7 +2853,7 @@ internal sealed class MinimapModule : IDisposable
         var fateIconPx = 32f * addonScale;
         foreach (var (spot, kindIcon) in fateMarkers)
         {
-            DrawIcon(drawList, FateFrameIcon, spot, fateIconPx * 1.31f);
+            // The frame of the game (the ring around the icon) is not drawn: the game uses it for a blinking glow that is not drawn here, and the ring alone looked like a second dotted line.
             if (kindIcon != 0)
                 DrawIcon(drawList, kindIcon, spot, fateIconPx);
         }
@@ -2801,8 +2921,10 @@ internal sealed class MinimapModule : IDisposable
                 return;
 
             handle = wrap.Handle;
-            uv0 = new Vector2(sprite.Part.X / wrap.Width, sprite.Part.Y / wrap.Height);
-            uv1 = new Vector2((sprite.Part.X + sprite.Part.Z) / wrap.Width, (sprite.Part.Y + sprite.Part.W) / wrap.Height);
+            // The parts of the window's files are written for the normal size; the file "_hr1" is the double of it, so its parts are at twice their number.
+            var hd = sprite.Path.Contains("_hr1", StringComparison.OrdinalIgnoreCase) ? 2f : 1f;
+            uv0 = new Vector2(sprite.Part.X * hd / wrap.Width, sprite.Part.Y * hd / wrap.Height);
+            uv1 = new Vector2((sprite.Part.X + sprite.Part.Z) * hd / wrap.Width, (sprite.Part.Y + sprite.Part.W) * hd / wrap.Height);
         }
 
         var half = sprite.Size / 2f;
@@ -2819,7 +2941,12 @@ internal sealed class MinimapModule : IDisposable
     private const uint PlayerIcon = 60443;   // The arrow of the player on the map.
     private const uint PetIcon = 60961;     // The icon of the pet of the player.
     private const byte PetSubKind = 3;       // The kind of battle NPC the pets are (seen in the dumps).
-    private static readonly HashSet<uint> PvpPlayerIcons = new() { 60458, 60358, 60359, 60360, 60361, 60585, 60586, 60587, 60588, 60589, 60590, 60591, 60592, 60572, 60574, 60598, 60624, 60626, 60628, 60630 };   // What the window draws and the data does not know (60458: the FATEs that an NPC has to start, e.g. "Svara's Flight" in Coerthas, whose event marker comes with map 0 together with those of other zones; and in a Frontline: the dots of the other players and the bases and flags (triangles, squares, pentagons), seen in the dumps of the zone.
+    // The icons of the bases and points of a Frontline change with who holds them (the neutral point, the point of each side...: 60593, 60620, 60622, 60624, 60625 and more were
+    // seen in the dumps of 2026-12-29, territory 888), so in PvP the whole block of the game's PvP map icons seen in the dumps (60572 to 60640) is copied from the window, besides the list below.
+    private static bool IsPvpMapIcon(uint icon)
+        => PvpPlayerIcons.Contains(icon) || (icon is >= 60572 and <= 60640 && Plugin.ClientState.IsPvP);
+
+    private static readonly HashSet<uint> PvpPlayerIcons = new() { 60458, 60358, 60359, 60360, 60361, 60585, 60586, 60587, 60588, 60589, 60590, 60591, 60592, 60572, 60573, 60574, 60598, 60599, 60620, 60624, 60625, 60626, 60628, 60630 };   // What the window draws and the data does not know (60458: the FATEs that an NPC has to start, e.g. "Svara's Flight" in Coerthas, whose event marker comes with map 0 together with those of other zones; and in a Frontline: the dots of the other players and the bases and flags (triangles, squares, pentagons), seen in the dumps of the zone (2026-12-29, territory 888: 60620 the centre, 60625 a base, 60599 and 60573 far points).
     private const uint PartyIcon = 60421;    // The icon of each of the other members of the party (seen on the window's nodes).
     private const uint FateFrameIcon = 60496;   // The frame under the icon of every FATE on the map.
     private readonly Dictionary<ushort, uint> fateKindIcons = new();
@@ -2854,12 +2981,18 @@ internal sealed class MinimapModule : IDisposable
     }
 
     private static readonly uint FateFill = Pack(0.35f, 0.78f, 0.90f, 0.30f);
-    private static readonly uint FateDot = Pack(1f, 1f, 1f, 0.92f);
+    private static readonly uint FateDot = Pack(0.35f, 0.78f, 0.90f, 1f);   // The same blue as the disc, without the transparency.
+
+    // The area of a levequest. The icon number is the one the agent gives the event; the colours are NOT read from the game: they were measured on a screenshot of the game's own
+    // map (the dots are a plain green, about 0,112,17; the disc is that same green seen through, about 40 % opaque).
+    private const uint LeveAreaIcon = 60492;
+    private static readonly uint LeveFill = Pack(0.10f, 0.50f, 0.10f, 0.38f);
+    private static readonly uint LeveDot = Pack(0.0f, 0.44f, 0.07f, 1f);
 
     // The area of each FATE that is going on, drawn like the game does it (a clear blue disc with a ring of white dots, and the icon of the FATE in the middle).
     // The game draws it inside its own window, which is invisible now, so it is worked out here from the position and the radius of the FATE. The icon is the
     // game's marker when it has one on the map; if it has not (the FATE is far, near the corner) it is drawn here.
-    private void DrawFates(ImDrawListPtr drawList, Vector2 min, Vector2 max)
+    private unsafe void DrawFates(ImDrawListPtr drawList, Vector2 min, Vector2 max)
     {
         if (Plugin.ObjectTable.LocalPlayer is not { } player)
             return;
@@ -2888,6 +3021,34 @@ internal sealed class MinimapModule : IDisposable
         var dotRadius = MathF.Max(1f, half / 80f);
 
         drawList.PushClipRect(min, max, true);
+
+        // The areas of the levequests (green): the game draws them in its own picture, which is invisible here. The agent of the map lists them as events of the map with the icon 60492
+        // and a radius in yalms (seen in the dump of 12:27: radius 50, the place of the leve), so they are drawn from there like the FATEs.
+        var areaAgent = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
+        if (areaAgent != null)
+        {
+            for (var i = 0; i < areaAgent->EventMarkers.Count && i < 200; i++)
+            {
+                var marker = areaAgent->EventMarkers[i];
+                if (marker.IconId != LeveAreaIcon || marker.Radius <= 1f || marker.MapId != areaAgent->CurrentMapId)
+                    continue;
+
+                var areaFlat = new Vector2(marker.Position.X - player.Position.X, marker.Position.Z - player.Position.Z) * pixelsPerYalm;
+                var areaSpot = center + new Vector2(areaFlat.X * cos - areaFlat.Y * sin, areaFlat.X * sin + areaFlat.Y * cos);
+                var areaRadius = marker.Radius * pixelsPerYalm;
+                if (areaSpot.X + areaRadius < min.X || areaSpot.X - areaRadius > max.X || areaSpot.Y + areaRadius < min.Y || areaSpot.Y - areaRadius > max.Y)
+                    continue;
+
+                drawList.AddCircleFilled(areaSpot, areaRadius, LeveFill, 64);
+                var areaDots = Math.Clamp((int)(MathF.Tau * areaRadius / (dotRadius * 5f)), 16, 160);
+                for (var n = 0; n < areaDots; n++)
+                {
+                    var angle = MathF.Tau * n / areaDots;
+                    drawList.AddCircleFilled(areaSpot + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * areaRadius, dotRadius, LeveDot, 8);
+                }
+            }
+        }
+
         foreach (var fate in Plugin.FateTable)
         {
             if (fate.State.ToString() != "Running" || fate.Radius <= 1f)
@@ -2903,6 +3064,7 @@ internal sealed class MinimapModule : IDisposable
                 continue;
 
             drawList.AddCircleFilled(spot, radius, FateFill, 64);
+            fateSeenAngles.Add(EdgeAngle(spot - center));
 
             var dots = Math.Clamp((int)(MathF.Tau * radius / (dotRadius * 5f)), 16, 160);
             for (var i = 0; i < dots; i++)
@@ -2969,7 +3131,7 @@ internal sealed class MinimapModule : IDisposable
                 kindIcon = fate.IconId;
 
             fateSpots.Add(spot);
-            hoverItems.Add((spot, FateTooltip(fate), iconPx * 1.31f / 2f));   // The reach is the whole frame that is drawn.
+            hoverItems.Add((spot, FateTooltip(fate), iconPx / 2f));
 
             // The marker itself is drawn later (see DrawSprites): the pet, the mount and the other icons that sit on the player would cover it if it went here, which
             // is what happens when the player stands in the middle of the FATE.
@@ -3092,6 +3254,10 @@ internal sealed class MinimapModule : IDisposable
     // The game keeps answering to a marker that is not on the map any more (a FATE that went out of the picture when the zoom came closer) at the place it had: the name
     // is only shown when the mouse is over something that is drawn here.
     private readonly List<Vector2> fateSpots = new();
+
+    // The directions (as the game gives them to an arrow at the edge) of the FATEs whose area is already on NahjaUI's map. The window has a smaller, round map, so
+    // it may still show its arrow for them: the arrow is not drawn while the FATE itself can be seen here.
+    private readonly List<float> fateSeenAngles = new();
 
     // What is drawn from the data with a name that is known (the test without the window): where it is and the name of the party member, NPC, pet or FATE. The names of the
     // markers of the agent (shops, aetherytes...) are not known from any verified source, so those get no tooltip.

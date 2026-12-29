@@ -71,7 +71,10 @@ public enum ConditionKind
     AbilityNotFull,
 
     /// <summary>The game highlights the ability and it is not on cooldown (a follow-up ability that has its own cooldown, like Salt and Darkness).</summary>
-    AbilityUsable
+    AbilityUsable,
+
+    /// <summary>The player has no pet out (Carbuncle, the demi-summons, the fairy...). Always the last of the list: the numbers are saved.</summary>
+    PetMissing
 }
 
 /// <summary>

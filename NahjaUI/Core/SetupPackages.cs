@@ -86,6 +86,7 @@ internal static class SetupPackages
         gauges.Sage.Enabled = jobParts;
         gauges.BlackMage.ShowThunderheadAura = jobParts;
         gauges.BlackMage.ShowFirestarterAura = jobParts;
+        gauges.SummonerAura.SetAll(jobParts);
 
         foreach (var def in ExtraGauges.All)
             gauges.Extra.For(def.Abbr).Enabled = jobParts;

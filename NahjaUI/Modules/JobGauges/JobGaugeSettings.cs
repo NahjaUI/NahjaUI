@@ -46,6 +46,9 @@ public class JobGaugesSettings
     /// <summary>The Thunderhead aura of the Black Mage (the rest of its gauge is the generic one, see Extra).</summary>
     public BlackMageAuraSettings BlackMage { get; set; } = new();
 
+    /// <summary>The auras of the Summoner (Enkindle and Astral Flow, in all their forms; the rest of its gauge is the generic one, see Extra).</summary>
+    public SummonerAuraSettings SummonerAura { get; set; } = new();
+
     /// <summary>The Sacred Sight aura of the White Mage.</summary>
     public WhiteMageAuraSettings WhiteMageAura { get; set; } = new();
 
@@ -320,6 +323,59 @@ public class BardAuraSettings
 
     /// <summary>The two golden arcs with musical notes at both sides of the character while Radiant Encore Ready is on (30 seconds). The part in color is the time left.</summary>
     public bool ShowRadiantEncoreAura { get; set; } = true;
+}
+
+/// <summary>
+/// The auras of the Summoner. Enkindle (top, an arch above the character) and Astral Flow (the first lateral, a pair of arcs) change with what is summoned: the form
+/// that the game gives the button is the aura. Deathflare, Rekindle and Sunflare (Astral Flow in the trance) and the three Enkindle have the time of the demi-summon;
+/// the ones of the primals (Crimson Cyclone, Crimson Strike, Mountain Buster, Slipstream) are on while the button has that form.
+/// </summary>
+[Serializable]
+public class SummonerAuraSettings
+{
+    public bool ShowEnkindleBahamutAura { get; set; } = true;
+
+    public bool ShowEnkindlePhoenixAura { get; set; } = true;
+
+    public bool ShowEnkindleSolarBahamutAura { get; set; } = true;
+
+    public float EnkindleAuraOpacity { get; set; } = 1f;
+
+    public bool ShowDeathflareAura { get; set; } = true;
+
+    public bool ShowRekindleAura { get; set; } = true;
+
+    public bool ShowSunflareAura { get; set; } = true;
+
+    public bool ShowCrimsonCycloneAura { get; set; } = true;
+
+    public bool ShowCrimsonStrikeAura { get; set; } = true;
+
+    public bool ShowMountainBusterAura { get; set; } = true;
+
+    public bool ShowSlipstreamAura { get; set; } = true;
+
+    public float AstralFlowAuraOpacity { get; set; } = 1f;
+
+    public bool ShowRuinIVAura { get; set; } = true;
+
+    public float RuinIVAuraOpacity { get; set; } = 1f;
+
+    public bool ShowSearingFlashAura { get; set; } = true;
+
+    public float SearingFlashAuraOpacity { get; set; } = 1f;
+
+    public bool AnyEnkindle => ShowEnkindleBahamutAura || ShowEnkindlePhoenixAura || ShowEnkindleSolarBahamutAura;
+
+    public bool AnyAstralFlow => ShowDeathflareAura || ShowRekindleAura || ShowSunflareAura || ShowCrimsonCycloneAura || ShowCrimsonStrikeAura || ShowMountainBusterAura || ShowSlipstreamAura;
+
+    public void SetAll(bool on)
+    {
+        ShowEnkindleBahamutAura = ShowEnkindlePhoenixAura = ShowEnkindleSolarBahamutAura = on;
+        ShowDeathflareAura = ShowRekindleAura = ShowSunflareAura = on;
+        ShowCrimsonCycloneAura = ShowCrimsonStrikeAura = ShowMountainBusterAura = ShowSlipstreamAura = on;
+        ShowRuinIVAura = ShowSearingFlashAura = on;
+    }
 }
 
 /// <summary>The aura of the Black Mage: an arch above the character while Thunderhead is on (the next Thunder is instant). It has no timer: it is there or it is not.</summary>
@@ -1134,6 +1190,9 @@ public class ExtraPartSettings
     /// <summary>The place of the number was set once for its row (Polyglot on the right).</summary>
     public bool NumberTextPlaced { get; set; }
 
+    /// <summary>The place of the row's text was set once for its row (the stacks of the Summoner's primals go above the pip).</summary>
+    public bool TextPlaced { get; set; }
+
     /// <summary>The Astral Soul of the Black Mage on the Astral Fire bar: while you are in Astral Fire and have at least one stack, that bar draws the Soul (its six pips) instead of the
     /// Astral Fire stacks, and the Soul row is not there (its place is given back). The stacks end when Astral Fire ends, so the two are never needed at the same time.</summary>
     public bool OnElementBar { get; set; }
@@ -1169,6 +1228,17 @@ public class ExtraGaugeJobSettings
                 part.NumberMode = PartNumberMode.NumberOnMana;
                 part.NumberText.Anchor = AnchorPoint.Center;
                 part.NumberText.OffsetX = 0;
+            }
+        }
+
+        // The stacks of the Summoner's primals go above the pip of the primal (the text had no use in that row before), once.
+        if (!part.TextPlaced)
+        {
+            part.TextPlaced = true;
+            if (id == "primals")
+            {
+                part.Text.Anchor = AnchorPoint.Top;
+                part.Text.OffsetY = -12;
             }
         }
 

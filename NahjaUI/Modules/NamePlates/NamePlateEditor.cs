@@ -66,8 +66,8 @@ internal sealed class NamePlateEditor
             DrawCopyButton(style, kind);
         });
 
-        // Only for NPCs and objects: the game hides their plates behind walls and on other floors, ours are drawn over everything unless this is on.
-        if (kind == NamePlateRelation.Other)
+        // Only for NPCs, objects and enemy NPCs: the game hides their plates behind walls and on other floors, ours are drawn over everything unless this is on.
+        if (kind == NamePlateRelation.Other || kind == NamePlateRelation.Enemy)
         {
             var master = plugin.Configuration.NamePlates;
             Widgets.Card("##card_np_walls", 4, () =>
@@ -79,7 +79,7 @@ internal sealed class NamePlateEditor
                     plugin.RequestSave();
                 }
 
-                Widgets.Tip("Hides the plates of NPCs and objects that walls or floors hide from the camera, as the game does with its own. A plate that is partly visible is shown whole. Off: every plate is drawn wherever the object is.");
+                Widgets.Tip("Hides the plates of NPCs, objects and enemies that walls or floors hide from the camera, as the game does with its own. A plate that is partly visible is shown whole. Your target, your focus, the target of your target and the enemies fighting you or your party are never hidden. Enemy players (PvP) are not affected. Off: every plate is drawn wherever the object is.");
             });
         }
 

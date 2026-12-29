@@ -787,6 +787,10 @@ internal sealed class JobGaugeEditor
             if (part.Id == "ogcd" && def.Abbr == "VPR")
                 Check($"Reverse the order of Serpent's Tail, Twinfang and Twinblood##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);
 
+            // The Summoner's primals: reverse the order (Garuda first, Ifrit last).
+            if (part.Id == "primals" && def.Abbr == "SMN")
+                Check($"Reverse the order (Garuda first, Ifrit last)##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);
+
             // The Monk's Fury stacks: reverse the order (Coeurl's first, Opo-opo's last).
             if (part.Id == "fury" && def.Abbr == "MNK")
                 Check($"Reverse the order (Coeurl first, Opo-opo last)##{id}{part.Id}swap", partSettings.SwapSides, v => partSettings.SwapSides = v);

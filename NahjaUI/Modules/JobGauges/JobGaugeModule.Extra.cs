@@ -313,6 +313,15 @@ internal sealed partial class JobGaugeModule
                             reversed |= ((dim >> s) & 1) << (shown.Length - 1 - s);
                         dim = reversed;
                     }
+                    // The primals of the Summoner with their order reversed (Garuda first, Ifrit last); each one keeps its colour.
+                    else if (partDef.Id == "primals" && settings.Part(partDef.Id).SwapSides && shown.Length > 1)
+                    {
+                        Array.Reverse(shown);
+                        var reversed = 0;
+                        for (var s = 0; s < shown.Length; s++)
+                            reversed |= ((dim >> s) & 1) << (shown.Length - 1 - s);
+                        dim = reversed;
+                    }
                     // The Fury stacks of the Monk with their order reversed (Coeurl first, Opo-opo last).
                     else if (partDef.Id == "fury" && settings.Part(partDef.Id).SwapSides && shown.Length > 1)
                     {
@@ -323,7 +332,23 @@ internal sealed partial class JobGaugeModule
                         dim = reversed;
                     }
 
-                    DrawExtraSlots(drawList, settings, partDef, pos, size, shown, -1, 0f, 0, part.Text, dim);
+                    var primalsRow = partDef.Id == "primals";
+                    DrawExtraSlots(drawList, settings, partDef, pos, size, shown, -1, 0f, 0, primalsRow ? null : part.Text, dim);
+
+                    // The stacks of the primal that is attuned, over its pip (the row's text settings, placed above the pip by default).
+                    if (primalsRow && part.Variant > 0 && !string.IsNullOrEmpty(part.Text))
+                    {
+                        var stackIndex = part.Variant - 1;
+                        if (settings.Part(partDef.Id).SwapSides && shown.Length > 1)
+                            stackIndex = shown.Length - 1 - stackIndex;
+
+                        var stackScale = UiScale.Overlay;
+                        var stackGap = GapPixels(settings.Part(partDef.Id).GapPx ?? settings.GapPx, stackScale);
+                        var stackLeft = pos.X + MathF.Round((size.X - SlotsTotal(shown.Length, size.X, stackGap)) / 2f);
+                        var stackSlot = SlotAt(stackIndex, shown.Length, size.X, stackGap);
+                        QueueText(drawList, part.Text, settings.Part(partDef.Id).Text, new Vector2(stackLeft + stackSlot.Offset, pos.Y), new Vector2(stackSlot.Width, size.Y));
+                    }
+
                     break;
                 }
             }

@@ -232,6 +232,15 @@ internal static class TrackerPresets
                 tracker.Load.Combat = TrackerCombatMode.OutOfCombatOnly;
         }
 
+        // The pet of a job (Carbuncle): shown only while there is none out (red and dimmed, the icon of the ability that summons it), no text. Like the stance of a tank.
+        public void PetMissing(TrackerGroupRuntime group, string abilityName)
+        {
+            var tracker = NewTracker(group, abilityName);
+            var rule = new TrackerRule { Kind = ConditionKind.PetMissing, Red = true, Dim = true };
+            UseAbilityIcon(rule, abilityName);
+            tracker.Rules.Add(rule);
+        }
+
         // An enhancement of yours to keep up (Surging Tempest): always shown, with its time; red and dimmed while it is missing.
         // The names that replace each other as the job levels up go newest first, in one tracker.
         public void Upkeep(TrackerGroupRuntime group, params string[] statusNames)
@@ -746,6 +755,7 @@ internal static class TrackerPresets
     {
         uint fallback = 0;
         uint anyMatch = 0;
+        uint arcanist = 0;
 
         foreach (var row in Plugin.DataManager.GetExcelSheet<ActionSheet>(Dalamud.Game.ClientLanguage.English))
         {
@@ -769,6 +779,11 @@ internal static class TrackerPresets
             if (row.ClassJob.RowId == jobId)
                 return row.RowId;
 
+            // The Summoner's actions of the Arcanist (Energy Drain, Aethercharge) are saved under the Arcanist (26) in the game's data: they come before the fallback,
+            // which would find the Scholar's (Energy Drain of the Scholar cannot be used by the Summoner).
+            if (jobId == 27 && arcanist == 0 && row.ClassJob.RowId == 26)
+                arcanist = row.RowId;
+
             if (fallback == 0 && row.IsPlayerAction)
                 fallback = row.RowId;
 
@@ -776,6 +791,9 @@ internal static class TrackerPresets
             if (anyMatch == 0)
                 anyMatch = row.RowId;
         }
+
+        if (arcanist != 0)
+            return arcanist;
 
         return fallback != 0 ? fallback : anyMatch;
     }

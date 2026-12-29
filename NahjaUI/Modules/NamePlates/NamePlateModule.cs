@@ -189,6 +189,37 @@ internal sealed class NamePlateModule : IDisposable
         return owner is Dalamud.Game.ClientState.Objects.Types.IBattleChara ? NamePlateRelation.Friendly : NamePlateRelation.Other;
     }
 
+    // An enemy that is part of your fight: the focus, the target of your target, or an enemy in combat that is attacking you or a member of your party.
+    private static bool InMyFight(NamePlateSnapshot plate, GameSnapshot snapshot)
+    {
+        if (plate.EntityId == 0)
+            return false;
+
+        if (Plugin.TargetManager.FocusTarget is { } focus && focus.EntityId == plate.EntityId)
+            return true;
+
+        if (Plugin.TargetManager.Target?.TargetObject is { } targetOfTarget && targetOfTarget.EntityId == plate.EntityId)
+            return true;
+
+        if (Plugin.ObjectTable.SearchByEntityId(plate.EntityId) is not Dalamud.Game.ClientState.Objects.Types.IBattleChara chara
+            || !chara.StatusFlags.HasFlag(Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat))
+            return false;
+
+        if (chara.TargetObject is not { } victim)
+            return false;
+
+        if (Plugin.ObjectTable.LocalPlayer is { } me && victim.EntityId == me.EntityId)
+            return true;
+
+        foreach (var member in snapshot.Party)
+        {
+            if (member.EntityId == victim.EntityId)
+                return true;
+        }
+
+        return false;
+    }
+
     // Same trick as the other native windows: do not let the game draw it and keep it hidden.
     private unsafe void OnNativeProgressBarPreDraw(AddonEvent type, AddonArgs args)
     {
@@ -248,11 +279,17 @@ internal sealed class NamePlateModule : IDisposable
         // Only the kinds of plate that are switched on.
         var plates = snapshot.NamePlates.Where(p => settings.StyleOf(p.Relation).Active).ToList();
 
-        // NPCs and objects that the walls or floors of the game hide from the camera (see PlateSight). The target is always kept.
+        // NPCs, objects and enemy NPCs that the walls or floors of the game hide from the camera (see PlateSight). The target is always kept; so are the focus, the target of the
+        // target and the enemies that are fighting you or your party. Enemy players (PvP) are left alone.
         if (settings.HideBehindWalls)
         {
             PlateSight.NewFrame();
-            plates = plates.Where(p => p.Relation != NamePlateRelation.Other || p.IsTarget || !PlateSight.IsHidden(p.Key)).ToList();
+            plates = plates.Where(p => p.Relation switch
+            {
+                NamePlateRelation.Other => p.IsTarget || !PlateSight.IsHidden(p.Key),
+                NamePlateRelation.Enemy => p.IsTarget || InMyFight(p, snapshot) || !PlateSight.IsHidden(p.Key),
+                _ => true,
+            }).ToList();
         }
 
         cutsceneMembers.Clear();
@@ -296,6 +333,29 @@ internal sealed class NamePlateModule : IDisposable
     // A member of the party the game draws no plate for at all (its name and bar are off or hidden by its own options): his class icon still
     // floats over his head, so the party can be told apart without names. Members with a plate are drawn by the plate itself.
     // The game's own job icons: 62000 + job (plain, gold outline) or 62100 + job (light, frame with the color of the role).
+    private static readonly Dictionary<uint, string> JobNames = new();
+
+    /// <summary>The name of a job in the language of the game, with its first letter in capitals (the sheet writes some of them in lower case).</summary>
+    internal static string JobNameOf(uint jobId)
+    {
+        lock (JobNames)
+        {
+            if (JobNames.TryGetValue(jobId, out var known))
+                return known;
+
+            var name = string.Empty;
+            if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>().TryGetRow(jobId, out var row))
+            {
+                name = row.Name.ToString();
+                if (name.Length > 0)
+                    name = char.ToUpperInvariant(name[0]) + name[1..];
+            }
+
+            JobNames[jobId] = name;
+            return name;
+        }
+    }
+
     private static uint JobIconOf(PartyJobIconStyle iconStyle, uint jobId) =>
         (iconStyle == PartyJobIconStyle.Light ? 62100u : 62000u) + jobId;
 
@@ -428,7 +488,8 @@ internal sealed class NamePlateModule : IDisposable
             if (texts is not null && !string.IsNullOrWhiteSpace(texts.Name))
                 displayName = texts.Name;
         }
-        else if (plate.Relation == NamePlateRelation.EnemyPlayer)
+
+        if (plate.Relation == NamePlateRelation.EnemyPlayer)
         {
             // In PvP the game writes only the job over an enemy player: nothing to hide, so streamer mode leaves it alone.
             // A real name (Crystalline Conflict) is not a job, so it keeps its invented name.

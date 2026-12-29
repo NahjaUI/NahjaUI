@@ -140,6 +140,12 @@ internal sealed class HudBarModule : IDisposable
 
     public LayoutElement MpPvpElement { get; }
 
+    // Are we in PvP now (read once per frame in Draw; the frames use it for the name of the enemy players).
+    private bool inPvpNow;
+
+    // Is the player level synced now (or is this a preview)? Frames whose level is "only when synced" use it.
+    private bool levelSyncedNow;
+
     /// <summary>
     /// Set by the settings page every frame it is open: the frame then shows sample values when the real unit is not
     /// there, so its look can be adjusted. (Unlock mode shows the sample too.)
@@ -196,14 +202,19 @@ internal sealed class HudBarModule : IDisposable
 
     // The unit under the mouse this frame (one of our frames), to publish as the game's mouseover target.
     private uint mouseOverEntityId;
+    private bool mouseOverOnFrame;   // The mouse is over one of our frames this frame, even if the unit of that frame has no entity id (a member of the party in another area can come with 0).
     private bool mouseOverPublished;
 
     /// <summary>The entity id of the unit whose frame of ours has the mouse over it right now (0 = none). Used by the mouseover actions.</summary>
     internal uint HoveredFrameEntityId { get; private set; }
 
+    /// <summary>The mouse is over a frame of ours (a unit's), whether or not that unit can be found. The mouseover actions drop the action when the unit is not there.</summary>
+    internal bool HoveredFrameAny { get; private set; }
+
     private void ClearMouseOver()
     {
         HoveredFrameEntityId = 0;
+        HoveredFrameAny = false;
 
         if (!mouseOverPublished)
             return;
@@ -216,24 +227,32 @@ internal sealed class HudBarModule : IDisposable
     private void UpdateMouseOver()
     {
         var entityId = mouseOverEntityId;
+        var onFrame = mouseOverOnFrame;
         mouseOverEntityId = 0;
+        mouseOverOnFrame = false;
 
         if (entityId == 0)
         {
             ClearMouseOver();
+            HoveredFrameAny = onFrame;
             return;
         }
 
         var target = Plugin.ObjectTable.SearchByEntityId(entityId);
         if (target is null)
         {
+            // A unit that is too far to be in the object table: the game has nothing to publish as the mouseover target, but the mouse is still over its frame, so the
+            // mouseover actions must know (they send the action to it and the game answers "not in range" instead of the action landing on you).
             ClearMouseOver();
+            HoveredFrameEntityId = entityId;
+            HoveredFrameAny = true;
             return;
         }
 
         Plugin.TargetManager.MouseOverTarget = target;
         mouseOverPublished = true;
         HoveredFrameEntityId = entityId;
+        HoveredFrameAny = true;
     }
 
     internal void UpdateCursor()
@@ -336,6 +355,8 @@ internal sealed class HudBarModule : IDisposable
 
         // In PvP (no job gauges) the MP bar of every job is shown, in its own box on top of the global cooldown bar; in PvE it is the usual one.
         var inPvp = snapshot.Context.InPvP;
+        inPvpNow = inPvp;
+        levelSyncedNow = snapshot.Context.LevelSynced || preview;
         MpElement.IsHidden = inPvp || (player is not null && !mpOn);
         MpPvpElement.IsHidden = !inPvp || !frames.Player.ShowMpInPvp;
 
@@ -448,6 +469,7 @@ internal sealed class HudBarModule : IDisposable
         // Dalamud swaps the game's cursor for the Windows one while it captures the mouse; this asks it to keep the game's.
         cursorWanted = true;
         mouseOverEntityId = unit.EntityId;
+        mouseOverOnFrame = true;
 
         // A light veil over the frame tells where the mouse is (and which unit a mouseover action will use). Not when there is no frame to light up.
         if (veil)
@@ -640,6 +662,14 @@ internal sealed class HudBarModule : IDisposable
         // The texts are drawn last, over everything, and may stick out of the bar.
         // The name is shortened with "..." when it runs into the HP text (and when it starts inside the bar and would go out of it).
         var name = UnitTextFormatter.FormatName(unit.Name, settings.NameFormat, unit.IsPlayer, settings.NameFormatOnlyPlayers);
+
+        // In PvP an enemy player can show his job instead of his name (an option of each frame).
+        if (settings.PvpJobAsName && inPvpNow && unit.IsPlayer && unit.IsHostile && unit.JobId != 0)
+        {
+            var jobName = NahjaUI.Modules.NamePlates.NamePlateModule.JobNameOf(unit.JobId);
+            if (jobName.Length > 0)
+                name = jobName;
+        }
 
         // No HP number for things that have no HP.
         string? hpText = null;
@@ -895,7 +925,7 @@ internal sealed class HudBarModule : IDisposable
                 after += room;
         }
 
-        if (level.Enabled && unit.Level > 0 && level.Placement != NamePartPlacement.Free)
+        if (LevelShown(level, unit) && level.Placement != NamePartPlacement.Free)
         {
             var levelText = level.Prefix ? $"Lv {unit.Level}" : unit.Level.ToString();
             using var face = plugin.Fonts.PushCap(OverlayFont.NahjaDisplay, level.Text.TextSize);
@@ -909,12 +939,16 @@ internal sealed class HudBarModule : IDisposable
 
     // The job icon and the level of a frame. Next to the name (before or after it) they follow the name: the level is the part nearest to it and
     // the icon goes beyond the level. Free, they have a place of their own over the bar. <nameRect> is the area the name really took (null when it is not drawn).
+    // The level is drawn when it is on, the unit has one and, if the frame asks for it, the player is level synced.
+    private bool LevelShown(FrameLevelSettings level, UnitSnapshot unit) =>
+        level.Enabled && unit.Level > 0 && (!level.OnlyWhenSynced || levelSyncedNow);
+
     internal void DrawNameParts(ImDrawListPtr drawList, HudBarSettings settings, UnitSnapshot unit, bool isPlayerFrame, Vector2 pos, Vector2 size, (Vector2 Min, Vector2 Max)? nameRect)
     {
         var icon = settings.Icon;
         var level = settings.Level;
         var showIcon = icon.Enabled && HasJobIcon(unit, isPlayerFrame);
-        var showLevel = level.Enabled && unit.Level > 0;
+        var showLevel = LevelShown(level, unit);
         if (!showIcon && !showLevel)
             return;
 

@@ -781,16 +781,17 @@ internal sealed class DutyListModule : IDisposable
 
     private sealed record QuestBlock(string Title, string Symbols, List<string> Lines, List<ColorMap?>? LineColors = null, uint Icon = 0);
 
-    private sealed record ObjectiveLine(string Text, bool Done, ColorMap? Colors = null);
+    private sealed record ObjectiveLine(string Text, bool Done, ColorMap? Colors = null, float Progress = -1f);
 
-    private sealed record DutyBlock(string Title, string Timer, List<ObjectiveLine> Objectives, string Description = "", string Note = "", bool Queue = false);
+    private sealed record DutyBlock(string Title, string Timer, List<ObjectiveLine> Objectives, string Description = "", string Note = "", bool Queue = false, string Level = "");
 
     // A FATE: the title, its level and clock, the text of the button of Level Sync (empty when it has none), what it asks for (a bar of progress from 0 to 1 when the game gives one; -1 when not) and its description.
     private sealed record FateObjective(string Text, float Progress);
 
     private sealed record FateBlock(string Title, string Level, string Timer, string Sync, List<FateObjective> Objectives, string Description);
 
-    private sealed record ListData(List<QuestBlock> Quests, DutyBlock? Duty, FateBlock? Fate = null);
+    // Queue: the Duty Finder queue or the world visit; Duty: a duty or a leve. The game shows both at once (a leve with the queue open), so they are read apart.
+    private sealed record ListData(List<QuestBlock> Quests, DutyBlock? Duty, FateBlock? Fate = null, DutyBlock? Queue = null);
 
     private static readonly ListData SampleData = new(
         new List<QuestBlock> { new("Name of a quest", string.Empty, new List<string> { "What the quest asks you to do. 0/3" }) },
@@ -934,6 +935,7 @@ internal sealed class DutyListModule : IDisposable
             }
 
             DutyBlock? duty = null;
+            DutyBlock? queue = null;
             if (state == WorldVisitState || state == 1)
             {
                 var visitTitle = Clean(Str(strings, WorldVisitTitleString));
@@ -982,10 +984,12 @@ internal sealed class DutyListModule : IDisposable
                     unsupported += "a letter the font lacks (world visit); ";
 
                 // Queue also for the world visit: its title makes the game's own list show its window of position and wait (WorldTravelFinderStatus; recorded), as the title of the duty queue shows the Duty Finder's.
-                duty = new DutyBlock(visitTitle, string.Empty, visitLines, Queue: true);
+                queue = new DutyBlock(visitTitle, string.Empty, visitLines, Queue: true);
             }
-            // The duty section is on in a duty (state 2) and also in a leve (state 0, with the section on: its description is string 160 and a note goes after the objectives).
-            else if (state == 2 || n[129] != 0)
+
+            // The duty section is on in a duty (state 2) and also in a leve (state 0 or 1, with the section on: its description is string 160 and a note goes after the objectives);
+            // with the queue open both are shown, the queue first.
+            if (state == 2 || n[129] != 0)
             {
                 var count = n[136];
                 if (count < 0 || count > MaxLines)
@@ -1002,7 +1006,9 @@ internal sealed class DutyListModule : IDisposable
                     if (!AllGlyphs(text))
                         unsupported += "a letter the font lacks (objective); ";
 
-                    objectives.Add(new ObjectiveLine(text, ((uint)n[167] & (1u << i)) != 0, objectiveMap));
+                    // The bars of a leve: type 4 with its percentage in number 147 and on (3/3 = 100, 1/2 = 50 in the dump of the Bloodhounds of Coerthas). In a duty they are not drawn, as before.
+                    var leveBar = state != 2 && type == 4 && n[147 + i] >= 0 && n[147 + i] <= 100 ? n[147 + i] / 100f : -1f;
+                    objectives.Add(new ObjectiveLine(text, ((uint)n[167] & (1u << i)) != 0, objectiveMap, leveBar));
                 }
 
                 var title = Clean(Str(strings, DutyTitleString));
@@ -1015,7 +1021,12 @@ internal sealed class DutyListModule : IDisposable
                 if (!AllGlyphs(description) || !AllGlyphs(note))
                     unsupported += "a letter the font lacks (description); ";
 
-                duty = new DutyBlock(title, timer, objectives, description, note);
+                // The level of a leve ("Lv. 44", string 161) goes on its own line under the title.
+                var level = state != 2 ? Clean(Str(strings, DutyTimerString - 1)) : string.Empty;
+                if (!AllGlyphs(level))
+                    unsupported += "a letter the font lacks (level); ";
+
+                duty = new DutyBlock(title, timer, objectives, description, note, false, level);
             }
 
             // A FATE: its texts are only worth reading while the game says it is shown (number 171); the arrays keep the ones of the last FATE otherwise.
@@ -1048,7 +1059,7 @@ internal sealed class DutyListModule : IDisposable
             }
 
             lastUnsupported = unsupported;
-            return new ListData(quests, duty, fate);
+            return new ListData(quests, duty, fate, queue);
         }
         catch
         {
@@ -1293,6 +1304,85 @@ internal sealed class DutyListModule : IDisposable
                 return;
             }
         }
+    }
+
+    // The line of a levequest ("Rechallenge levequest." and the like). Recorded in the game's own list (the green area of the leve on the map only appears this way): a click on the
+    // line makes the window "_ToDoList" receive a click (type 4, parameter 3) on the collision node (id 9) of the line, and the game opens (or closes) its map itself.
+    // The same event is made here, for the line whose text is the one NahjaUI shows (the nth of them when several are alike, in the order of the screen). Returns false when it is not found.
+    private const uint ObjectiveCollisionNodeId = 9;
+    private const uint ObjectiveTextNodeId = 6;
+    private const int ObjectiveEventParam = 3;
+
+    private static unsafe bool PressLeveObjective(string text, int occurrence)
+    {
+        var wanted = text.Trim();
+        var list = Plugin.GameGui.GetAddonByName("_ToDoList");
+        if (wanted.Length == 0 || list.IsNull)
+            return false;
+
+        var addon = (AtkUnitBase*)list.Address;
+        var found = new List<(float Y, nint Collision)>();
+        var count = Math.Min((int)addon->UldManager.NodeListCount, 200);
+        for (var i = 0; i < count; i++)
+        {
+            var node = addon->UldManager.NodeList[i];
+            if (node == null || (int)node->Type < 1000 || !node->IsVisible())
+                continue;
+
+            var component = ((AtkComponentNode*)node)->Component;
+            if (component == null)
+                continue;
+
+            AtkResNode* collision = null;
+            AtkTextNode* label = null;
+            var inner = Math.Min((int)component->UldManager.NodeListCount, 50);
+            for (var j = 0; j < inner; j++)
+            {
+                var child = component->UldManager.NodeList[j];
+                if (child == null)
+                    continue;
+
+                if (child->NodeId == ObjectiveCollisionNodeId && child->IsVisible())
+                    collision = child;
+                else if (child->NodeId == ObjectiveTextNodeId && child->Type == NodeType.Text)
+                    label = (AtkTextNode*)child;
+            }
+
+            if (collision == null || label == null)
+                continue;
+
+            var hasEvent = false;
+            for (var e = collision->AtkEventManager.Event; e != null; e = e->NextEvent)
+                hasEvent |= e->Param == ObjectiveEventParam;
+
+            if (hasEvent && ParseColors(label->NodeText.ToString(), out _).Contains(wanted, StringComparison.Ordinal))
+                found.Add((node->Y, (nint)collision));
+        }
+
+        if (found.Count == 0)
+            return false;
+
+        found.Sort((a, b) => a.Y.CompareTo(b.Y));
+        var target = (AtkResNode*)found[Math.Min(occurrence, found.Count - 1)].Collision;
+
+        var eventMemory = stackalloc byte[0x80];
+        for (var k = 0; k < 0x80; k++)
+            eventMemory[k] = 0;
+
+        var atkEvent = (AtkEvent*)eventMemory;
+        atkEvent->Target = (AtkEventTarget*)target;
+        atkEvent->Listener = (AtkEventListener*)addon;
+        atkEvent->Param = ObjectiveEventParam;
+        eventMemory[0x28] = (byte)AtkEventType.MouseUp;
+        eventMemory[0x2A] = 0x84;
+        eventMemory[0x2B] = 0x01;
+
+        var dataMemory = stackalloc byte[0x40];
+        for (var k = 0; k < 0x40; k++)
+            dataMemory[k] = 0;
+
+        ((AtkEventListener*)addon)->ReceiveEvent(AtkEventType.MouseUp, ObjectiveEventParam, atkEvent, (AtkEventData*)dataMemory);
+        return true;
     }
 
     private const uint DutyFinderCollisionNodeId = 15;
@@ -1544,8 +1634,11 @@ internal sealed class DutyListModule : IDisposable
             y += MathF.Round(Math.Clamp(settings.QuestGapPx, 0, 40) * scale);
         }
 
-        if (data.Duty is { } duty)
+        foreach (var duty in new[] { data.Queue, data.Duty })
         {
+            if (duty is null)
+                continue;
+
             if (duty.Title.Length > 0 || duty.Timer.Length > 0)
             {
                 // The clock goes right after the name of the duty (before it when the text is justified to the right), on the same line.
@@ -1583,11 +1676,22 @@ internal sealed class DutyListModule : IDisposable
 
             y += titleGapPx;
 
+            if (duty.Level.Length > 0)
+                Add(duty.Level, string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, indent, false, 0, 0, width);
+
             if (duty.Description.Length > 0)
                 Add(duty.Description, string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, indent, false, 0, 0, width);
 
             foreach (var objective in duty.Objectives)
+            {
                 Add(objective.Text, string.Empty, detailCap, OverlayFont.NahjaDisplay, objective.Done ? Dim : Soft, indent, false, 0, 0, width, objective.Colors);
+                if (objective.Progress >= 0f)
+                {
+                    var barHeight = MathF.Max(1f, MathF.Round(Math.Clamp(settings.FateBarHeightPx, 1, 20) * scale));
+                    rows.Add(new Row(string.Empty, string.Empty, y, 0f, barHeight, OverlayFont.NahjaDisplay, White, false, 0, 0, null, null, false, objective.Progress));
+                    y += barHeight + titleGapPx;
+                }
+            }
 
             if (duty.Note.Length > 0)
                 Add(duty.Note, string.Empty, detailCap, OverlayFont.NahjaDisplay, Soft, indent, false, 0, 0, width);
@@ -1651,10 +1755,14 @@ internal sealed class DutyListModule : IDisposable
         // The row the mouse is over (only over its text and its symbol, not the empty space of the box), if it has a click.
         var hoveredQuest = (ushort)0;
         var hoveredClick = 0;
+        var hoveredText = string.Empty;
+        var hoveredSame = 0;
         if (clickable)
         {
+            var rowIndex = -1;
             foreach (var row in rows)
             {
+                rowIndex++;
                 if (row.Click == 0)
                     continue;
 
@@ -1672,6 +1780,10 @@ internal sealed class DutyListModule : IDisposable
                 {
                     hoveredQuest = row.QuestId;
                     hoveredClick = row.Click;
+                    hoveredText = row.Text;
+                    for (var before = 0; before < rowIndex; before++)
+                        hoveredSame += rows[before].Click == row.Click && rows[before].Text == row.Text ? 1 : 0;
+
                     break;
                 }
             }
@@ -1698,7 +1810,11 @@ internal sealed class DutyListModule : IDisposable
                     else if (hoveredClick == 6)
                         OpenLeveJournal(hoveredQuest, false);
                     else if (hoveredClick == 7)
-                        OpenLeveOnMap(hoveredQuest);
+                    {
+                        // The game does it all itself (the map of the leve with its green area, and a second click closes it) when its own line gets the click; only when that line is not found the map is opened from here.
+                        if (!PressLeveObjective(hoveredText, hoveredSame))
+                            OpenLeveOnMap(hoveredQuest);
+                    }
                     else
                         OpenQuestOnMap(hoveredQuest);
                 }

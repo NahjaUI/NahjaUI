@@ -179,8 +179,9 @@ internal sealed record ComboSnapshot(uint Action, float Timer)
 /// <param name="PartyListWhenSolo">The game's option "show the party list when playing alone" is on (raw value of PartyListSoloOff: 0 = on).</param>
 /// <param name="WeaponDrawn">The player has the weapon out (the character status flag WeaponOut).</param>
 /// <param name="CompanionOut">The chocobo companion is out, whatever the party list shows. It counts as being in a party for the trackers (Closed Position can be cast on it).</param>
+/// <param name="PetOut">The player has a pet out (Carbuncle or a demi-summon, the fairy...), with two seconds of margin for the change between them. True while it is not known.</param>
 /// <param name="SoloOptionRaw">The raw value of the option (-1 if it could not be read), shown in the settings to check it.</param>
-internal sealed record ContextSnapshot(uint TerritoryId, bool InCombat, bool InDuty, int PartySize, bool PartyListWhenSolo = false, int SoloOptionRaw = -1, bool InPvP = false, bool InPvPMatch = false, bool WeaponDrawn = false, bool CompanionOut = false)
+internal sealed record ContextSnapshot(uint TerritoryId, bool InCombat, bool InDuty, int PartySize, bool PartyListWhenSolo = false, int SoloOptionRaw = -1, bool InPvP = false, bool InPvPMatch = false, bool WeaponDrawn = false, bool CompanionOut = false, bool PetOut = true, bool LevelSynced = false)
 {
     public static readonly ContextSnapshot None = new(0, false, false, 0);
 }

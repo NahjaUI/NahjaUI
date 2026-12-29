@@ -66,6 +66,7 @@ internal static class JobSetups
         bool MpBar = false,
         Move[]? Moves = null,
         string? Stance = null,
+        string? Pet = null,
         bool Spellbook = false,
         bool Hand = false,
         int BarGapPx = 0);
@@ -101,7 +102,7 @@ internal static class JobSetups
         ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
         ["Dancer"] = new Job(38, "DNC", p => Pick(p.JobGaugeSystem.ElementsOf("DNC"), 3, 2, 0, 1), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
         ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Retrace"), new Move("Aetherial Manipulation"), new Move("Between the Lines") }),
-        ["Summoner"] = new Job(27, "SMN", p => BottomUp(p.JobGaugeSystem.ElementsOf("SMN")), SummonerRotation, SummonerCooldowns, SummonerDefensives),
+        ["Summoner"] = new Job(27, "SMN", p => Pick(p.JobGaugeSystem.ElementsOf("SMN"), 1, 2, 0), SummonerRotation, SummonerCooldowns, SummonerDefensives, Pet: "Summon Carbuncle"),
         ["Red Mage"] = new Job(35, "RDM", p => new[] { p.JobGaugeSystem.RedStackElement, p.JobGaugeSystem.RedWhiteElement, p.JobGaugeSystem.RedBlackElement }, RedMageRotation, RedMageCooldowns, RedMageDefensives),
         ["Pictomancer"] = new Job(42, "PCT", p => Pick(p.JobGaugeSystem.ElementsOf("PCT"), 1, 0, 2), PictomancerRotation, PictomancerCooldowns, PictomancerDefensives, Moves: new[] { new Move("Smudge") }),
         // The Blue Mage has no gauge and a spellbook of about 120 spells: only the ones chosen below get a tracker (no safety net).
@@ -182,6 +183,18 @@ internal static class JobSetups
             if (!exists)
             {
                 builder.Stance(general, job.Stance);
+                PutInJobOrder(engine, general, job.Id);
+            }
+        }
+
+        // The pet of the Summoner (its warning, like the stance of a tank): in "General", only there while the pet is not out. Also added when the job was set up before.
+        if (job.Pet is not null)
+        {
+            var general = Find("General") ?? CreateGeneral(plugin, engine, builder);
+            var exists = engine.MembersOf(general).Any(a => a.Definition.Name == job.Pet && a.Definition.Load.JobIds.Contains(job.Id));
+            if (!exists)
+            {
+                builder.PetMissing(general, job.Pet);
                 PutInJobOrder(engine, general, job.Id);
             }
         }
@@ -1548,29 +1561,29 @@ internal static class JobSetups
 
     private static void SummonerRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // What the summons and the other buttons give and runs out: the Astral Flow of Ifrit (Crimson Cyclone and then Crimson Strike),
-        // Garuda's and Titan's favors, and Ruin IV.
-        b.Enhancement(row, "Ifrit's Favor");
-        b.Enhancement(row, "Crimson Strike Ready");
-        b.Enhancement(row, "Garuda's Favor");
-        b.Enhancement(row, "Titan's Favor");
-        b.Enhancement(row, "Further Ruin", stacks: true);
+        // What the summons and the other buttons give and runs out. The favors of the primals and Crimson Strike Ready have an aura of their own
+        // (see the Summoner gauge: Crimson Cyclone, Crimson Strike, Mountain Buster and Slipstream), and Further Ruin has the Ruin IV aura, so their trackers are made switched off.
+        b.Enhancement(row, "Crimson Strike Ready", enabled: false);
+        b.Enhancement(row, "Garuda's Favor", enabled: false);
+        b.Enhancement(row, "Titan's Favor", enabled: false);
+        b.Enhancement(row, "Ifrit's Favor", enabled: false);
+        b.Enhancement(row, "Further Ruin", stacks: true, enabled: false);
     }
 
     private static void SummonerCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Energy Drain gives Aetherflow: first. Then from the longest cooldown to the shortest. Phoenix shares its cooldown with the
-        // other demi-summons, so one tracker is enough.
-        b.Cd(row, "Energy Drain", new[] { "Energy Drain" });
-        b.Cd(row, "Searing Light", new[] { "Searing Light" }, new[] { "Searing Light" });
-        b.Cd(row, "Summon Solar Bahamut", new[] { "Summon Bahamut", "Summon Solar Bahamut" });
+        // Aethercharge (the demi-summons share it), Searing Light, Enkindle Bahamut and Energy Drain, none of them lit up.
+        b.Cd(row, "Aethercharge", new[] { "Aethercharge" }, glow: false);
+        b.Cd(row, "Searing Light", new[] { "Searing Light" }, glow: false);
+        b.Cd(row, "Enkindle Bahamut", new[] { "Enkindle Bahamut" }, glow: false);
+        b.Cd(row, "Energy Drain", new[] { "Energy Drain" }, glow: false);
     }
 
     private static void SummonerDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // The one that covers the party, then the individual one.
-        b.Cd(row, "Lux Solaris", new[] { "Lux Solaris" });
-        b.Cd(row, "Radiant Aegis", new[] { "Radiant Aegis" }, new[] { "Radiant Aegis" }, charges: true);
+        b.Cd(row, "Lux Solaris", new[] { "Lux Solaris" }, glow: false);
+        b.Cd(row, "Radiant Aegis", new[] { "Radiant Aegis" }, charges: true, glow: false);
     }
 
     // ---- Red Mage (White and Black Mana and the stacks are in the gauge)

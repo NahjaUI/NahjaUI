@@ -978,11 +978,11 @@
     },
     "gauge.smn.aetherflow": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "gauge.smn.trance",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 210.0,
+      "OffsetY": 3.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -994,9 +994,9 @@
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
       "AttachTo": null,
       "ScreenAnchor": 4,
-      "SelfAnchor": 1,
+      "SelfAnchor": 4,
       "OffsetX": 0.0,
-      "OffsetY": 217.0,
+      "OffsetY": 198.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -1006,11 +1006,11 @@
     },
     "gauge.smn.trance": {
       "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-      "AttachTo": null,
-      "ScreenAnchor": 4,
+      "AttachTo": "gauge.smn.primals",
+      "ScreenAnchor": 7,
       "SelfAnchor": 1,
       "OffsetX": 0.0,
-      "OffsetY": 224.0,
+      "OffsetY": 3.0,
       "Width": 240,
       "Height": 6,
       "Locked": false,
@@ -5861,6 +5861,62 @@
       "ShowInCombat": 0,
       "ShowWithWeapon": 0,
       "HasNoCondition": true
+    },
+    "gauge.smn.enkindle": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": 0.0,
+      "Width": 150,
+      "Height": 90,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.smn.astralflow.left": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": null,
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": -150.0,
+      "OffsetY": 120.0,
+      "Width": 90,
+      "Height": 180,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.smn.ruin4": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": "gauge.smn.enkindle",
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": 0.0,
+      "OffsetY": -30.0,
+      "Width": 150,
+      "Height": 90,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
+    },
+    "gauge.smn.searingflash.left": {
+      "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+      "AttachTo": "gauge.smn.astralflow.left",
+      "ScreenAnchor": 4,
+      "SelfAnchor": 4,
+      "OffsetX": -30.0,
+      "OffsetY": 0.0,
+      "Width": 90,
+      "Height": 180,
+      "Locked": false,
+      "ShowInCombat": 0,
+      "ShowWithWeapon": 0,
+      "HasNoCondition": true
     }
   },
   "CommonLayouts": {
@@ -6568,11 +6624,11 @@
       },
       "27": {
         "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-        "AttachTo": null,
-        "ScreenAnchor": 4,
+        "AttachTo": "hudbar.player.mp",
+        "ScreenAnchor": 7,
         "SelfAnchor": 1,
         "OffsetX": 0.0,
-        "OffsetY": 245.0,
+        "OffsetY": 3.0,
         "Width": 240,
         "Height": 18,
         "Locked": false,
@@ -6949,11 +7005,11 @@
       },
       "27": {
         "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
-        "AttachTo": null,
-        "ScreenAnchor": 4,
+        "AttachTo": "gauge.smn.aetherflow",
+        "ScreenAnchor": 7,
         "SelfAnchor": 1,
         "OffsetX": 0.0,
-        "OffsetY": 231.0,
+        "OffsetY": 3.0,
         "Width": 240,
         "Height": 6,
         "Locked": false,
@@ -8052,6 +8108,57 @@
       "25": {
         "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
         "AttachTo": "gauge.blm.hearts",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 3.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.smn.trance": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "27": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.smn.primals",
+        "ScreenAnchor": 7,
+        "SelfAnchor": 1,
+        "OffsetX": 0.0,
+        "OffsetY": 3.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.smn.primals": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "27": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": null,
+        "ScreenAnchor": 4,
+        "SelfAnchor": 4,
+        "OffsetX": 0.0,
+        "OffsetY": 198.0,
+        "Width": 240,
+        "Height": 6,
+        "Locked": false,
+        "ShowInCombat": 0,
+        "ShowWithWeapon": 0,
+        "HasNoCondition": true
+      }
+    },
+    "gauge.smn.aetherflow": {
+      "$type": "System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[NahjaUI.Core.Layout.ElementLayout, NahjaUI]], System.Private.CoreLib",
+      "27": {
+        "$type": "NahjaUI.Core.Layout.ElementLayout, NahjaUI",
+        "AttachTo": "gauge.smn.trance",
         "ScreenAnchor": 7,
         "SelfAnchor": 1,
         "OffsetX": 0.0,
@@ -43646,50 +43753,126 @@
           "$type": "NahjaUI.Modules.JobGauges.ExtraGaugeJobSettings, NahjaUI",
           "Enabled": true,
           "GapPx": 3,
-          "Text": {
-            "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
-            "Enabled": true,
-            "Anchor": 4,
-            "OffsetX": 0,
-            "OffsetY": 0,
-            "TextSize": 8,
-            "CustomColor": false,
-            "Color": {
-              "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-              "X": 1.0,
-              "Y": 1.0,
-              "Z": 1.0,
-              "W": 1.0
-            }
-          },
-          "CustomBackground": false,
-          "BackgroundColor": {
-            "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-            "X": 0.05,
-            "Y": 0.06,
-            "Z": 0.1,
-            "W": 0.9
-          },
-          "CustomBorder": false,
-          "BorderColor": {
-            "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-            "X": 0.0,
-            "Y": 0.0,
-            "Z": 0.0,
-            "W": 1.0
-          },
-          "MarkColor": {
-            "$type": "System.Numerics.Vector4, System.Private.CoreLib",
-            "X": 0.0,
-            "Y": 0.0,
-            "Z": 0.0,
-            "W": 0.9
-          },
           "Parts": {
             "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[NahjaUI.Modules.JobGauges.ExtraPartSettings, NahjaUI]], System.Private.CoreLib",
             "aetherflow": {
               "$type": "NahjaUI.Modules.JobGauges.ExtraPartSettings, NahjaUI",
               "Show": true,
+              "Text": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 4,
+                "OffsetX": 0,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "Text2": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 5,
+                "OffsetX": -4,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "Text3": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 3,
+                "OffsetX": 6,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "CustomBackground": false,
+              "BackgroundColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.05,
+                "Y": 0.06,
+                "Z": 0.1,
+                "W": 0.9
+              },
+              "CustomBorder": false,
+              "BorderColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0,
+                "W": 1.0
+              },
+              "MarkColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0,
+                "W": 0.9
+              },
+              "ShowMarks": true,
+              "GapPx": null,
+              "WarnSeconds": null,
+              "SwapSides": false,
+              "ColorAtMax": true,
+              "MaxColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 0.82,
+                "Z": 0.3,
+                "W": 1.0
+              },
+              "CoilMode": 0,
+              "HideCoilZero": false,
+              "NumberMode": 0,
+              "HideNumberZero": true,
+              "NumberColorAtMax": true,
+              "NumberMaxColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 0.82,
+                "Z": 0.3,
+                "W": 1.0
+              },
+              "NumberText": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 3,
+                "OffsetX": 6,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "NumberTextPlaced": true,
+              "TextPlaced": true,
+              "OnElementBar": false,
+              "FireStacksOnSoul": true,
               "Colors": {
                 "$type": "System.Collections.Generic.Dictionary`2[[System.Int32, System.Private.CoreLib],[System.Numerics.Vector4, System.Private.CoreLib]], System.Private.CoreLib"
               }
@@ -43697,13 +43880,250 @@
             "primals": {
               "$type": "NahjaUI.Modules.JobGauges.ExtraPartSettings, NahjaUI",
               "Show": true,
+              "Text": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 4,
+                "OffsetX": 0,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "Text2": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 5,
+                "OffsetX": -4,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "Text3": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 3,
+                "OffsetX": 6,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "CustomBackground": false,
+              "BackgroundColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.05,
+                "Y": 0.06,
+                "Z": 0.1,
+                "W": 0.9
+              },
+              "CustomBorder": false,
+              "BorderColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0,
+                "W": 1.0
+              },
+              "MarkColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0,
+                "W": 0.9
+              },
+              "ShowMarks": true,
+              "GapPx": null,
+              "WarnSeconds": null,
+              "SwapSides": false,
+              "ColorAtMax": true,
+              "MaxColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 0.82,
+                "Z": 0.3,
+                "W": 1.0
+              },
+              "CoilMode": 0,
+              "HideCoilZero": false,
+              "NumberMode": 0,
+              "HideNumberZero": true,
+              "NumberColorAtMax": true,
+              "NumberMaxColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 0.82,
+                "Z": 0.3,
+                "W": 1.0
+              },
+              "NumberText": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 3,
+                "OffsetX": 6,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "NumberTextPlaced": true,
+              "TextPlaced": true,
+              "OnElementBar": false,
+              "FireStacksOnSoul": true,
               "Colors": {
-                "$type": "System.Collections.Generic.Dictionary`2[[System.Int32, System.Private.CoreLib],[System.Numerics.Vector4, System.Private.CoreLib]], System.Private.CoreLib"
+                "$type": "System.Collections.Generic.Dictionary`2[[System.Int32, System.Private.CoreLib],[System.Numerics.Vector4, System.Private.CoreLib]], System.Private.CoreLib",
+                "0": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 0.95,
+                  "Y": 0.4,
+                  "Z": 0.3,
+                  "W": 1.0
+                }
               }
             },
             "trance": {
               "$type": "NahjaUI.Modules.JobGauges.ExtraPartSettings, NahjaUI",
               "Show": true,
+              "Text": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 4,
+                "OffsetX": 0,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "Text2": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 5,
+                "OffsetX": -4,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "Text3": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 3,
+                "OffsetX": 6,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "CustomBackground": false,
+              "BackgroundColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.05,
+                "Y": 0.06,
+                "Z": 0.1,
+                "W": 0.9
+              },
+              "CustomBorder": false,
+              "BorderColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0,
+                "W": 1.0
+              },
+              "MarkColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 0.0,
+                "W": 0.9
+              },
+              "ShowMarks": true,
+              "GapPx": null,
+              "WarnSeconds": null,
+              "SwapSides": false,
+              "ColorAtMax": true,
+              "MaxColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 0.82,
+                "Z": 0.3,
+                "W": 1.0
+              },
+              "CoilMode": 0,
+              "HideCoilZero": false,
+              "NumberMode": 0,
+              "HideNumberZero": true,
+              "NumberColorAtMax": true,
+              "NumberMaxColor": {
+                "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                "X": 1.0,
+                "Y": 0.82,
+                "Z": 0.3,
+                "W": 1.0
+              },
+              "NumberText": {
+                "$type": "NahjaUI.Modules.HudBars.FrameTextSettings, NahjaUI",
+                "Enabled": true,
+                "Anchor": 3,
+                "OffsetX": 6,
+                "OffsetY": 0,
+                "TextSize": 9,
+                "CustomColor": false,
+                "Color": {
+                  "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+                  "X": 1.0,
+                  "Y": 1.0,
+                  "Z": 1.0,
+                  "W": 1.0
+                }
+              },
+              "NumberTextPlaced": true,
+              "TextPlaced": true,
+              "OnElementBar": false,
+              "FireStacksOnSoul": true,
               "Colors": {
                 "$type": "System.Collections.Generic.Dictionary`2[[System.Int32, System.Private.CoreLib],[System.Numerics.Vector4, System.Private.CoreLib]], System.Private.CoreLib"
               }
@@ -43959,6 +44379,38 @@
         "Z": 0.0,
         "W": 0.9
       }
+    },
+    "Summoner": {
+      "$type": "NahjaUI.Modules.JobGauges.SummonerGaugeSettings, NahjaUI",
+      "ColorMpBar": true,
+      "MpLowColor": {
+        "$type": "System.Numerics.Vector4, System.Private.CoreLib",
+        "X": 0.92,
+        "Y": 0.22,
+        "Z": 0.22,
+        "W": 1.0
+      }
+    },
+    "SummonerAura": {
+      "$type": "NahjaUI.Modules.JobGauges.SummonerAuraSettings, NahjaUI",
+      "ShowEnkindleBahamutAura": true,
+      "ShowEnkindlePhoenixAura": true,
+      "ShowEnkindleSolarBahamutAura": true,
+      "EnkindleAuraOpacity": 1.0,
+      "ShowDeathflareAura": true,
+      "ShowRekindleAura": true,
+      "ShowSunflareAura": true,
+      "ShowCrimsonCycloneAura": true,
+      "ShowCrimsonStrikeAura": true,
+      "ShowMountainBusterAura": true,
+      "ShowSlipstreamAura": true,
+      "AstralFlowAuraOpacity": 1.0,
+      "ShowRuinIVAura": true,
+      "RuinIVAuraOpacity": 1.0,
+      "ShowSearingFlashAura": true,
+      "SearingFlashAuraOpacity": 1.0,
+      "AnyEnkindle": true,
+      "AnyAstralFlow": true
     }
   },
   "HudBars": {

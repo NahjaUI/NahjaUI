@@ -260,7 +260,7 @@ internal static unsafe class ClickRecorder
     {
         try
         {
-            Add($"CALL AgentMap.OpenMap(type {info->Type}, addon {info->AddonId}, territory {info->TerritoryId}, map {info->MapId}, place name {info->PlaceNameId}, aetheryte {info->AetheryteId}, fate {info->FateId}, quest {info->QuestId}, title \"{info->TitleString}\")  [quest markers in the map: {agent->MapQuestLinkContainer.MarkerCount}]");
+            Add($"CALL AgentMap.OpenMap(type {info->Type}, addon {info->AddonId}, territory {info->TerritoryId}, map {info->MapId}, place name {info->PlaceNameId}, aetheryte {info->AetheryteId}, fate {info->FateId}, quest {info->QuestId}, title \"{info->TitleString}\")  [quest markers in the map: {agent->MapQuestLinkContainer.MarkerCount}]  [flags 0x88-0xA0: {Bytes((byte*)info + 0x88, 0x18)}]");
         }
         catch (Exception exception)
         {
@@ -268,6 +268,15 @@ internal static unsafe class ClickRecorder
         }
 
         openMap!.Original(agent, info);
+
+        try
+        {
+            Add($"      after OpenMap: quest markers in the map {agent->MapQuestLinkContainer.MarkerCount}");
+        }
+        catch
+        {
+            // Only a note for the recording.
+        }
     }
 
     private static void OpenMapByMapIdDetour(AgentMap* agent, uint mapId, uint territoryId, bool a4)

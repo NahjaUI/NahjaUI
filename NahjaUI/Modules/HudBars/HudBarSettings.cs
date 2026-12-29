@@ -147,6 +147,9 @@ public class FrameLevelSettings
     /// <summary>"Lv 100" instead of "100".</summary>
     public bool Prefix { get; set; }
 
+    /// <summary>Only while the player himself is level synced (the game does not say it of anyone else). Used by the player and party frames.</summary>
+    public bool OnlyWhenSynced { get; set; }
+
     public NamePartPlacement Placement { get; set; } = NamePartPlacement.BeforeName;
 
     /// <summary>
@@ -313,6 +316,9 @@ public class HudBarSettings : IValueTextFormat
 
     /// <summary>Apply the name format only to players, and leave the names of enemies and NPCs as they are.</summary>
     public bool NameFormatOnlyPlayers { get; set; } = true;
+
+    /// <summary>In PvP, an enemy player shows the name of his job instead of his name (the game does the same on its plates). Off until switched on.</summary>
+    public bool PvpJobAsName { get; set; }
 
     // ---- HP text
     public FrameTextSettings Hp { get; set; } = new()

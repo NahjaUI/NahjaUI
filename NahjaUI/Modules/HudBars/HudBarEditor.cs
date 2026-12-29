@@ -467,16 +467,16 @@ internal sealed class HudBarEditor
         ImGui.Separator();
         ImGui.Spacing();
 
-        ImGui.PushID("hp_icon");
-        DrawIconSection(settings.Icon);
+        ImGui.PushID("hp_level");
+        DrawLevelSection(settings.Level, selectedFrame is HpPage or PartyPage);
         ImGui.PopID();
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        ImGui.PushID("hp_level");
-        DrawLevelSection(settings.Level);
+        ImGui.PushID("hp_icon");
+        DrawIconSection(settings.Icon);
         ImGui.PopID();
 
         ImGui.Spacing();
@@ -547,7 +547,7 @@ internal sealed class HudBarEditor
     }
 
     // The level: shown or not, with "Lv" or not, where (next to the name or free over the bar), and the look of its text.
-    private void DrawLevelSection(FrameLevelSettings level)
+    private void DrawLevelSection(FrameLevelSettings level, bool offerSyncOption)
     {
         Widgets.SectionLabel("Level");
 
@@ -556,6 +556,16 @@ internal sealed class HudBarEditor
         {
             level.Enabled = enabled;
             plugin.RequestSave();
+        }
+
+        if (offerSyncOption)
+        {
+            var onlySynced = level.OnlyWhenSynced;
+            if (ImGui.Checkbox("Only show it while I am level synced", ref onlySynced))
+            {
+                level.OnlyWhenSynced = onlySynced;
+                plugin.RequestSave();
+            }
         }
 
         var prefix = level.Prefix;
@@ -571,8 +581,6 @@ internal sealed class HudBarEditor
             level.Placement = placement;
             plugin.RequestSave();
         }
-
-        ImGui.TextColored(Theme.TextMuted, "Next to the name, the level is the part nearest to it and the icon goes beyond it.");
 
         ImGui.Spacing();
 
@@ -1332,6 +1340,18 @@ internal sealed class HudBarEditor
                 if (ImGui.Checkbox("Only shorten the names of players", ref onlyPlayers))
                 {
                     settings.NameFormatOnlyPlayers = onlyPlayers;
+                    plugin.RequestSave();
+                }
+
+            }
+
+            // Enemies only appear in the target, the focus and the target of target (never in the party or alliance lists).
+            if (selectedFrame is TargetPage or FocusPage or TargetOfTargetPage)
+            {
+                var pvpJob = settings.PvpJobAsName;
+                if (ImGui.Checkbox("In PvP, show the job of an enemy player instead of his name", ref pvpJob))
+                {
+                    settings.PvpJobAsName = pvpJob;
                     plugin.RequestSave();
                 }
             }

@@ -350,7 +350,7 @@ internal sealed class JobsEditor
                 gauge.Add(new Item("mp", "MP Bar colors", () => blackMageMp.ColorMpBar, value => blackMageMp.ColorMpBar = value, () => editor.DrawBlackMageMpBar(), NeedsGauge: false));
             }
 
-            // The Summoner has its MP bar tab first: Resurrection is learned at level 12, before its gauge.
+            // The Summoner has its MP bar tab first (the MP bar is there from level 1); then the primals (Summon Ruby, level 6), the trance (Aethercharge, 6) and Aetherflow (Energy Drain, 10).
             if (jobId == 27)
                 gauge.Add(new Item("smn:mp", "MP Bar", null, null, () => editor.DrawSummonerMpPage(), NeedsGauge: false));
 
@@ -504,6 +504,22 @@ internal sealed class JobsEditor
                 auras.Add(new AuraSwitch("Thunderhead", () => blackMage.ShowThunderheadAura, value => blackMage.ShowThunderheadAura = value, "The next Thunder is instant (30 seconds)"));
                 auras.Add(new AuraSwitch("Firestarter", () => blackMage.ShowFirestarterAura, value => blackMage.ShowFirestarterAura = value, "The next Fire III is instant and costs no MP (30 seconds)"));
                 auras.Add(new AuraSwitch("Paradox", () => blackMage.ShowParadoxAura, value => blackMage.ShowParadoxAura = value, "Paradox can be cast"));
+                break;
+            case 27:
+                var summoner = settings.SummonerAura;
+                // In the order the Summoner learns them: Deathflare (60, Astral Flow), Ruin IV (62), Enkindle Bahamut (70), Enkindle Phoenix and Rekindle (80), the primals' follow-ups (86), Searing Flash (96), Enkindle Solar Bahamut and Sunflare (100).
+                auras.Add(new AuraSwitch("Deathflare", () => summoner.ShowDeathflareAura, value => summoner.ShowDeathflareAura = value, "Astral Flow in the Dreadwyrm Trance (Bahamut)"));
+                auras.Add(new AuraSwitch("Ruin IV", () => summoner.ShowRuinIVAura, value => summoner.ShowRuinIVAura = value, "Energy Drain and Energy Siphon give Further Ruin (60 seconds): Ruin IV can be used"));
+                auras.Add(new AuraSwitch("Enkindle Bahamut", () => summoner.ShowEnkindleBahamutAura, value => summoner.ShowEnkindleBahamutAura = value, "Akh Morn, while Bahamut is out"));
+                auras.Add(new AuraSwitch("Enkindle Phoenix", () => summoner.ShowEnkindlePhoenixAura, value => summoner.ShowEnkindlePhoenixAura = value, "Revelation, while Phoenix is out"));
+                auras.Add(new AuraSwitch("Rekindle", () => summoner.ShowRekindleAura, value => summoner.ShowRekindleAura = value, "Astral Flow in the Firebird Trance (Phoenix)"));
+                auras.Add(new AuraSwitch("Crimson Cyclone", () => summoner.ShowCrimsonCycloneAura, value => summoner.ShowCrimsonCycloneAura = value, "Astral Flow with Ifrit's Favor"));
+                auras.Add(new AuraSwitch("Crimson Strike", () => summoner.ShowCrimsonStrikeAura, value => summoner.ShowCrimsonStrikeAura = value, "After Crimson Cyclone"));
+                auras.Add(new AuraSwitch("Mountain Buster", () => summoner.ShowMountainBusterAura, value => summoner.ShowMountainBusterAura = value, "Astral Flow with Titan's Favor"));
+                auras.Add(new AuraSwitch("Slipstream", () => summoner.ShowSlipstreamAura, value => summoner.ShowSlipstreamAura = value, "Astral Flow with Garuda's Favor"));
+                auras.Add(new AuraSwitch("Searing Flash", () => summoner.ShowSearingFlashAura, value => summoner.ShowSearingFlashAura = value, "Searing Light gives Ruby's Glimmer (30 seconds): Searing Flash can be used"));
+                auras.Add(new AuraSwitch("Enkindle Solar Bahamut", () => summoner.ShowEnkindleSolarBahamutAura, value => summoner.ShowEnkindleSolarBahamutAura = value, "Exodus, while Solar Bahamut is out"));
+                auras.Add(new AuraSwitch("Sunflare", () => summoner.ShowSunflareAura, value => summoner.ShowSunflareAura = value, "Astral Flow in the Lightwyrm Trance (Solar Bahamut)"));
                 break;
             case 35:
                 var redMage = settings.RedMage;
