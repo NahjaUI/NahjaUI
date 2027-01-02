@@ -111,6 +111,39 @@ internal static class GameNames
         return icon;
     }
 
+    private const uint VulnerabilityUpStatusId = 1789;
+    private static readonly Dictionary<uint, uint> StatusIconsWithoutNumber = new();
+
+    /// <summary>
+    /// The icon to draw for a status whose stacks we paint ourselves. The game's icon of a stacking status has a number drawn inside it
+    /// (Vulnerability Up: 1, 2, 3...) that would show under ours. For Vulnerability Up, the one debuff that is on almost every boss, the icon
+    /// of the same status without stacks (same name in the game's data) is used instead. Anything else keeps its own icon.
+    /// </summary>
+    public static uint StatusIconIdWithoutNumber(uint statusId)
+    {
+        if (StatusIconsWithoutNumber.TryGetValue(statusId, out var cached))
+            return cached;
+
+        var icon = StatusIconId(statusId);
+        var sheet = Plugin.DataManager.GetExcelSheet<Status>();
+        if (icon != 0 && MaxStacks(statusId) > 1 && StatusName(statusId) == StatusName(VulnerabilityUpStatusId))
+        {
+            // Only when every version of the status without stacks agrees on one icon; with several, the right one is not known.
+            var twins = new HashSet<uint>();
+            foreach (var row in sheet)
+            {
+                if (row.MaxStacks <= 1 && row.Icon != 0 && row.Name.ToString() == StatusName(statusId))
+                    twins.Add((uint)row.Icon);
+            }
+
+            if (twins.Count == 1)
+                icon = twins.First();
+        }
+
+        StatusIconsWithoutNumber[statusId] = icon;
+        return icon;
+    }
+
     /// <summary>1 = beneficial (enhancement), 2 = detrimental (enfeeblement), 0 = other or unknown.</summary>
     public static byte StatusCategory(uint statusId)
     {
@@ -178,13 +211,18 @@ internal static class GameNames
         if (string.IsNullOrWhiteSpace(query))
             return results;
 
+        // A number is an id: that status comes first (the name matches follow, in case the number is part of a name).
+        var byId = uint.TryParse(query.Trim(), out var wantedId) && Plugin.DataManager.GetExcelSheet<Status>().TryGetRow(wantedId, out var idRow) && !string.IsNullOrEmpty(idRow.Name.ToString());
+        if (byId)
+            results.Add(new StatusSearchResult(wantedId, Plugin.DataManager.GetExcelSheet<Status>().GetRow(wantedId).Name.ToString(), (byte)Plugin.DataManager.GetExcelSheet<Status>().GetRow(wantedId).StatusCategory));
+
         foreach (var row in Plugin.DataManager.GetExcelSheet<Status>())
         {
             var name = row.Name.ToString();
             if (string.IsNullOrEmpty(name))
                 continue;
 
-            if (!name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            if (!name.Contains(query, StringComparison.OrdinalIgnoreCase) || (byId && row.RowId == wantedId))
                 continue;
 
             results.Add(new StatusSearchResult(row.RowId, name, (byte)row.StatusCategory));
@@ -355,6 +393,63 @@ internal static class GameNames
     /// True for a role action (Rescue, Swiftcast, Lucid Dreaming, Feint...). Once learned, the game keeps them when the level is synced down
     /// (a FATE, a dungeon), so their level must not hide them.
     /// </summary>
+    private static readonly Dictionary<uint, bool> PvpActions = new();
+
+    /// <summary>True for an action that only exists in PvP (the ones of the PvP profile, role actions included).</summary>
+    public static bool IsPvpAction(uint actionId)
+    {
+        if (PvpActions.TryGetValue(actionId, out var cached))
+            return cached;
+
+        var isPvp = Plugin.DataManager.GetExcelSheet<ActionSheet>().TryGetRow(actionId, out var row) && row.IsPvP;
+        PvpActions[actionId] = isPvp;
+        return isPvp;
+    }
+
+    private static readonly HashSet<uint> PvpHotbarActions = new();
+    private static long pvpHotbarChecked;
+    private static bool pvpHotbarActive;
+
+    /// <summary>
+    /// Is this action on the PvP hotbars (the ones the game uses while you are in PvP, where the PvP Profile puts the actions you chose, the role action included)?
+    /// Null when the PvP hotbars are not in use right now, so it cannot be told. Read from RaptureHotbarModule about four times a second.
+    /// </summary>
+    public static unsafe bool? PvpActionOnHotbar(uint actionId)
+    {
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(pvpHotbarChecked, now).TotalSeconds >= 0.25)
+        {
+            pvpHotbarChecked = now;
+            PvpHotbarActions.Clear();
+            pvpHotbarActive = false;
+
+            try
+            {
+                var module = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureHotbarModule.Instance();
+                if (module != null && module->PvPHotbarsActive)
+                {
+                    pvpHotbarActive = true;
+                    for (uint bar = 0; bar < 18; bar++)
+                    {
+                        for (uint index = 0; index < 16; index++)
+                        {
+                            var slot = module->GetSlotById(bar, index);
+                            if (slot != null && slot->CommandType == FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureHotbarModule.HotbarSlotType.Action && slot->CommandId != 0)
+                                PvpHotbarActions.Add(slot->CommandId);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.Warning(ex, "NahjaUI: the PvP hotbars could not be read.");
+                pvpHotbarActive = false;
+            }
+        }
+
+        return pvpHotbarActive ? PvpHotbarActions.Contains(actionId) : null;
+    }
+
     public static bool IsRoleAction(uint actionId)
     {
         if (RoleActions.TryGetValue(actionId, out var cached))
@@ -496,7 +591,10 @@ internal static class GameNames
     /// Finds actions whose name contains the text (not case sensitive). Actions of a job come first. Actions that cannot be put
     /// on a hotbar (the follow-ups Blade of Faith, Truth and Valor) are included: they can still be tracked as combo steps.
     /// </summary>
-    public static IReadOnlyList<ActionInfo> SearchActions(string query, int maxResults)
+    // The ids of the PvP rows found by the last searches (to put them first in the PvP search).
+    private static readonly HashSet<uint> PvpActionIds = new();
+
+    public static IReadOnlyList<ActionInfo> SearchActions(string query, int maxResults, bool includePvp = false)
     {
         var results = new List<(bool OfAJob, ActionInfo Info)>();
         if (string.IsNullOrWhiteSpace(query))
@@ -504,19 +602,25 @@ internal static class GameNames
 
         foreach (var row in Plugin.DataManager.GetExcelSheet<ActionSheet>())
         {
-            if (row.IsPvP)
+            // The abilities of PvP (Haelan, Diabrosis, the limit breaks...) are separate rows of the game's table: they are only searched for when asked (the PvP side of a job).
+            if (row.IsPvP && !includePvp)
                 continue;
 
             var name = row.Name.ToString();
             if (string.IsNullOrEmpty(name) || !name.Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var ofAJob = row.IsPlayerAction || UniversalActionIds.Contains(row.RowId) || (row.ClassJob.RowId != 0 && row.ClassJobLevel > 0);
+            // In the PvP search the PvP abilities go first, before the same names of PvE.
+            var ofAJob = row.IsPlayerAction || UniversalActionIds.Contains(row.RowId) || (row.ClassJob.RowId != 0 && row.ClassJobLevel > 0) || (includePvp && row.IsPvP);
+            if (row.IsPvP)
+                PvpActionIds.Add(row.RowId);
+
             results.Add((ofAJob, new ActionInfo(row.RowId, name, row.ClassJobLevel, row.Recast100ms / 10f, Math.Max(1, (int)row.MaxCharges))));
         }
 
         return results
             .OrderByDescending(entry => entry.OfAJob)
+            .ThenByDescending(entry => includePvp && PvpActionIds.Contains(entry.Info.Id))
             .ThenBy(entry => entry.Info.Name.Length)
             .Take(maxResults)
             .Select(entry => entry.Info)

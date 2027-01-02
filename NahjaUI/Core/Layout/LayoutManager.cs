@@ -136,6 +136,26 @@ internal sealed class LayoutManager
     /// <summary>With <see cref="UnlockJobId"/>: the elements to place are the ones of PvP (true) or of PvE (false), whatever the player is doing now.</summary>
     public bool UnlockPvp { get; set; }
 
+    /// <summary>Whether unlock mode shows the PvP elements (true) or the PvE ones (false): what the "Show PvE / PvP elements" buttons chose, or else what the player is doing (<paramref name="actualPvp"/>).</summary>
+    public bool ViewPvp(bool actualPvp) => UnlockMode && UnlockJobId != 0 ? UnlockPvp : actualPvp;
+
+    /// <summary>
+    /// Unlock mode shows the elements of PvE or of PvP, whatever the player is doing. It uses the same switch as the Jobs page: the job being played
+    /// (or the one already picked there) with the mode asked for. When that is what is being played, the switch goes back to its normal state.
+    /// </summary>
+    public void SetUnlockView(bool pvp, uint playedJob, bool actualPvp)
+    {
+        if (UnlockJobId == 0)
+        {
+            if (pvp == actualPvp || playedJob == 0)
+                return;
+
+            UnlockJobId = playedJob;
+        }
+
+        UnlockPvp = pvp;
+    }
+
     // The positions and sizes as they were when unlock mode started (as text), to know if something changed and to go back to them.
     private string? unlockSnapshot;
 

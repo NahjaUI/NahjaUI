@@ -451,7 +451,15 @@ internal sealed class GameDataProvider : IDisposable
         if (Plugin.ObjectTable.LocalPlayer is { } me && me.EntityId == gameObject.EntityId)
             return NamePlateRelation.Self;
 
-        return IsInParty(gameObject.EntityId) ? NamePlateRelation.Party : NamePlateRelation.OtherPlayer;
+        if (IsInParty(gameObject.EntityId))
+            return NamePlateRelation.Party;
+
+        // In a PvP match the hostile flag is not always on an enemy player: the game's own check of an attack (the way the frames tell an enemy) says who he is.
+        // Only there, so a city full of players is never checked one by one.
+        if (Plugin.ClientState.IsPvPExcludingDen && ReachCheck.IsEnemy(gameObject.EntityId))
+            return NamePlateRelation.EnemyPlayer;
+
+        return NamePlateRelation.OtherPlayer;
     }
 
     private static bool IsInParty(uint entityId)

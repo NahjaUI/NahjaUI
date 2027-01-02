@@ -65,7 +65,11 @@ internal static class AddonNodeDump
                     lines.Add("  null");
 
                 MarkerDump(addon, lines);
+                NaviMapListDump(navi, lines);
             }
+
+            // What the game passes to any window (AtkUnitBase.AtkValuesSpan): the values a window is filled from (for a window with no structure of its own, like the ContentGauge).
+            ValuesDump(addon, lines);
 
             if (addonName == "_ToDoList")
                 TodoDump(lines);
@@ -80,6 +84,68 @@ internal static class AddonNodeDump
         catch (Exception exception)
         {
             return $"Could not save: {exception.Message}";
+        }
+    }
+
+    // The list of markers that the minimap window keeps (FFXIVClientStructs: Atk2DNaviMap.NaviMapMarkers) and the values of its Atk2DMap, to compare them with the nodes above.
+    private static unsafe void NaviMapListDump(FFXIVClientStructs.FFXIV.Client.UI.AddonNaviMap* navi, List<string> lines)
+    {
+        lines.Add(string.Empty);
+        lines.Add("=== Typed list of the minimap (Atk2DNaviMap.NaviMapMarkers) ===");
+        try
+        {
+            lines.Add($"  Atk2DMap: player {navi->NaviMap.PlayerPositionX},{navi->NaviMap.PlayerPositionY}  X,Y {navi->NaviMap.X},{navi->NaviMap.Y}  size {navi->NaviMap.Width} x {navi->NaviMap.Height}  " +
+                      $"MarkerRadiusScale {navi->NaviMap.MarkerRadiusScale}  MarkerPositionScaling {navi->NaviMap.MarkerPositionScaling}  pin rotation {navi->NaviMap.PlayerPinRotation}  cone rotation {navi->NaviMap.PlayerConeRotation}  crosshair {navi->NaviMap.CrosshairOriginX},{navi->NaviMap.CrosshairOriginY}");
+            lines.Add($"  AddonNaviMap: MarkerPositionScaling {navi->MarkerPositionScaling}  texture {navi->MapTextureWidth} x {navi->MapTextureHeight}");
+
+            var shown = 0;
+            for (var i = 0; i < 101; i++)
+            {
+                var marker = navi->NaviMap.NaviMapMarkers[i];
+                if (marker.IconId == 0 && marker.SecondaryIconId == 0 && marker.ComponentNode == null)
+                    continue;
+
+                shown++;
+                var nodeId = marker.ComponentNode != null ? marker.ComponentNode->NodeId.ToString() : "-";
+                lines.Add($"  [{i}] icon {marker.IconId}  second {marker.SecondaryIconId}  scale {marker.Scale}  X,Y {marker.X},{marker.Y}  subtext {marker.SubtextOrientation}  node id {nodeId}  18h {marker.Unknown18}  1Ch {marker.Unknown1C}  28h {marker.Unknown28}  2Ch {marker.Unknown2C}");
+            }
+
+            lines.Add($"  {shown} markers with an icon or a node");
+        }
+        catch (Exception exception)
+        {
+            lines.Add($"  could not read: {exception.Message}");
+        }
+    }
+
+    // The values the game gave a window (AtkUnitBase.AtkValues), one line each.
+    private static unsafe void ValuesDump(AtkUnitBase* addon, List<string> lines)
+    {
+        lines.Add(string.Empty);
+        lines.Add("=== Values of the window (AtkValues) ===");
+        try
+        {
+            var count = Math.Min((int)addon->AtkValuesCount, 300);
+            lines.Add($"  {addon->AtkValuesCount} values");
+            if (addon->AtkValues == null)
+                return;
+
+            for (var i = 0; i < count; i++)
+            {
+                try
+                {
+                    var value = addon->AtkValues[i];
+                    lines.Add($"  [{i}] {value.Type}  {value.GetValueAsString()}  (int {value.Int}  float {value.Float})");
+                }
+                catch (Exception exception)
+                {
+                    lines.Add($"  [{i}] could not read: {exception.Message}");
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            lines.Add($"  could not read: {exception.Message}");
         }
     }
 

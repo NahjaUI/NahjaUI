@@ -356,6 +356,9 @@ internal sealed class HudBarModule : IDisposable
         // In PvP (no job gauges) the MP bar of every job is shown, in its own box on top of the global cooldown bar; in PvE it is the usual one.
         var inPvp = snapshot.Context.InPvP;
         inPvpNow = inPvp;
+
+        // Unlock mode can show the elements of PvE or of PvP whatever is being played (its buttons).
+        inPvp = plugin.Layout.ViewPvp(inPvp);
         levelSyncedNow = snapshot.Context.LevelSynced || preview;
         MpElement.IsHidden = inPvp || (player is not null && !mpOn);
         MpPvpElement.IsHidden = !inPvp || !frames.Player.ShowMpInPvp;
@@ -592,6 +595,10 @@ internal sealed class HudBarModule : IDisposable
                 fillColor = jobGauges.Sage.MpLowColor;
         }
 
+        // The White Mage in PvP: below 2000 MP Recuperate and Purify cannot be cast, and the bar changes color.
+        if (ReferenceEquals(element, MpPvpElement) && unit is { JobId: 24 } && plugin.Configuration.JobGauges.WhiteMage is { ColorMpBarPvp: true } whiteMagePvp && unit.Mp < 2000)
+            fillColor = whiteMagePvp.MpLowColorPvp;
+
         var scale = UiScale.Overlay;
         var (pos, size) = LayoutManager.GetRect(element.Layout);
         var drawList = ImGui.GetBackgroundDrawList();
@@ -664,7 +671,7 @@ internal sealed class HudBarModule : IDisposable
         var name = UnitTextFormatter.FormatName(unit.Name, settings.NameFormat, unit.IsPlayer, settings.NameFormatOnlyPlayers);
 
         // In PvP an enemy player can show his job instead of his name (an option of each frame).
-        if (settings.PvpJobAsName && inPvpNow && unit.IsPlayer && unit.IsHostile && unit.JobId != 0)
+        if (settings.PvpJobAsName && inPvpNow && unit.IsPlayer && (unit.IsHostile || ReachCheck.IsEnemy(unit.EntityId)) && unit.JobId != 0)
         {
             var jobName = NahjaUI.Modules.NamePlates.NamePlateModule.JobNameOf(unit.JobId);
             if (jobName.Length > 0)
@@ -685,7 +692,7 @@ internal sealed class HudBarModule : IDisposable
             DrawText(drawList, hpText, settings.Hp, pos, size);
 
         // A target or focus that is out of reach (the game's own range and sight check, with the reference action of an enemy or of an ally) is faded like the party list.
-        if (!isPlayerFrame && unit.Kind == UnitKind.Character && plugin.Configuration.HudBars.FadeFrames &&
+        if (!isPlayerFrame && unit.Kind == UnitKind.Character && plugin.Configuration.HudBars.FadeOf(settings.FadeOutOfReach, false) &&
             !ReferenceEquals(settings, plugin.Configuration.HudBars.TargetOfTarget) && ReachCheck.IsOutOfReach(unit.EntityId, ReachCheck.IsEnemy(unit.EntityId)))
         {
             DrawListFade.FadeSince(drawList, fadeMark, Fade.Alpha);

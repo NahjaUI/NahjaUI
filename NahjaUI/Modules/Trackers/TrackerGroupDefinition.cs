@@ -78,6 +78,19 @@ public class TrackerGroupDefinition
     /// <summary>Off: none of the trackers of the group is shown or watched (they keep their own settings).</summary>
     public bool Enabled { get; set; } = true;
 
+    /// <summary>
+    /// Filters (Filters page) whose statuses, when the player has them, are added to the group as one more icon each (or bar), after its trackers.
+    /// They are drawn with the size of the group and the standard texts (the time and the stacks); nobody has to make a tracker for each status.
+    /// </summary>
+    /// <summary>
+    /// The same settings as the rows of statuses of the frames (the filters ticked, their order, "only mine" per filter, "the first filter goes first" and the order
+    /// of the time). Only these four parts are used; the rest of the row settings (position, size...) are not. The jobs it shows on are the ones of the group's load conditions.
+    /// </summary>
+    public NahjaUI.Modules.PartyListBar.StatusRowSettings StatusFilters { get; set; } = new();
+
+    /// <summary>The first version of the filters of a group (a plain list of ids); read once and moved to <see cref="StatusFilters"/>.</summary>
+    public System.Collections.Generic.List<string> StatusFilterIds { get; set; } = new();
+
     /// <summary>Whether the group is open in the explorer list of the Trackers page.</summary>
     public bool Expanded { get; set; } = true;
 

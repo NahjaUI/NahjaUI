@@ -203,6 +203,22 @@ internal sealed class JobGaugeEditor
         });
     }
 
+    // The MP bar of the White Mage in PvP: it changes color below 2000 MP, when Recuperate and Purify can no longer be cast.
+    internal void DrawWhiteMageMpPvpPage()
+    {
+        var settings = plugin.Configuration.JobGauges.WhiteMage;
+        var original = Widgets.Default(settings);
+
+        Widgets.Card("##card_gauge_whm_mp_pvp", 5, () =>
+        {
+            Widgets.SectionLabel("MP bar");
+            Check("Color the MP bar while there is less than 2000 MP (what Recuperate and Purify need)##whm_mpcolor_pvp", settings.ColorMpBarPvp, v => settings.ColorMpBarPvp = v);
+
+            ImGui.Spacing();
+            Color("Less than 2000 MP##whm_mplow_pvp", settings.MpLowColorPvp, false, v => settings.MpLowColorPvp = v, original.MpLowColorPvp);
+        });
+    }
+
     // The MP bar of the other healers: it turns red below 2400 MP, the cost of their raise (Resurrection, Ascend, Egeiro).
     internal void DrawSummonerMpPage()
     {

@@ -84,6 +84,11 @@ public class WhiteMageGaugeSettings
     /// <summary>The same red as the MP bar of the Dark Knight and the Red Mage.</summary>
     public Vector4 MpLowColor { get; set; } = GlobalColors.DefaultMpLow;
 
+    /// <summary>PvP: color the MP bar while there is less than 2000 MP: Recuperate and Purify cannot be cast.</summary>
+    public bool ColorMpBarPvp { get; set; } = true;
+
+    public Vector4 MpLowColorPvp { get; set; } = GlobalColors.DefaultMpLow;
+
     public bool ShowBloodLilies { get; set; } = true;
 
     /// <summary>How the blood lilies are shown: a number on the lilies (the default), their own row of pips, or both.</summary>

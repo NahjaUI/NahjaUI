@@ -84,9 +84,9 @@ internal static class JobSetups
     //   DRK: Blood (62) (the Darkside is a tracker, not a gauge row). DNC: Esprit, Feathers, Standard Finish, Steps. VPR: Vipersight, Serpent's Tail / Twinfang / Twinblood, Serpent Offering, Rattling Coil (by importance, the most watched nearest the centre). SCH: Aetherflow, Faerie. SGE: Addersgall, Addersting. BRD: Soul Voice, Songs, DoTs (the Repertoire is not in the column). PCT: Paint, Palette, Motifs. RDM: Mana stacks, White Mana, Black Mana.
     private static readonly Dictionary<string, Job> Jobs = new()
     {
-        ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinComboElement, p.JobGaugeSystem.PaladinElement }, PaladinRotation, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
-        ["Warrior"] = new Job(21, "WAR", p => new[] { p.JobGaugeSystem.WarriorComboElement, p.JobGaugeSystem.WarriorElement, p.JobGaugeSystem.WarriorReleaseElement }, WarriorRotation, WarriorCooldowns, WarriorDefensives, Stance: "Defiance"),
-        ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarkComboElement, p.JobGaugeSystem.DarkBloodElement }, DarkKnightRotation, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
+        ["Paladin"] = new Job(19, "PLD", p => new[] { p.JobGaugeSystem.PaladinComboElement, p.JobGaugeSystem.PaladinElement }, NoAbilities, PaladinCooldowns, PaladinDefensives, Stance: "Iron Will"),
+        ["Warrior"] = new Job(21, "WAR", p => new[] { p.JobGaugeSystem.WarriorComboElement, p.JobGaugeSystem.WarriorElement, p.JobGaugeSystem.WarriorReleaseElement }, NoAbilities, WarriorCooldowns, WarriorDefensives, Stance: "Defiance"),
+        ["Dark Knight"] = new Job(32, "DRK", p => new[] { p.JobGaugeSystem.DarkComboElement, p.JobGaugeSystem.DarkBloodElement }, NoAbilities, DarkKnightCooldowns, DarkKnightDefensives, MpBar: true, Moves: new[] { new Move("Shadowstride", true) }, Stance: "Grit"),
         ["Gunbreaker"] = new Job(37, "GNB", p => new[] { p.JobGaugeSystem.GunbreakerElement }, GunbreakerRotation, GunbreakerCooldowns, GunbreakerDefensives, Moves: new[] { new Move("Trajectory", true) }, Stance: "Royal Guard"),
         ["White Mage"] = new Job(24, "WHM", p => new[] { p.JobGaugeSystem.BloodLilyElement, p.JobGaugeSystem.LilyElement }, WhiteMageRotation, WhiteMageCooldowns, WhiteMageDefensives, Moves: new[] { new Move("Aetherial Shift") }),
         ["Scholar"] = new Job(28, "SCH", p => new[] { p.JobGaugeSystem.AetherflowElement, p.JobGaugeSystem.FaerieElement }, ScholarRotation, ScholarCooldowns, ScholarDefensives),
@@ -102,7 +102,7 @@ internal static class JobSetups
         ["Machinist"] = new Job(31, "MCH", p => BottomUp(p.JobGaugeSystem.ElementsOf("MCH")), MachinistRotation, MachinistCooldowns, MachinistDefensives),
         ["Dancer"] = new Job(38, "DNC", p => Pick(p.JobGaugeSystem.ElementsOf("DNC"), 3, 2, 0, 1), DancerRotation, DancerCooldowns, DancerDefensives, Moves: new[] { new Move("En Avant", true) }, Stance: "Closed Position"),
         ["Black Mage"] = new Job(25, "BLM", p => BottomUp(p.JobGaugeSystem.ElementsOf("BLM")), BlackMageRotation, BlackMageCooldowns, BlackMageDefensives, Moves: new[] { new Move("Retrace"), new Move("Aetherial Manipulation"), new Move("Between the Lines") }),
-        ["Summoner"] = new Job(27, "SMN", p => Pick(p.JobGaugeSystem.ElementsOf("SMN"), 1, 2, 0), SummonerRotation, SummonerCooldowns, SummonerDefensives, Pet: "Summon Carbuncle"),
+        ["Summoner"] = new Job(27, "SMN", p => Pick(p.JobGaugeSystem.ElementsOf("SMN"), 1, 2, 0), NoAbilities, SummonerCooldowns, SummonerDefensives, Pet: "Summon Carbuncle"),
         ["Red Mage"] = new Job(35, "RDM", p => new[] { p.JobGaugeSystem.RedStackElement, p.JobGaugeSystem.RedWhiteElement, p.JobGaugeSystem.RedBlackElement }, RedMageRotation, RedMageCooldowns, RedMageDefensives),
         ["Pictomancer"] = new Job(42, "PCT", p => Pick(p.JobGaugeSystem.ElementsOf("PCT"), 1, 0, 2), PictomancerRotation, PictomancerCooldowns, PictomancerDefensives, Moves: new[] { new Move("Smudge") }),
         // The Blue Mage has no gauge and a spellbook of about 120 spells: only the ones chosen below get a tracker (no safety net).
@@ -851,11 +851,11 @@ internal static class JobSetups
     private static void HealerRole(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // The order chosen by the owner: Surecast, Rescue, Swiftcast, Lucid Dreaming.
-        // None of them lights up: the game does not highlight them for a healer in any case worth showing.
-        b.Cd(row, "Surecast", new[] { "Surecast" }, new[] { "Surecast" }, glow: false);
+        // Only the cooldown, yes or no: no glow and no effect (as Sandro has them).
+        b.Cd(row, "Surecast", new[] { "Surecast" }, glow: false);
         b.Cd(row, "Rescue", new[] { "Rescue" }, glow: false);
-        b.Cd(row, "Swiftcast", new[] { "Swiftcast" }, new[] { "Swiftcast" }, glow: false);
-        b.Cd(row, "Lucid Dreaming", new[] { "Lucid Dreaming" }, new[] { "Lucid Dreaming" }, glow: false);
+        b.Cd(row, "Swiftcast", new[] { "Swiftcast" }, glow: false);
+        b.Cd(row, "Lucid Dreaming", new[] { "Lucid Dreaming" }, glow: false);
     }
 
     private static void MeleeRole(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -893,158 +893,95 @@ internal static class JobSetups
 
     // ---- Paladin
 
-    private static void PaladinRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
-    {
-        // They are all made switched off: the Paladin auras and the combo pips of the gauge already show everything here. The order is the one of the
-        // switches of the Auras tab: Goring Blade, Divine Might, the Atonement combo, the Confiteor combo (Confiteor, then Blade of Honor) and, last, the
-        // Royal Authority combo that the pips show (Royal Authority, Riot Blade, Prominence).
-        // Atonement (then Supplication, Sepulchre) and Confiteor (then Blade of Faith, Truth, Valor) are ONE button each that changes
-        // into the next step: one tracker each, named after the button.
-        b.Step(row, "Goring Blade", withTime: true, enabled: false);
-        b.Enhancement(row, "Divine Might", enabled: false);
-        b.Step(row, "Atonement", enabled: false);
-        b.Step(row, "Confiteor", enabled: false);
-        b.Step(row, "Blade of Honor", enabled: false);
-
-        // Rage of Halone is upgraded into Royal Authority by the game: one tracker, named after the newest.
-        b.Step(row, "Rage of Halone", "Royal Authority", enabled: false);
-        b.Step(row, "Riot Blade", enabled: false);
-
-        // The AoE combo (Total Eclipse, then Prominence): only the second step, after the single-target ones.
-        b.Step(row, "Prominence", enabled: false);
-    }
+    // The Paladin has no rotation trackers: the auras and the combo pips of the gauge already show everything there (Goring Blade, Divine Might, the Atonement,
+    // Confiteor and Royal Authority combos), so the Rotation row is empty (NoAbilities).
 
     private static void PaladinCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // From the longest cooldown to the shortest. No abilities light up here (no glow): the game turns the button of Requiescat into
-        // Imperator by itself, so one ability is enough; its icon is shown while the effect is on, and the effect counts its stacks.
-        b.Cd(row, "Imperator", new[] { "Requiescat" }, new[] { "Requiescat" }, glow: false, effectStacks: true);
-        b.Cd(row, "Fight or Flight", new[] { "Fight or Flight" }, new[] { "Fight or Flight" }, glow: false);
+        // From the longest cooldown to the shortest. Only the cooldown, yes or no: no glow, no effects. The game turns Requiescat into Imperator and Spirits Within
+        // into Expiacion by itself, so each tracker follows the ability learned first and is named after it.
+        b.Cd(row, "Requiescat", new[] { "Requiescat" }, glow: false);
+        b.Cd(row, "Fight or Flight", new[] { "Fight or Flight" }, glow: false);
         b.Cd(row, "Circle of Scorn", new[] { "Circle of Scorn" }, glow: false);
-        b.Cd(row, "Expiacion", new[] { "Spirits Within" }, glow: false);
+        b.Cd(row, "Spirits Within", new[] { "Spirits Within" }, glow: false);
         b.Cd(row, "Intervene", new[] { "Intervene" }, charges: true, glow: false);
     }
 
     private static void PaladinDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // Defensives go from the longest cooldown to the shortest inside each kind: the big one, the ones that spend the gauge,
-        // the ones that also cover the party, and the individual ones.
-        b.Cd(row, "Hallowed Ground", new[] { "Hallowed Ground" }, new[] { "Hallowed Ground" }, glow: false);
+        // the ones that also cover the party, and the individual ones. Only the cooldown, no effects.
+        b.Cd(row, "Hallowed Ground", new[] { "Hallowed Ground" }, glow: false);
 
         // They cost Oath Gauge (spender): dimmed while the game does not light them (not enough gauge), shown as they are when it does.
-        // Cover can be cast on you by another Paladin, so only its effect applied by you counts. Intervention leaves its effect on the target only.
-        b.Cd(row, "Cover", new[] { "Cover" }, new[] { "Cover" }, glow: false, spender: true, effectOnlyMine: true);
+        b.Cd(row, "Cover", new[] { "Cover" }, glow: false, spender: true);
         b.Cd(row, "Intervention", new[] { "Intervention" }, glow: false, spender: true);
-        b.Cd(row, "Holy Sheltron", new[] { "Sheltron" }, new[] { "Sheltron", "Holy Sheltron" }, glow: false, spender: true);
+        b.Cd(row, "Sheltron", new[] { "Sheltron" }, glow: false, spender: true);
 
-        b.Cd(row, "Passage of Arms", new[] { "Passage of Arms" }, new[] { "Passage of Arms" }, glow: false);
+        b.Cd(row, "Passage of Arms", new[] { "Passage of Arms" }, glow: false);
+        b.Cd(row, "Divine Veil", new[] { "Divine Veil" }, glow: false);
 
-        // Another Paladin can put Divine Veil on you: only the one applied by you counts.
-        b.Cd(row, "Divine Veil", new[] { "Divine Veil" }, new[] { "Divine Veil" }, glow: false, effectOnlyMine: true);
-
-        // The game turns the button of Sentinel into Guardian by itself: one ability, and an effect for each version.
-        b.Cd(row, "Guardian", new[] { "Sentinel" }, new[] { "Sentinel", "Guardian" }, glow: false);
-        b.Cd(row, "Bulwark", new[] { "Bulwark" }, new[] { "Bulwark" }, glow: false);
+        // The game turns the button of Sentinel into Guardian by itself: one ability.
+        b.Cd(row, "Sentinel", new[] { "Sentinel" }, glow: false);
+        b.Cd(row, "Bulwark", new[] { "Bulwark" }, glow: false);
     }
 
     // ---- Warrior (the owner's own setup, as the model)
 
-    private static void WarriorRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
-    {
-        // In the order the Warrior learns them, like the tabs of the menu: Primal Rend (90), Primal Wrath (96) and Primal Ruination (100), then the combo
-        // (the last step first) and Surging Tempest (the upkeep: always shown, red while it is missing).
-        // The auras and the combo steps are made switched off (the Warrior gauge already shows them); Surging Tempest is on and quiet: the only place that shows its time.
-        b.Enhancement(row, "Primal Rend Ready", enabled: false);
-        b.Enhancement(row, "Wrathful", enabled: false);
-        b.Enhancement(row, "Primal Ruination Ready", enabled: false);
-
-        // The steps of a combo go in reverse: the last one first.
-        foreach (var step in new[] { "Storm's Path", "Maim", "Mythril Tempest" })
-            b.Step(row, step, enabled: false);
-
-        b.QuietUpkeep(row, true, "Surging Tempest");
-    }
+    // The Warrior has no rotation trackers: its auras and the gauge already show the combo, Primal Rend, Wrathful, Primal Ruination and Surging Tempest, so the
+    // Rotation row is empty (NoAbilities).
 
     private static void WarriorCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Infuriate first: it is the one tied to the Beast Gauge, like a separate option. No abilities light up here (no glow).
+        // Infuriate first: it is the one tied to the Beast Gauge, like a separate option. Only the cooldown, yes or no: no glow, no effects.
+        // The game turns the button of Berserk into Inner Release by itself, so the tracker follows Berserk (the ability learned first) and is named after it.
         b.Cd(row, "Infuriate", new[] { "Infuriate" }, charges: true, glow: false);
-
-        // The game turns the button of Berserk into Inner Release by itself: one ability, and an effect for each version.
-        // Its icon is shown while the effect is on, and the effect counts its stacks.
-        b.Cd(row, "Inner Release", new[] { "Berserk" }, new[] { "Berserk", "Inner Release" }, glow: false, effectStacks: true);
+        b.Cd(row, "Berserk", new[] { "Berserk" }, glow: false);
         b.Cd(row, "Upheaval", new[] { "Upheaval" }, glow: false);
         b.Cd(row, "Onslaught", new[] { "Onslaught" }, charges: true, glow: false);
     }
 
     private static void WarriorDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        b.Cd(row, "Holmgang", new[] { "Holmgang" }, new[] { "Holmgang" }, glow: false);
+        b.Cd(row, "Holmgang", new[] { "Holmgang" }, glow: false);
 
-        // The ones that also cover the party. Another Warrior can put Shake It Off on you: only the one applied by you counts.
-        b.Cd(row, "Shake It Off", new[] { "Shake It Off" }, new[] { "Shake It Off" }, glow: false, effectOnlyMine: true);
-        b.Cd(row, "Nascent Flash", new[] { "Nascent Flash" }, new[] { "Nascent Flash" }, glow: false);
+        // The ones that also cover the party.
+        b.Cd(row, "Shake It Off", new[] { "Shake It Off" }, glow: false);
 
-        // The individual ones. The game turns Vengeance into Damnation and Raw Intuition into Bloodwhetting by itself: one ability each,
-        // and an effect for each version.
-        b.Cd(row, "Damnation", new[] { "Vengeance" }, new[] { "Vengeance", "Damnation" }, glow: false);
-        b.Cd(row, "Thrill of Battle", new[] { "Thrill of Battle" }, new[] { "Thrill of Battle" }, glow: false);
-        b.Cd(row, "Equilibrium", new[] { "Equilibrium" }, new[] { "Equilibrium" }, glow: false);
-        b.Cd(row, "Bloodwhetting", new[] { "Raw Intuition" }, new[] { "Raw Intuition", "Bloodwhetting" }, glow: false);
+        // The individual ones. The game turns Vengeance into Damnation and Raw Intuition into Bloodwhetting by itself: each tracker follows the first one.
+        b.Cd(row, "Vengeance", new[] { "Vengeance" }, glow: false);
+        b.Cd(row, "Thrill of Battle", new[] { "Thrill of Battle" }, glow: false);
+        b.Cd(row, "Equilibrium", new[] { "Equilibrium" }, glow: false);
+        b.Cd(row, "Raw Intuition", new[] { "Raw Intuition" }, glow: false);
     }
 
     // ---- Dark Knight (Blood is the gauge; Darkside is an upkeep and Dark Arts a proc, both trackers of the Rotation row; the Darkside bar is off by default)
 
-    private static void DarkKnightRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
-    {
-        // The priority of The Balance guide: Disesteem (the Scorn status) and the Scarlet Delirium chain (Comeuppance and Torcleaver are
-        // the same button) go under the enhancements, then the combo. Bloodspiller and Edge of Shadow have no
-        // glow of their own and the gauge shows when to spend them.
-        b.Enhancement(row, "Scorn");
-        b.Chain(row, false, "Delirium", "Scarlet Delirium", "Comeuppance", "Torcleaver");
-
-        // Dark Arts: a proc (a free Edge of Shadow), not always the top priority.
-        b.Enhancement(row, "Dark Arts");
-
-        foreach (var step in new[] { "Souleater", "Syphon Strike", "Stalwart Soul" })
-            b.Step(row, step);
-
-        // The Darkside: the upkeep (always shown while fighting, quiet like Surging Tempest). Its status is 751 and its icon is 213106.
-        b.QuietUpkeep(row, true, "Darkside");
-    }
+    // The Dark Knight has no rotation trackers: its auras and the gauge already show Scorn, Dark Arts, Delirium, the combo and the Darkside, so the
+    // Rotation row is empty (NoAbilities).
 
     private static void DarkKnightCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Living Shadow and Salted Earth first, then Delirium, then the rest. No abilities light up here (no glow).
+        // Only the cooldown, yes or no: no glow, no effects. Each tracker follows the ability learned first and is named after it: the game turns
+        // Blood Weapon into Delirium by itself, and Salted Earth keeps its own name.
+        // Carve and Spit and Abyssal Drain are two buttons that share their cooldown: only Abyssal Drain is tracked.
         b.Cd(row, "Living Shadow", new[] { "Living Shadow" }, glow: false);
-        b.Cd(row, "Salted Earth", new[] { "Salted Earth" }, new[] { "Salted Earth" }, glow: false, followUp: "Salt and Darkness");
-
-        // The game turns the button of Blood Weapon into Delirium by itself: one ability, and an effect for each version.
-        // Its icon is shown while the effect is on, and the effect counts its stacks.
-        b.Cd(row, "Delirium", new[] { "Blood Weapon" }, glow: false);
-
-        // Carve and Spit and Abyssal Drain are two buttons that share their cooldown: only the single-target one is tracked
-        // (like Upheaval for the Warrior, which has Orogeny as its AoE twin).
-        b.Cd(row, "Carve and Spit", new[] { "Carve and Spit" }, glow: false);
+        b.Cd(row, "Salted Earth", new[] { "Salted Earth" }, glow: false);
+        b.Cd(row, "Blood Weapon", new[] { "Blood Weapon" }, glow: false);
+        b.Cd(row, "Abyssal Drain", new[] { "Abyssal Drain" }, glow: false);
         b.Cd(row, "Shadowbringer", new[] { "Shadowbringer" }, charges: true, glow: false);
     }
 
     private static void DarkKnightDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        b.Cd(row, "Living Dead", new[] { "Living Dead" }, new[] { "Living Dead", "Walking Dead" }, glow: false);
+        b.Cd(row, "Living Dead", new[] { "Living Dead" }, glow: false);
+        b.Cd(row, "Dark Missionary", new[] { "Dark Missionary" }, glow: false);
+        b.Cd(row, "Oblation", new[] { "Oblation" }, charges: true, glow: false);
 
-        // The one that also covers the party. Another Dark Knight can put it on you: only the one applied by you counts.
-        b.Cd(row, "Dark Missionary", new[] { "Dark Missionary" }, new[] { "Dark Missionary" }, glow: false, effectOnlyMine: true);
-
-        // The individual ones. Another Dark Knight can put Oblation on you: only the one applied by you counts.
-        b.Cd(row, "Oblation", new[] { "Oblation" }, new[] { "Oblation" }, charges: true, glow: false, effectOnlyMine: true);
-
-        // The game turns Shadow Wall into Shadowed Vigil by itself: one ability, and an effect for each version.
-        b.Cd(row, "Shadowed Vigil", new[] { "Shadow Wall" }, new[] { "Shadow Wall", "Shadowed Vigil" }, glow: false);
-        b.Cd(row, "Dark Mind", new[] { "Dark Mind" }, new[] { "Dark Mind" }, glow: false);
-
-        // It spends MP, but the game does not light it (no spender). Another Dark Knight can put it on you: only the one applied by you counts.
-        b.Cd(row, "The Blackest Night", new[] { "The Blackest Night" }, new[] { "Blackest Night" }, glow: false, effectOnlyMine: true);
+        // The game turns Shadow Wall into Shadowed Vigil by itself: the tracker follows the first one.
+        b.Cd(row, "Shadow Wall", new[] { "Shadow Wall" }, glow: false);
+        b.Cd(row, "Dark Mind", new[] { "Dark Mind" }, glow: false);
+        b.Cd(row, "The Blackest Night", new[] { "The Blackest Night" }, glow: false);
     }
 
     // ---- Gunbreaker (the Cartridges are in the gauge)
@@ -1093,13 +1030,9 @@ internal static class JobSetups
 
     private static void WhiteMageRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
-        // Dia (Aero, level 4) is followed by this tracker, on. The others are covered by an aura, so their trackers are made switched off, in the order the job
-        // learns them (the order of the tabs of the Jobs page): Freecure (32), Divine Grace (80: the Temperance aura; Divine Caress follows it) and
-        // Sacred Sight (92: Glare IV, with its stacks).
+        // Dia (Aero, level 4) is the only one. Freecure, Divine Grace (the Temperance aura) and Sacred Sight (Glare IV) have an aura of their own (see the White Mage
+        // gauge), and no tracker is made for them, as Sandro has it.
         b.Enfeeblement(row, "Dia", "Aero II", "Aero");
-        b.Enhancement(row, "Freecure", enabled: false);
-        b.Enhancement(row, "Divine Grace", enabled: false);
-        b.Enhancement(row, "Sacred Sight", stacks: true, enabled: false);
     }
 
     private static void WhiteMageCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
@@ -1534,8 +1467,8 @@ internal static class JobSetups
         b.Step(row, "Paradox", enabled: false);
     }
 
-    // Jobs whose preset is exactly what is listed above: the safety net that adds every ability with a cooldown does not run for them (the Ninja and the Bard, as Sandro has them).
-    private static readonly HashSet<uint> ExactPresetJobs = new() { 30, 23 };
+    // Jobs whose preset is exactly what is listed above: the safety net that adds every ability with a cooldown does not run for them (the Ninja, the Bard, the Summoner, the Paladin, the Warrior, the Dark Knight and the White Mage, as Sandro has them).
+    private static readonly HashSet<uint> ExactPresetJobs = new() { 30, 23, 27, 19, 21, 32, 24 };
 
     // Abilities that are never installed as a tracker, not even by the safety net that adds every ability with a cooldown.
     // Orogeny shares its cooldown with Upheaval (only Upheaval is tracked), and Damnation and Bloodwhetting are only tracked as defensives.
@@ -1559,30 +1492,22 @@ internal static class JobSetups
 
     // ---- Summoner
 
-    private static void SummonerRotation(TrackerPresets.Builder b, TrackerGroupRuntime row)
-    {
-        // What the summons and the other buttons give and runs out. The favors of the primals and Crimson Strike Ready have an aura of their own
-        // (see the Summoner gauge: Crimson Cyclone, Crimson Strike, Mountain Buster and Slipstream), and Further Ruin has the Ruin IV aura, so their trackers are made switched off.
-        b.Enhancement(row, "Crimson Strike Ready", enabled: false);
-        b.Enhancement(row, "Garuda's Favor", enabled: false);
-        b.Enhancement(row, "Titan's Favor", enabled: false);
-        b.Enhancement(row, "Ifrit's Favor", enabled: false);
-        b.Enhancement(row, "Further Ruin", stacks: true, enabled: false);
-    }
+    // The Summoner has no rotation trackers: the favors of the primals, Crimson Strike Ready and Further Ruin have an aura of their own
+    // (see the Summoner gauge: Crimson Cyclone, Crimson Strike, Mountain Buster, Slipstream and Ruin IV), so the Rotation row is empty (NoAbilities).
 
     private static void SummonerCooldowns(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // Aethercharge (the demi-summons share it), Searing Light, Enkindle Bahamut and Energy Drain, none of them lit up.
         b.Cd(row, "Aethercharge", new[] { "Aethercharge" }, glow: false);
         b.Cd(row, "Searing Light", new[] { "Searing Light" }, glow: false);
-        b.Cd(row, "Enkindle Bahamut", new[] { "Enkindle Bahamut" }, glow: false);
+        b.Cd(row, "Enkindle Bahamut", new[] { "Enkindle Bahamut" }, glow: false, spender: true, litFirst: true);
         b.Cd(row, "Energy Drain", new[] { "Energy Drain" }, glow: false);
     }
 
     private static void SummonerDefensives(TrackerPresets.Builder b, TrackerGroupRuntime row)
     {
         // The one that covers the party, then the individual one.
-        b.Cd(row, "Lux Solaris", new[] { "Lux Solaris" }, glow: false);
+        b.Cd(row, "Lux Solaris", new[] { "Lux Solaris" }, glow: false, spender: true, litFirst: true);
         b.Cd(row, "Radiant Aegis", new[] { "Radiant Aegis" }, charges: true, glow: false);
     }
 

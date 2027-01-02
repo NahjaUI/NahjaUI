@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.GameFonts;
 using Dalamud.Interface.ManagedFontAtlas;
 using Dalamud.Interface.Utility;
 
@@ -33,10 +34,17 @@ internal sealed class OverlayFonts : IDisposable
     public const OverlayFont Default = OverlayFont.NahjaDisplayBold;
 
         /// <summary>The sizes a user can choose for overlays: the HEIGHT OF THE LETTERS (capitals and digits) in pixels.</summary>
-    public static IReadOnlyList<int> AvailableSizes { get; } = new[] { 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48 };
+    public const int MinTextSize = 6;
+
+    /// <summary>The biggest letter height a user can choose (see <see cref="MinTextSize"/>).</summary>
+    public const int MaxTextSize = 48;
+
+    /// <summary>Puts a letter height chosen by the user (or read from an old configuration) inside the allowed range.</summary>
+    public static int ClampTextSize(int size) => Math.Clamp(size, MinTextSize, MaxTextSize);
 
     // The font sizes that are really built (the letter size asked for is turned into one of these, then drawn exactly).
-    private static readonly int[] BuiltOverlaySizes = { 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 34, 36, 40, 42, 46, 48, 52, 56, 60, 64, 72 };
+    // Every whole size from 8 to 50 (a letter height of 6 to 48 px needs a font of about 8.5 to 69 px), then steps of two.
+    private static readonly int[] BuiltOverlaySizes = Enumerable.Range(8, 43).Concat(new[] { 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72 }).ToArray();
 
     /// <summary>The sizes the menu text can use. They are all prepared.</summary>
     public static IReadOnlyList<int> MenuTextSizes { get; } = new[] { 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 32 };
@@ -50,6 +58,18 @@ internal sealed class OverlayFonts : IDisposable
     {
         0x0020, 0x007E, 0x00A0, 0x00FF, 0x0100, 0x017F, 0x2010, 0x2027, 0x2039, 0x203A, 0x20AC, 0x20AC, 0
     };
+
+    // The symbols and letters that the NahjaUI fonts do not have but the game's own font (Axis) does: Greek and Cyrillic, punctuation, arrows, shapes and symbols (the
+    // hearts and stars that players write in the chat), the punctuation of Japanese, the kana and the full-width forms. The chat takes them from the game's font, so a character
+    // is never shown as a question mark when the game can draw it. The font of the game only gives the ones it has.
+    private static readonly ushort[] GameRanges =
+    {
+        0x0370, 0x04FF, 0x2030, 0x205E, 0x2190, 0x21FF, 0x2200, 0x22FF, 0x2460, 0x24FF, 0x25A0, 0x25FF, 0x2600, 0x26FF, 0x2700, 0x27BF,
+        0x3000, 0x303F, 0x3040, 0x30FF, 0xFF01, 0xFF5E, 0
+    };
+
+    // Above this size (the big numbers of the overlays) there are no texts written by players, so the symbols of the game are not added and the atlas stays small.
+    private const float GameGlyphsMaxSize = 32f;
 
     private readonly Dictionary<OverlayFont, IFontHandle[]> sets = new();
 
@@ -183,7 +203,16 @@ internal sealed class OverlayFonts : IDisposable
             {
                 // The size is logical: Dalamud multiplies it by the UI scale while building.
                 var config = new SafeFontConfig { SizePx = size, GlyphRanges = LatinRanges };
-                preBuild.AddFontFromMemory(data, config, $"NahjaUI {font} {size}px");
+                var baseFont = preBuild.AddFontFromMemory(data, config, $"NahjaUI {font} {size}px");
+
+                // The text font also carries the symbols of the game's font (the arrow of the links, the marks of the party finder...), which the chat shows.
+                if (font == OverlayFont.NahjaText)
+                {
+                    preBuild.AddGameSymbol(new SafeFontConfig { SizePx = size, MergeFont = baseFont });
+
+                    if (size <= GameGlyphsMaxSize)
+                        preBuild.AddGameGlyphs(new GameFontStyle(GameFontFamily.Axis, size), GameRanges, baseFont);
+                }
             })))
             .ToArray();
 

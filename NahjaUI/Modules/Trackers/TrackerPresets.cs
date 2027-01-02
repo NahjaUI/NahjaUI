@@ -367,8 +367,22 @@ internal static class TrackerPresets
 
         // An ability: while its follow-up can be used, the follow-up; while its effect is on you, the time of the effect; otherwise its cooldown (dimmed while it cannot be used).
         // Alternative names (an ability that is replaced at a higher level) go newest first: the engine skips the ones not learned.
-        public void Cd(TrackerGroupRuntime group, string trackerName, string[] abilities, string[]? effects = null, bool charges = false, bool glow = true, bool effectStacks = false, bool abilityIcon = false, bool spender = false, bool effectOnlyMine = false, string? followUp = null, bool showWhenReady = true, bool enabled = true)
+        public void Cd(TrackerGroupRuntime group, string trackerName, string[] abilities, string[]? effects = null, bool charges = false, bool glow = true, bool effectStacks = false, bool abilityIcon = false, bool spender = false, bool effectOnlyMine = false, string? followUp = null, bool showWhenReady = true, bool enabled = true, bool litFirst = false)
         {
+            // The abilities that the game turns into each other as the job levels up (Sheltron into Holy Sheltron, Berserk into Inner Release) are ONE ability: the one
+            // learned first. The game gives the current form of it by itself (and its icon), so two triggers are enough (on cooldown, off cooldown), and the tracker
+            // is named like it. Abilities of the same level (Astral Draw and Umbral Draw) are two buttons, not one that is replaced: they stay as they are.
+            var names = abilities;
+            if (abilities.Length > 1)
+            {
+                var levels = abilities.Select(name => ActionLevel(FindAction(name, 0))).ToArray();
+                if (levels.All(level => level > 0) && levels.Distinct().Count() == levels.Length)
+                    abilities = new[] { abilities[Array.IndexOf(levels, levels.Min())] };
+            }
+
+            if (trackerName != abilities[0] && (names.Contains(trackerName) || (effects?.Contains(trackerName) ?? false)))
+                trackerName = abilities[0];
+
             var tracker = NewTracker(group, trackerName);
 
             // followUp: another ability with its own cooldown that the game lights up after this one (Salt and Darkness after Salted Earth).
@@ -442,6 +456,15 @@ internal static class TrackerPresets
                     tracker.Rules.Add(highlighted);
                 }
 
+                // litFirst (with spender): the lit rule goes before the cooldown one, so while the game lights the button it is shown as it is even if the cooldown is running.
+                if (spender && litFirst)
+                {
+                    var litBefore = AbilityRule(abilityName, ConditionKind.AbilityHighlighted);
+                    if (charges)
+                        AddCooldownTexts(litBefore, charges);
+                    tracker.Rules.Add(litBefore);
+                }
+
                 var onCooldown = AbilityRule(abilityName, ConditionKind.AbilityOnCooldown);
                 onCooldown.Dim = true;
                 AddCooldownTexts(onCooldown, charges);
@@ -450,7 +473,7 @@ internal static class TrackerPresets
                 // spender: the ability costs gauge and the game lights its button only while there is enough. Lit = shown as it is (no glow);
                 // ready but not lit = not enough gauge: dimmed.
                 // With charges the lit one also shows them (and the recharge time while one is coming back).
-                if (spender)
+                if (spender && !litFirst)
                 {
                     var lit = AbilityRule(abilityName, ConditionKind.AbilityHighlighted);
                     if (charges)

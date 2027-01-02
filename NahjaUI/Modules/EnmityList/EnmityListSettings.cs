@@ -13,6 +13,9 @@ public class EnmityListSettings
 {
     public bool Enabled { get; set; } = false;
 
+    /// <summary>Fade the rows of the enemies that are out of reach. Not chosen yet (null): what the old global choice said for frames.</summary>
+    public bool? FadeOutOfReach { get; set; }
+
     public int HeightPx { get; set; } = 18;
 
     public int SpacingPx { get; set; } = 6;

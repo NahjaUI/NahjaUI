@@ -135,6 +135,7 @@ internal sealed class DamageMeterModule : IDisposable
         rightWasDown = rightDown;
 
         var settings = plugin.Configuration.DamageMeter;
+        settings.MigrateLegacy();
         var open = PreviewRequested;
         PreviewRequested = false;
 
@@ -504,15 +505,21 @@ internal sealed class DamageMeterModule : IDisposable
 
         // The boss goes last and is shortened so it never runs into the others. The duration is one block with it (before or after it) unless it is free.
         var timeFree = settings.HeaderTimePlacement == AttachedPlacement.Free;
-        var avoid = Union(hud.MeasureText(dps, settings.HeaderDps, pos, size), hud.MeasureText(damage, settings.HeaderDamage, pos, size));
+
+        // The DPS of the group is the one with the position; the damage of the group hangs from it (before or after) as one block, which the boss keeps away from.
+        var damagePlacement = settings.HeaderDamagePlacement == AttachedPlacement.Before ? AttachedPlacement.Before : AttachedPlacement.After;
+        var damageRoom = AttachedWidth(damage, settings.HeaderDamage, scale);
+        var dpsRect = hud.DrawText(drawList, dps, settings.HeaderDps, pos, size,
+            reserveBefore: damagePlacement == AttachedPlacement.Before ? damageRoom : 0f,
+            reserveAfter: damagePlacement == AttachedPlacement.After ? damageRoom : 0f);
+        var damageRect = DrawAttached(drawList, scale, damage, settings.HeaderDamage, damagePlacement, dpsRect, settings.HeaderDps, pos, size);
+        var avoid = Union(dpsRect, damageRect);
+
         if (timeFree)
+        {
             avoid = Union(avoid, hud.MeasureText(time, settings.HeaderTime, pos, size));
-
-        if (timeFree)
             hud.DrawText(drawList, time, settings.HeaderTime, pos, size);
-
-        hud.DrawText(drawList, dps, settings.HeaderDps, pos, size);
-        hud.DrawText(drawList, damage, settings.HeaderDamage, pos, size);
+        }
 
         var room = timeFree ? 0f : AttachedWidth(time, settings.HeaderTime, scale);
         var bossRect = hud.DrawText(drawList, boss, settings.HeaderBoss, pos, size, fitInBox: true, avoid: avoid, ignoreVertical: true,
@@ -533,23 +540,14 @@ internal sealed class DamageMeterModule : IDisposable
         var dps = settings.DpsFormat.Write(row.Dps);
         var share = row.Percent.ToString("F" + Math.Clamp(settings.ShareDecimals, 0, 2), CultureInfo.InvariantCulture) + "%";
 
-        // The DPS is one block with the share (before or after it) unless it is free. The name keeps away from the whole block.
-        (Vector2 Min, Vector2 Max)? avoid;
-        if (settings.DpsPlacement == AttachedPlacement.Free)
-        {
-            avoid = Union(hud.MeasureText(dps, settings.Dps, pos, size), hud.MeasureText(share, settings.Share, pos, size));
-            hud.DrawText(drawList, dps, settings.Dps, pos, size);
-            hud.DrawText(drawList, share, settings.Share, pos, size);
-        }
-        else
-        {
-            var dpsRoom = AttachedWidth(dps, settings.Dps, scale);
-            var shareRect = hud.DrawText(drawList, share, settings.Share, pos, size,
-                reserveBefore: settings.DpsPlacement == AttachedPlacement.Before ? dpsRoom : 0f,
-                reserveAfter: settings.DpsPlacement == AttachedPlacement.After ? dpsRoom : 0f);
-            var dpsRect = DrawAttached(drawList, scale, dps, settings.Dps, settings.DpsPlacement, shareRect, settings.Share, pos, size);
-            avoid = Union(shareRect, dpsRect);
-        }
+        // The DPS is the one with the position; the share hangs from it (before or after) as one block. The name keeps away from the whole block.
+        var sharePlacement = settings.SharePlacement == AttachedPlacement.Before ? AttachedPlacement.Before : AttachedPlacement.After;
+        var shareRoom = AttachedWidth(share, settings.Share, scale);
+        var dpsRect = hud.DrawText(drawList, dps, settings.Dps, pos, size,
+            reserveBefore: sharePlacement == AttachedPlacement.Before ? shareRoom : 0f,
+            reserveAfter: sharePlacement == AttachedPlacement.After ? shareRoom : 0f);
+        var shareRect = DrawAttached(drawList, scale, share, settings.Share, sharePlacement, dpsRect, settings.Dps, pos, size);
+        var avoid = Union(dpsRect, shareRect);
         // The name and the icon next to it are one block placed by the anchor and the offsets of the name (the same rule as the frames): the room of the icon
         // counts for the position and for the cuts of the name, so it never goes out of the bar or into the numbers.
         var icon = settings.JobIcon;

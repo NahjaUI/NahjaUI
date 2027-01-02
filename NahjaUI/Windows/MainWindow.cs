@@ -18,7 +18,7 @@ namespace NahjaUI.Windows;
 public class MainWindow : Window, IDisposable
 {
 
-    private static readonly string[] Pages = { "General", "Jobs", "Frames", "Status effects", "Nameplates", "Enmity list", "Minimap", "Damage meter", "Others", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
+    private static readonly string[] Pages = { "General", "Jobs", "Frames", "Status effects", "Nameplates", "Enmity list", "Minimap", "Duty list", "Chat", "Damage meter", "Game UI", "Filters", "Tooltip", "Appearance", "Layout", "Profiles" };
 
     /// <summary>The "Debug" page is hidden: "/nui debug" shows it until the game is closed (never saved).</summary>
     internal static bool ShowDebugPage { get; set; }
@@ -200,7 +200,15 @@ public class MainWindow : Window, IDisposable
         ImGui.SameLine();
 
         // The pages with tabs do not scroll as a whole: each tab scrolls its own body, so the tabs stay in place.
-        var tabbedPage = plugin.Configuration.SelectedPage is "Frames" or "Nameplates" or "Status effects" or "Enmity list" or "Minimap" or "Damage meter" or "Others" or "Layout";
+        // The page that is now "Game UI" was called "Others".
+        if (plugin.Configuration.SelectedPage == "Others")
+            plugin.Configuration.SelectedPage = "Game UI";
+
+        // The mouse settings are now a tab of the Frames page.
+        if (plugin.Configuration.SelectedPage == "Mouse")
+            plugin.Configuration.SelectedPage = "Frames";
+
+        var tabbedPage = plugin.Configuration.SelectedPage is "Frames" or "Nameplates" or "Status effects" or "Enmity list" or "Minimap" or "Duty list" or "Chat" or "Damage meter" or "Game UI" or "Layout";
         var contentFlags = tabbedPage ? ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse : ImGuiWindowFlags.None;
 
         // See-through: the animated background shows between the cards.
@@ -411,6 +419,11 @@ public class MainWindow : Window, IDisposable
             case "Minimap":
                 plugin.MinimapSystem.DrawPage();
                 break;
+            case "Duty list":
+                using (Widgets.TabBody("##dutylist_body"))
+                    plugin.DutyListSystem.DrawSettings();
+
+                break;
             case "Damage meter":
                 plugin.DamageMeterEditorPage.Draw();
                 break;
@@ -420,21 +433,18 @@ public class MainWindow : Window, IDisposable
             case "Jobs":
                 plugin.JobsEditorPage.Draw();
                 break;
-            case "Others":
+            case "Chat":
+                using (Widgets.TabBody("##chat_body"))
+                    plugin.ChatSystem.DrawSettings();
+
+                break;
+            case "Game UI":
                 if (ImGui.BeginTabBar("##others_tabs"))
                 {
                     if (ImGui.BeginTabItem("Limit Break"))
                     {
                         using (Widgets.TabBody("##others_body_lb"))
                             plugin.JobGaugeEditorPage.DrawLimitBreakPage();
-
-                        ImGui.EndTabItem();
-                    }
-
-                    if (ImGui.BeginTabItem("Mouse"))
-                    {
-                        using (Widgets.TabBody("##others_body_mouse"))
-                            DrawMouse();
 
                         ImGui.EndTabItem();
                     }
@@ -447,10 +457,18 @@ public class MainWindow : Window, IDisposable
                         ImGui.EndTabItem();
                     }
 
-                    if (ImGui.BeginTabItem("Duty list"))
+                    if (ImGui.BeginTabItem("Squadron orders"))
                     {
-                        using (Widgets.TabBody("##others_body_dutylist"))
-                            plugin.DutyListSystem.DrawSettings();
+                        using (Widgets.TabBody("##others_body_squadron"))
+                            plugin.SquadronOrdersSystem.DrawSettings();
+
+                        ImGui.EndTabItem();
+                    }
+
+                    if (ImGui.BeginTabItem("Duty gauge"))
+                    {
+                        using (Widgets.TabBody("##others_body_dutygauge"))
+                            plugin.DutyGaugeSystem.DrawSettings();
 
                         ImGui.EndTabItem();
                     }
@@ -487,10 +505,12 @@ public class MainWindow : Window, IDisposable
         "Nameplates" => "Bars and names over enemies and players, with progress bars and status icons",
         "Enmity list" => "The enemies fighting you: HP, enmity, progress bars and status icons",
         "Minimap" => "The game's minimap with a clean frame: coordinates, weather, zone and compass",
+        "Duty list" => "The game's list of quests, duty, leve and FATE, with the font and colors of NahjaUI",
         "Damage meter" => "The damage of the fight, read from IINACT: a header and one bar per player",
         "Tooltip" => "The box that describes an enhancement or enfeeblement when you hover over its icon",
         "Jobs" => "Gauges, auras and trackers of each job",
-        "Others" => "Limit Break, the mouse, duty actions and other special bars",
+        "Chat" => "The chat window of NahjaUI: channels, tabs, colors, links and the box to write",
+        "Game UI" => "Limit Break, duty actions, the Squadron orders, the duty gauge and the chat: parts of the game's interface that NahjaUI replaces",
         "Appearance" => "General settings of the interface",
         "Profiles" => "Export, import and back up your settings",
         "Layout" => "Position and size of every element",
@@ -555,28 +575,7 @@ public class MainWindow : Window, IDisposable
         ImGui.TextColored(Theme.TextMuted, "Run the setup again.");
     }
 
-    // The mouse tab of Others: what the mouse does over the frames (mouseover actions) and the rings around the cursor.
-    private void DrawMouse()
-    {
-        Widgets.Card("##card_mouseover", 6, () =>
-        {
-            Widgets.SectionLabel("Mouseover actions");
-
-            var mouseover = plugin.Configuration.MouseoverActions;
-            if (ImGui.Checkbox("Enabled##mouseover", ref mouseover))
-            {
-                plugin.Configuration.MouseoverActions = mouseover;
-                plugin.RequestSave();
-            }
-
-            Widgets.Tip("With the mouse over one of the frames of NahjaUI (yours, the party, the alliance, the enemies), an action you use goes to that frame's unit, if the action can be used on it. Otherwise it goes where it would go anyway. Actions placed on the ground are dropped where that unit is.");
-        });
-
-        // The mouse cursor ring and the global cooldown ring.
-        plugin.CursorRingSystem.DrawSettings();
-    }
-
-    // The page has four tabs: the window itself, the colors, the shape of bars and icons, and how the interface behaves.
+    // The page has three tabs: the window itself, the colors, and the shape of bars and icons.
     private void DrawAppearance()
     {
         if (!ImGui.BeginTabBar("##appearance_tabs"))
@@ -602,14 +601,6 @@ public class MainWindow : Window, IDisposable
         {
             using (Widgets.TabBody("##appearance_body_shape"))
                 DrawAppearanceShape();
-
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("Behavior"))
-        {
-            using (Widgets.TabBody("##appearance_body_behavior"))
-                DrawAppearanceBehavior();
 
             ImGui.EndTabItem();
         }
@@ -686,7 +677,17 @@ public class MainWindow : Window, IDisposable
                 plugin.RequestSave();
             }
 
-            Hint("The names of player characters are replaced by names of Final Fantasy characters in everything NahjaUI draws. \"Change names\" gives everyone a different invented name, yours included. The game's own windows (chat, its own lists) are not changed.");
+            ImGui.BeginDisabled(!streamer);
+            var inChat = config.StreamerModeChat;
+            if (ImGui.Checkbox("Apply to chat", ref inChat))
+            {
+                config.StreamerModeChat = inChat;
+                plugin.RequestSave();
+            }
+
+            ImGui.EndDisabled();
+
+            Hint("The names of player characters are replaced by names of Final Fantasy characters in everything NahjaUI draws, the chat included (turn \"Apply to chat\" off to read the real names there). \"Change names\" gives everyone a different invented name, yours included. The game's own windows are not changed.");
         });
     }
 
@@ -795,15 +796,6 @@ public class MainWindow : Window, IDisposable
             }
 
             Hint("The thickness of the border of frames, bars, gauges and nameplate bars, and the one of tracker and status icons. 1 is the default and 0 draws none. The border grows toward the inside. The text outline does not change.");
-        });
-    }
-
-    // How the interface reacts to what happens in the game.
-    private void DrawAppearanceBehavior()
-    {
-        Widgets.Card("##card_behavior", 8, () =>
-        {
-            plugin.HudBarEditorPage.DrawReachOption();
         });
     }
 

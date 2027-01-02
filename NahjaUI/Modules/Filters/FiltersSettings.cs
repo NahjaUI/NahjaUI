@@ -86,6 +86,9 @@ public class FiltersSettings
     /// <summary>The saved "Crowd control" filter was left with only Sleep (3), Bind (13) and Heavy (14) of those names, once (see DefaultFilters.TrimCrowdControl).</summary>
     public bool CrowdControlTrimmed { get; set; }
 
+    /// <summary>The "PvP crowd control" filter was created once (see DefaultFilters.EnsurePvpCrowdControl); if the user deletes it, it does not come back by itself.</summary>
+    public bool PvpCrowdControlCreated { get; set; }
+
     /// <summary>The first time: the filters the interface starts with. Crowd control has the stun, the sleep, the bind and the heavy of the game; the others wait for the user to fill them.</summary>
     public void EnsureStarters()
     {

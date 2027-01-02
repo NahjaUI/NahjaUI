@@ -393,7 +393,7 @@ internal sealed class StatusRowRenderer
     internal void DrawIcon(ImDrawListPtr drawList, StatusRowSettings row, StatusSnapshot status, Vector2 pos, Vector2 size, bool friendly = true)
     {
         var scale = UiScale.Overlay;
-        var iconId = GameNames.StatusIconId(status.Id);
+        var iconId = GameNames.StatusIconIdWithoutNumber(status.Id);
 
         // Rounded corners, like the bars. They can never be more than half of the shorter side.
         var rounding = MathF.Min(MathF.Round(GlobalColors.Current.Rounding * scale), MathF.Min(size.X, size.Y) / 2f);

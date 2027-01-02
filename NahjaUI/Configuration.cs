@@ -47,6 +47,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Which set of invented names streamer mode gives. A new number (the "Change names" button) gives everyone a different name.</summary>
     public int StreamerSeed { get; set; }
 
+    /// <summary>Does streamer mode also change the names in the chat? Turned off, the chat shows the real names while everything else keeps the invented ones.</summary>
+    public bool StreamerModeChat { get; set; } = true;
+
     /// <summary>
     /// Something that hangs from a piece that is hidden (switched off, or of a job that does not have it yet) takes that piece's anchor, so the column closes the gap.
     /// Turned off, the gap stays where the saved positions put it.
@@ -65,7 +68,7 @@ public class Configuration : IPluginConfiguration
     // Size of the text in the NahjaUI windows, in logical pixels (see OverlayFonts.MenuTextSizes).
     public int MenuTextSize { get; set; } = 15;
 
-    // General page: an action used with the mouse over one of our frames goes to that frame's unit (see MouseoverActions). On by default (it can be turned off in Others > Mouse).
+    // General page: an action used with the mouse over one of our frames goes to that frame's unit (see MouseoverActions). On by default (it can be turned off in the Mouse page).
     public bool MouseoverActions { get; set; } = true;
 
     // Appearance page: the slow animated background of the setup window and the menu (a plain one when off).
@@ -115,6 +118,15 @@ public class Configuration : IPluginConfiguration
 
     /// <summary>The game's minimap, clean and with a frame of NahjaUI.</summary>
     public NahjaUI.Modules.Minimap.MinimapSettings Minimap { get; set; } = new();
+
+    /// <summary>The orders window of the Squadron command missions, moved to a place of the layout.</summary>
+    public NahjaUI.Modules.SquadronOrders.SquadronOrdersSettings SquadronOrders { get; set; } = new();
+
+    /// <summary>The gauge that some duties show at the top right, drawn as a bar of NahjaUI.</summary>
+    public NahjaUI.Modules.DutyGauge.DutyGaugeSettings DutyGauge { get; set; } = new();
+
+    /// <summary>The chat of NahjaUI (read only).</summary>
+    public NahjaUI.Modules.Chat.ChatSettings Chat { get; set; } = new();
 
     // The frames (player, target, target of target, focus, party).
     public HudBarsSettings HudBars { get; set; } = new();

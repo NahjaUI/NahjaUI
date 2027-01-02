@@ -256,6 +256,37 @@ internal static class DefaultFilters
         return true;
     }
 
+    public const string PvpCrowdControlId = "pvp-crowd-control";
+
+    /// <summary>
+    /// Once: the "PvP crowd control" filter, with what the game's PvP actions Purify and Guard name as crowd control: Stun, Heavy, Bind, Silence, Half-asleep, Sleep, Deep Freeze and
+    /// Miracle of Nature. The statuses are not written by hand: the game's table keeps the PvP crowd control in its exclusion groups (the column Lumina calls Unknown0) 90 (stun), 91 (heavy), 92 (bind), 94 (silence) and
+    /// 95 (sleep, half-asleep) as detrimental statuses, and those are the ones taken; Deep Freeze and Miracle of Nature are taken by name. The "Resistance" statuses (benefits) and Slow
+    /// (not in the lists of Purify or Guard) are left out. If the user deleted the filter, it is not created again.
+    /// </summary>
+    public static bool EnsurePvpCrowdControl(FiltersSettings filters)
+    {
+        if (filters.PvpCrowdControlCreated)
+            return false;
+
+        filters.PvpCrowdControlCreated = true;
+
+        var filter = new StatusFilter { Id = PvpCrowdControlId, Name = "PvP crowd control" };
+        foreach (var row in Plugin.DataManager.GetExcelSheet<Status>(Dalamud.Game.ClientLanguage.English))
+        {
+            if (row.StatusCategory != 2)
+                continue;
+
+            var name = row.Name.ToString();
+            var inCrowdControlGroup = row.Unknown0 is 90 or 91 or 92 or 94 or 95 && name is "Stun" or "Heavy" or "Bind" or "Silence" or "Sleep" or "Half-asleep";
+            if (inCrowdControlGroup || name is "Deep Freeze" or "Miracle of Nature")
+                filter.StatusIds.Add(row.RowId);
+        }
+
+        filters.Filters.Add(filter);
+        return true;
+    }
+
     /// <summary>Recreates the default filters that are missing (same ids, so what uses them finds them again). The ones that exist are not touched.</summary>
     public static int RestoreMissing(FiltersSettings filters)
     {

@@ -564,7 +564,7 @@ internal sealed class PartyListModule : IDisposable
         var away = AwayTag(member, raising);
 
         // Out of reach (the game's own range and sight check): faded like the rest, and his name stays.
-        var dimmed = away is null && plugin.Configuration.HudBars.FadeFrames && member.Presence == Presence.Here && !member.IsCompanion &&
+        var dimmed = away is null && plugin.Configuration.HudBars.FadeOf(settings.Look.FadeOutOfReach, false) && member.Presence == Presence.Here && !member.IsCompanion &&
             ReachCheck.IsOutOfReach(member.EntityId, false);
         var name = away is not null
             ? away

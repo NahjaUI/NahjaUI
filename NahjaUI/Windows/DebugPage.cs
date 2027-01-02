@@ -36,32 +36,9 @@ internal sealed class DebugPage
             SaveIcon((uint)iconToSave, Path.Combine(iconFolder, $"icon_{iconToSave}.png"));
         }
 
-        // The minimap: the icons worked out from the data of the game (not from the game's window) are drawn as rings over the real ones, to compare them.
-        var compare = NahjaUI.Modules.Minimap.MinimapModule.CompareData;
-        if (ImGui.Checkbox("Minimap: compare the icons with the game's data", ref compare))
-            NahjaUI.Modules.Minimap.MinimapModule.CompareData = compare;
-
-        var fromData = NahjaUI.Modules.Minimap.MinimapModule.DrawFromData;
-        if (ImGui.Checkbox("Minimap: draw the icons that the data explains from the data", ref fromData))
-            NahjaUI.Modules.Minimap.MinimapModule.DrawFromData = fromData;
-
-        var keepWindow = NahjaUI.Modules.Minimap.MinimapModule.KeepGameWindow;
-        if (ImGui.Checkbox("Minimap: keep the game's window (needed to save dumps of it and to compare; the square map hides it otherwise)", ref keepWindow))
-            NahjaUI.Modules.Minimap.MinimapModule.KeepGameWindow = keepWindow;
-
         var seeThrough = NahjaUI.Modules.Minimap.MinimapModule.SeeThroughTest;
         if (ImGui.Checkbox("Minimap: draw it semi-transparent (to see what the game still paints under it)", ref seeThrough))
             NahjaUI.Modules.Minimap.MinimapModule.SeeThroughTest = seeThrough;
-
-        // Walk away from / towards the flag (or the party) while it records: it says for each frame how far it is and whether the window shows it inside the map or at the edge.
-        if (ImGui.Button("Minimap: record 10 seconds of the markers at the edge"))
-            NahjaUI.Modules.Minimap.MinimapModule.StartEdgeRecord();
-
-        if (NahjaUI.Modules.Minimap.MinimapModule.EdgeRecordMessage.Length > 0)
-        {
-            ImGui.SameLine();
-            ImGui.TextDisabled(NahjaUI.Modules.Minimap.MinimapModule.EdgeRecordMessage);
-        }
 
         // Every action the game is asked to use (also the calls of other addons) with the state of its action queue before and after: press it, spam the action that does
         // not come out (over the frame of the one to resurrect, say) for some seconds, press it again, and the file says what the game answered each time.
@@ -97,6 +74,10 @@ internal sealed class DebugPage
             savedMessage = LineOfSightProbe.Save();
 
         ImGui.TextDisabled("Stand somewhere with walls or another floor between you and some NPCs or players, look at the game and press it (it changes nothing on screen).");
+
+        // Every marker list of the map agent (the objectives of a Frontline, say): stand in the place, press it, and the file says which list holds what the minimap shows.
+        if (ImGui.Button("Save the marker lists of the map agent"))
+            savedMessage = MapMarkerDump.Save();
 
         // Which characters each font of the game has (to know which ones the NahjaUI fonts lack).
         if (ImGui.Button("Save the characters of the game's fonts"))

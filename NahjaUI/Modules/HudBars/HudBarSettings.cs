@@ -204,11 +204,16 @@ public class HudBarsSettings
     public PartyListSettings Party { get; set; } = new();
 
     /// <summary>
-    /// Units that are out of reach are faded like the ones that are far away: allies beyond the range of a heal (30 yalms) or out of sight, and
-    /// enemies beyond the range of an attack spell (25 yalms) or out of sight. Where it applies: the frames (party list, target, focus and enmity list),
-    /// the nameplates, both or none.
+    /// The old global choice of where units out of reach are faded. It is not offered any more: each frame and each kind of nameplate has its own "Fade when out of reach"
+    /// (<see cref="FadeOf"/>), and only while that one was never chosen does this old value count.
     /// </summary>
     public OutOfReachFade OutOfReachFade { get; set; } = OutOfReachFade.Both;
+
+    /// <summary>
+    /// Whether a unit out of reach is faded: allies beyond the range of a heal (30 yalms) or out of sight, and enemies beyond the range of an attack spell (25 yalms) or out of sight.
+    /// <paramref name="own"/> is the choice of that frame or plate (null: not chosen, the old global value decides).
+    /// </summary>
+    public bool FadeOf(bool? own, bool nameplate) => own ?? (nameplate ? FadeNameplates : FadeFrames);
 
     [Newtonsoft.Json.JsonIgnore]
     public bool FadeFrames => OutOfReachFade is OutOfReachFade.Frames or OutOfReachFade.Both;
@@ -278,6 +283,12 @@ public class HudBarSettings : IValueTextFormat
     /// Enemies and NPCs always keep their own colours.
     /// </summary>
     public bool RoleColor { get; set; } = true;
+
+    /// <summary>
+    /// Fade this frame while its unit is out of reach (target, focus and the look of the party list; the others ignore it). Not chosen yet (null): what the old global choice
+    /// of "Fade units that are out of reach" said for frames.
+    /// </summary>
+    public bool? FadeOutOfReach { get; set; }
 
     /// <summary>The job icon, as a part of the name line or free over the bar.</summary>
     public FrameJobIconSettings Icon { get; set; } = new();

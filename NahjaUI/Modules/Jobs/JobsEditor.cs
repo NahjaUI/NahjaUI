@@ -161,7 +161,7 @@ internal sealed class JobsEditor
         }
         else
         {
-            BuildPvpItems(gaugeItems);
+            BuildPvpItems(gaugeItems, jobId);
         }
 
         if (!ImGui.BeginTabBar("##jobs_tabs"))
@@ -424,16 +424,16 @@ internal sealed class JobsEditor
         return master;
     }
 
-    // The gauge tab of PvP (the same for every job): the Frontline gauge, the Limit Break of PvP and the MP bar of PvP, in the order of their column.
-    private void BuildPvpItems(List<Item> gauge)
+    // The gauge tab of PvP (the same for every job): the MP bar of PvP (first), the Frontline gauge and the Limit Break of PvP.
+    private void BuildPvpItems(List<Item> gauge, uint jobId)
     {
         var settings = plugin.Configuration.JobGauges;
         var editor = plugin.JobGaugeEditorPage;
         var player = plugin.Configuration.HudBars.Player;
 
+        gauge.Add(new Item("pvp:mp", "MP Bar", () => player.ShowMpInPvp, value => player.ShowMpInPvp = value, jobId == 24 ? () => editor.DrawWhiteMageMpPvpPage() : null, NeedsGauge: false, Tip: "Show the MP bar in PvP. Set it up in Player MP on the Frames page."));
         gauge.Add(new Item("pvp:frontline", "Frontline gauge", null, null, () => editor.DrawFrontlinePage(), NeedsGauge: false));
         gauge.Add(new Item("pvp:limitbreak", "Limit Break", null, null, () => editor.DrawLimitBreakPvpPage(), NeedsGauge: false));
-        gauge.Add(new Item("pvp:mp", "MP Bar", () => player.ShowMpInPvp, value => player.ShowMpInPvp = value, null, NeedsGauge: false, Tip: "Show the MP bar in PvP. Set it up in Player MP on the Frames page."));
     }
 
     // The auras of each job, with the switch of each one.

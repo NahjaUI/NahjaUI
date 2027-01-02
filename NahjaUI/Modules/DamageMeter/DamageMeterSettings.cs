@@ -93,7 +93,7 @@ public class DamageMeterSettings
         TextSize = 12
     };
 
-    /// <summary>The DPS of the whole group.</summary>
+    /// <summary>The DPS of the whole group. The damage of the group hangs from it (one block): its anchor and offsets move both.</summary>
     public FrameTextSettings HeaderDps { get; set; } = new()
     {
         Anchor = AnchorPoint.Right,
@@ -102,12 +102,15 @@ public class DamageMeterSettings
         TextSize = 12
     };
 
-    /// <summary>The damage of the whole group (off until switched on).</summary>
+    /// <summary>Where the damage of the group goes: before or after the DPS of the group (one block with it).</summary>
+    public AttachedPlacement HeaderDamagePlacement { get; set; } = AttachedPlacement.Before;
+
+    /// <summary>The damage of the whole group (off until switched on). Its anchor and offsets do not count: it hangs from the DPS of the group.</summary>
     public FrameTextSettings HeaderDamage { get; set; } = new()
     {
         Enabled = false,
         Anchor = AnchorPoint.Right,
-        OffsetX = -70,
+        OffsetX = -6,
         OffsetY = 0,
         TextSize = 12
     };
@@ -181,19 +184,22 @@ public class DamageMeterSettings
     /// <summary>Decimals of the share of the damage (0 to 2).</summary>
     public int ShareDecimals { get; set; }
 
-    /// <summary>Where the DPS goes: before or after the share of the damage (one block with it) or free.</summary>
-    public AttachedPlacement DpsPlacement { get; set; } = AttachedPlacement.Before;
+    /// <summary>Old setting (before the share hung from the DPS): where the DPS went in relation to the share. Only read once to move to the new one; null afterwards.</summary>
+    public AttachedPlacement? DpsPlacement { get; set; }
 
-    /// <summary>The damage per second of the player. Its anchor and offsets only count when it is free.</summary>
+    /// <summary>Where the share of the damage goes: before or after the DPS (one block with it).</summary>
+    public AttachedPlacement SharePlacement { get; set; } = AttachedPlacement.After;
+
+    /// <summary>The damage per second of the player. The share of the damage hangs from it (one block): its anchor and offsets move both.</summary>
     public FrameTextSettings Dps { get; set; } = new()
     {
         Anchor = AnchorPoint.Right,
-        OffsetX = -50,
+        OffsetX = -6,
         OffsetY = 0,
         TextSize = 12
     };
 
-    /// <summary>The share of the damage of the group that the player did.</summary>
+    /// <summary>The share of the damage of the group that the player did. Its anchor and offsets do not count: it hangs from the DPS.</summary>
     public FrameTextSettings Share { get; set; } = new()
     {
         Enabled = false,
@@ -202,6 +208,26 @@ public class DamageMeterSettings
         OffsetY = 0,
         TextSize = 12
     };
+
+    /// <summary>
+    /// Settings saved when the DPS hung from the share: the share was the one with the position, so the DPS takes it and the old "before / after the share" becomes
+    /// the share going after / before the DPS. A DPS that was free keeps its own position. Runs once (it clears the old setting).
+    /// </summary>
+    internal void MigrateLegacy()
+    {
+        if (DpsPlacement is not { } legacy)
+            return;
+
+        DpsPlacement = null;
+        if (legacy != AttachedPlacement.Free)
+        {
+            Dps.Anchor = Share.Anchor;
+            Dps.OffsetX = Share.OffsetX;
+            Dps.OffsetY = Share.OffsetY;
+        }
+
+        SharePlacement = legacy == AttachedPlacement.After ? AttachedPlacement.Before : AttachedPlacement.After;
+    }
 
     // ------------------------------------------------------------ fights
 

@@ -247,6 +247,14 @@ internal sealed class TrackerEditor
         if (Widgets.PrimaryButton("New group"))
         {
             var created = engine.AddGroup();
+
+            // A new group is for the mode (PvE or PvP) of the list, like a new tracker: otherwise it would not show up in the list you are looking at.
+            if (fixedPvp is { } pvpForGroup && created.Definition.Template is { } groupTemplate)
+            {
+                groupTemplate.Load.Where = pvpForGroup ? TrackerPvpMode.PvpOnly : TrackerPvpMode.PveOnly;
+                plugin.RequestSave();
+            }
+
             SelectGroup(created.Definition.Id);
         }
 
@@ -346,8 +354,15 @@ internal sealed class TrackerEditor
                 var allMembers = engine.MembersOf(group);
                 var members = allMembers.Where(Passes).ToList();
 
-                // A group with trackers but none for this job is left out; an empty group is always shown.
+                // A group with trackers but none for this job is left out. A group without trackers (one that only shows filters of statuses) goes by its own load conditions
+                // (the jobs and PvE/PvP chosen for the group); one that has none of them yet (new, or from before) is shown everywhere.
                 if (allMembers.Count > 0 && members.Count == 0)
+                    continue;
+
+                if (allMembers.Count == 0 && group.Definition.Template?.Load is { } groupLoad
+                    && !((filterJob is null || groupLoad.JobIds.Count == 0 || groupLoad.JobIds.Any(id => GameNames.JobMatches(filterJob.Value, id)))
+                        && (filterPvp is null || groupLoad.Where == TrackerPvpMode.Everywhere
+                            || (filterPvp.Value ? groupLoad.Where == TrackerPvpMode.PvpOnly : groupLoad.Where == TrackerPvpMode.PveOnly))))
                     continue;
 
                 DrawGroupRow(group, members.Count);
@@ -1048,6 +1063,25 @@ internal sealed class TrackerEditor
             }
         });
 
+        Widgets.Card("##card_group_filters", 8, () =>
+        {
+            Widgets.SectionLabel("Filters");
+
+            // The same controls as the rows of statuses of the frames: the filters ticked (in order), "only mine" for each one and "the first filter goes first".
+            plugin.HudBarEditorPage.DrawFilterChecks(definition.StatusFilters);
+
+            if (definition.StatusFilters.FilterIds.Count == 0)
+                return;
+
+            ImGui.Spacing();
+            var order = definition.StatusFilters.Order;
+            if (EnumCombo("Order", ref order, NahjaUI.Modules.HudBars.HudBarEditor.OrderLabel))
+            {
+                definition.StatusFilters.Order = order;
+                plugin.RequestSave();
+            }
+        });
+
         // One card for what is set on the whole group: the icon size and the load conditions are applied to every tracker of it.
         DrawGroupApply(engine, group, template);
 
@@ -1104,8 +1138,12 @@ internal sealed class TrackerEditor
     }
 
     // Runs the name search only when the typed text (or what is searched) changed.
-    private static void RunSearch(TextSearch state, bool statuses, bool actions, int kind)
+    private void RunSearch(TextSearch state, bool statuses, bool actions, int kind)
     {
+        // On the PvP side of a job the search also finds the abilities of PvP; changing the side runs it again.
+        var pvp = fixedPvp == true;
+        kind = kind * 2 + (pvp ? 1 : 0);
+
         if (state.Query == state.Applied && state.AppliedKind == kind)
             return;
 
@@ -1117,7 +1155,7 @@ internal sealed class TrackerEditor
             ? GameNames.SearchStatuses(query, MaxSearchResults)
             : Array.Empty<StatusSearchResult>();
         state.Actions = actions && query.Length >= 3
-            ? GameNames.SearchActions(query, MaxSearchResults)
+            ? GameNames.SearchActions(query, MaxSearchResults, pvp)
             : Array.Empty<ActionInfo>();
     }
 
@@ -1912,19 +1950,11 @@ internal sealed class TrackerEditor
 
         ImGui.Spacing();
 
-        // Font sizes are fixed steps: each one is a real font, so the text is always sharp.
-        if (ImGui.BeginCombo("Text size (px)", $"{text.Size} px", ImGuiComboFlags.None))
+        var textSize = OverlayFonts.ClampTextSize(text.Size);
+        if (NahjaUI.Core.Ui.CommitInput.Int("Text size (px)", ref textSize, 1, 3))
         {
-            foreach (var size in OverlayFonts.AvailableSizes)
-            {
-                if (ImGui.Selectable($"{size} px", text.Size == size))
-                {
-                    text.Size = size;
-                    plugin.RequestSave();
-                }
-            }
-
-            ImGui.EndCombo();
+            text.Size = OverlayFonts.ClampTextSize(textSize);
+            plugin.RequestSave();
         }
 
         // A text that shows a time: decimals in its last seconds. By default none (0 decimals, and 0 seconds = never).
@@ -2354,13 +2384,27 @@ internal sealed class TrackerEditor
 
     // The content of the job menu: a row of checkboxes for each role, with All / None for the whole role.
     // An empty list means every job, so then every job shows ticked; when all of them end up ticked the list goes back to empty.
-    private static bool DrawJobPicker(List<uint> selected)
+    // A list with nothing ticked would mean "every job" in the data, so it is only kept as a way to start from nothing while the menu is open (pickingFromNone): the
+    // first job ticked makes it a real list, and closing the menu with none ticked leaves it as every job.
+    private bool pickingFromNone;
+    private int lastPickerFrame;
+
+    private bool DrawJobPicker(List<uint> selected)
     {
         var changed = false;
 
+        var frame = ImGui.GetFrameCount();
+        if (frame - lastPickerFrame > 1)
+            pickingFromNone = false;
+
+        lastPickerFrame = frame;
+
         var allJobs = AllJobIds();
-        if (selected.Count == 0)
+        if (selected.Count == 0 && !pickingFromNone)
             selected.AddRange(allJobs);
+
+        if (selected.Count > 0)
+            pickingFromNone = false;
 
         var roles = RolesWithBeastmaster();
 
@@ -2407,10 +2451,18 @@ internal sealed class TrackerEditor
             ImGui.Spacing();
         }
 
-        if (ImGui.Button("Every job##clear_jobs"))
+        // One button for both ends: with every job ticked it unticks them all; otherwise it ticks them all.
+        var everyJobTicked = allJobs.TrueForAll(selected.Contains);
+        if (ImGui.Button($"{(everyJobTicked ? "No job" : "Every job")}##clear_jobs"))
         {
             selected.Clear();
+            pickingFromNone = everyJobTicked;
             changed = true;
+        }
+        else if (selected.Count == 0 && changed)
+        {
+            // The last job was unticked by hand (or a role was cleared): the menu stays empty so that others can be ticked.
+            pickingFromNone = true;
         }
 
         if (allJobs.TrueForAll(selected.Contains))
@@ -2461,20 +2513,48 @@ internal sealed class TrackerEditor
             changed = true;
         }
 
-        uint? removeJob = null;
-        foreach (var jobId in definition.Load.JobIds)
+        // A role with all its jobs ticked is one chip with the name of the role; the rest are one chip per job. No list at all means every job.
+        List<uint>? removeJobs = null;
+        if (definition.Load.JobIds.Count == 0)
         {
-            if (ImGui.SmallButton($"{GameNames.JobAbbreviation(jobId)}  x##job_{jobId}"))
-                removeJob = jobId;
+            ImGui.TextColored(Theme.TextMuted, "All jobs");
+        }
+        else
+        {
+            var covered = new HashSet<uint>();
+            foreach (var (role, roleJobs) in RolesWithBeastmaster())
+            {
+                if (!roleJobs.All(definition.Load.JobIds.Contains))
+                    continue;
 
-            ImGui.SameLine();
+                foreach (var roleJob in roleJobs)
+                    covered.Add(roleJob);
+
+                if (ImGui.SmallButton($"{role}  x##role_{role}"))
+                    removeJobs = roleJobs.ToList();
+
+                ImGui.SameLine();
+            }
+
+            foreach (var jobId in definition.Load.JobIds)
+            {
+                if (covered.Contains(jobId))
+                    continue;
+
+                if (ImGui.SmallButton($"{GameNames.JobAbbreviation(jobId)}  x##job_{jobId}"))
+                    removeJobs = new List<uint> { jobId };
+
+                ImGui.SameLine();
+            }
+
+            ImGui.NewLine();
         }
 
-        ImGui.NewLine();
-
-        if (removeJob is { } toRemove)
+        if (removeJobs is not null)
         {
-            definition.Load.JobIds.Remove(toRemove);
+            foreach (var toRemove in removeJobs)
+                definition.Load.JobIds.Remove(toRemove);
+
             changed = true;
         }
 
@@ -2562,9 +2642,9 @@ internal sealed class TrackerEditor
 
     private static string PvpLabel(TrackerPvpMode mode) => mode switch
     {
-        TrackerPvpMode.PveOnly => "Only in PvE (not in PvP)",
+        TrackerPvpMode.PveOnly => "Only in PvE",
         TrackerPvpMode.PvpOnly => "Only in PvP",
-        _ => "Everywhere (PvE and PvP)"
+        _ => "Everywhere"
     };
 
     private static string PartyLabel(TrackerPartyMode mode) => mode switch

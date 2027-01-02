@@ -48,6 +48,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
     [PluginService] internal static IFateTable FateTable { get; private set; } = null!;
     [PluginService] internal static ISeStringEvaluator SeStringEvaluator { get; private set; } = null!;
+    [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
 
     private const string CommandName = "/nui";
 
@@ -79,6 +80,9 @@ public sealed class Plugin : IDalamudPlugin
     internal NahjaUI.Modules.DutyActions.DutyActionsModule DutyActionsSystem { get; init; }
     internal NahjaUI.Modules.DutyList.DutyListModule DutyListSystem { get; init; }
     internal NahjaUI.Modules.Minimap.MinimapModule MinimapSystem { get; init; }
+    internal NahjaUI.Modules.SquadronOrders.SquadronOrdersModule SquadronOrdersSystem { get; init; }
+    internal NahjaUI.Modules.DutyGauge.DutyGaugeModule DutyGaugeSystem { get; init; }
+    internal NahjaUI.Modules.Chat.ChatModule ChatSystem { get; init; }
     internal MouseoverActions MouseoverSystem { get; init; }
 
     /// <summary>Makes the whole interface bigger or smaller once, on request (Layout page and the setup).</summary>
@@ -153,6 +157,7 @@ public sealed class Plugin : IDalamudPlugin
             NahjaUI.Modules.Filters.DefaultFilters.AddMedicaIiiToHealing(Configuration.Filters);
             NahjaUI.Modules.Filters.DefaultFilters.RemoveClosedPositionFromDancePartner(Configuration.Filters);
             NahjaUI.Modules.Filters.DefaultFilters.TrimCrowdControl(Configuration.Filters);
+            NahjaUI.Modules.Filters.DefaultFilters.EnsurePvpCrowdControl(Configuration.Filters);
             HangBardSongsFromSoulVoice(Configuration);
             ApplyRedMageManaColors(Configuration.JobGauges.RedMage);
             WhitenOldLimitBreakFrame(Configuration.JobGauges.LimitBreak);
@@ -180,6 +185,9 @@ public sealed class Plugin : IDalamudPlugin
         DutyActionsSystem = new NahjaUI.Modules.DutyActions.DutyActionsModule(this);
         DutyListSystem = new NahjaUI.Modules.DutyList.DutyListModule(this);
         MinimapSystem = new NahjaUI.Modules.Minimap.MinimapModule(this);
+        SquadronOrdersSystem = new NahjaUI.Modules.SquadronOrders.SquadronOrdersModule(this);
+        DutyGaugeSystem = new NahjaUI.Modules.DutyGauge.DutyGaugeModule(this);
+        ChatSystem = new NahjaUI.Modules.Chat.ChatModule(this);
         MouseoverSystem = new MouseoverActions(this);
         Rescaler = new NahjaUI.Core.Profiles.ConfigRescaler(this);
         HudBarEditorPage = new HudBarEditor(this);
@@ -243,6 +251,9 @@ public sealed class Plugin : IDalamudPlugin
         Safely(() => DutyActionsSystem.Dispose());
         Safely(() => DutyListSystem.Dispose());
         Safely(() => MinimapSystem.Dispose());
+        Safely(() => SquadronOrdersSystem.Dispose());
+        Safely(() => DutyGaugeSystem.Dispose());
+        Safely(() => ChatSystem.Dispose());
         Safely(() => StatusEffectsSystem.Dispose());
         Safely(() => PartyListSystem.Dispose());
         Safely(() => AllianceListSystem.Dispose());
@@ -287,6 +298,7 @@ public sealed class Plugin : IDalamudPlugin
         Guard("window cover", () => GameCover.Update(Configuration));
         StreamerMode.Enabled = Configuration.StreamerMode;
         StreamerMode.Seed = Configuration.StreamerSeed;
+        StreamerMode.InChat = Configuration.StreamerModeChat;
 
         Guard("windows", WindowSystem.Draw);
 
@@ -301,6 +313,7 @@ public sealed class Plugin : IDalamudPlugin
 
         if (hidesInterface && !Layout.UnlockMode)
         {
+            Guard("chat while typing", ChatSystem.DrawWhileHidden);
             Guard("cursor", HudBarSystem.UpdateCursor);
             FlushSave();
             return;
@@ -338,6 +351,9 @@ public sealed class Plugin : IDalamudPlugin
         Guard("duty actions", DutyActionsSystem.Draw);
         Guard("duty list", DutyListSystem.Draw);
         Guard("minimap", MinimapSystem.Draw);
+        Guard("squadron orders", SquadronOrdersSystem.Draw);
+        Guard("duty gauge", DutyGaugeSystem.Draw);
+        Guard("chat", ChatSystem.Draw);
         Guard("unlock overlay", UnlockOverlay.Draw);
         Guard("cursor ring", CursorRingSystem.Draw);
 

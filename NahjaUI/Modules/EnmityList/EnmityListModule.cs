@@ -127,8 +127,10 @@ internal sealed class EnmityListModule : IDisposable
         }
 
         // No enmity list in PvP, so unlock mode does not offer it there.
-        Element.IsHidden = inPvp;
-        if (inPvp && !PreviewRequested)
+        // (Unlock mode can show the elements of PvE or of PvP whatever is being played.)
+        var viewPvp = plugin.Layout.ViewPvp(inPvp);
+        Element.IsHidden = viewPvp;
+        if (viewPvp && !PreviewRequested)
             return;
 
         // Never during combat: made-up data must not stay in a real fight (unlock mode is a choice of the player).
@@ -228,7 +230,7 @@ internal sealed class EnmityListModule : IDisposable
         //    the game fades its row a little (our guess is that "act" means "in range").
         var untargetable = enemy.Targetable == 0;
         var outOfRange = !untargetable && (enemy.ActiveInList == 0 ||
-            (plugin.Configuration.HudBars.FadeFrames && ReachCheck.IsOutOfReach(enemy.Unit.EntityId, true)));
+            (plugin.Configuration.HudBars.FadeOf(settings.FadeOutOfReach, false) && ReachCheck.IsOutOfReach(enemy.Unit.EntityId, true)));
         var fadeMark = DrawListFade.Mark(drawList);
 
         var max = pos + size;

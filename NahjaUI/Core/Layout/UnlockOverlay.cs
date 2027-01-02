@@ -5,6 +5,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using NahjaUI.Core.Ui;
+using NahjaUI.Game;
 
 namespace NahjaUI.Core.Layout;
 
@@ -615,6 +616,19 @@ internal sealed class UnlockOverlay
             ImGui.TextColored(Theme.Accent, "Unlock mode");
             ImGui.TextColored(Theme.TextMuted, "Point at a box to see its name and position. Click it to keep its panel open, drag it to move it, or type exact values. Right click lets go. Where boxes overlap, the smallest is picked; the mouse wheel changes it.");
             ImGui.TextColored(Theme.TextMuted, "Everything is shown here. In the game, what is anchored to a piece that is off or not learned yet takes its place (Layout page).");
+            ImGui.Spacing();
+
+            // PvE or PvP: one or the other, whatever is being played. The trackers, auras, gauges and frames that do not belong to the chosen one are left out.
+            var snapshot = plugin.GameData.Current;
+            var actualPvp = snapshot.Context.InPvP;
+            var viewPvp = layout.ViewPvp(actualPvp);
+            if (viewPvp ? ImGui.Button("Show PvE elements") : Widgets.PrimaryButton("Show PvE elements"))
+                layout.SetUnlockView(false, GameNames.ProfileJobId(snapshot.IsLoggedIn ? snapshot.Player?.JobId ?? 0u : 0u), actualPvp);
+
+            ImGui.SameLine();
+            if (viewPvp ? Widgets.PrimaryButton("Show PvP elements") : ImGui.Button("Show PvP elements"))
+                layout.SetUnlockView(true, GameNames.ProfileJobId(snapshot.IsLoggedIn ? snapshot.Player?.JobId ?? 0u : 0u), actualPvp);
+
             ImGui.Spacing();
 
             if (layout.ConfirmExitPending)

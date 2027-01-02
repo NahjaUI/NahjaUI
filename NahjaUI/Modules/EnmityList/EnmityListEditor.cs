@@ -72,6 +72,9 @@ internal sealed class EnmityListEditor
             ImGui.SameLine();
             Check("Start from the bottom", settings.StartFromBottom, v => settings.StartFromBottom = v);
             Widgets.Tip("The bars sit at the bottom of the box of the list (the empty places are on top) instead of the top. The same option is in Unlock Mode.");
+
+            Check("Fade when out of reach", plugin.Configuration.HudBars.FadeOf(settings.FadeOutOfReach, false), v => settings.FadeOutOfReach = v);
+            Widgets.Tip("The row of an enemy is faded when the game says it is too far (beyond 25 yalms, the range of an attack spell) or out of sight.");
         });
 
         Widgets.Card("##card_el_bar", 8, () =>

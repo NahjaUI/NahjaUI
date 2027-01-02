@@ -19,6 +19,9 @@ public class NamePlateStyle
     /// <summary>Off: our plate is not drawn for this kind and the game's own plate stays as it is.</summary>
     public bool Active { get; set; } = true;
 
+    /// <summary>Fade the plate while its unit is out of reach (enemies, enemy players, party and friendly fighters only). Not chosen yet (null): what the old global choice said for nameplates.</summary>
+    public bool? FadeOutOfReach { get; set; }
+
     // Size of the HP bar, in logical pixels.
     public int WidthPx { get; set; } = 140;
     public int HeightPx { get; set; } = 14;

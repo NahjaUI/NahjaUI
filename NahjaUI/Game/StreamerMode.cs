@@ -6,7 +6,7 @@ namespace NahjaUI.Game;
 /// <summary>
 /// Streamer mode: the names of player characters are replaced, in everything NahjaUI draws, by the names of famous characters of the
 /// Final Fantasy saga. The same person always gets the same name (every frame, nameplate and tooltip agree), and the same real name gets
-/// the same invented name in every session. Only what NahjaUI draws changes: the game's own windows (chat, its own lists) are not touched.
+/// the same invented name in every session. Only what NahjaUI draws changes: the game's own windows (its own lists) are not touched. The chat is ours, and it can be left out with InChat.
 /// </summary>
 internal static class StreamerMode
 {
@@ -68,6 +68,12 @@ internal static class StreamerMode
 
     /// <summary>Set every frame from the configuration.</summary>
     public static bool Enabled { get; set; }
+
+    /// <summary>Set every frame from the configuration. Does streamer mode also change the names in the chat?</summary>
+    public static bool InChat { get; set; } = true;
+
+    /// <summary>Are the names in the chat changed right now?</summary>
+    public static bool ChatEnabled => Enabled && InChat;
 
     private static int seed;
 

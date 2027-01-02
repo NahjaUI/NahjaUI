@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Dalamud.Bindings.ImGui;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -19,10 +18,8 @@ namespace NahjaUI.Game;
 /// </summary>
 internal sealed unsafe class GameWindowCover
 {
-    // Up to 256 windows, each a pointer, starting 8 bytes into the list; the name is 8 bytes into the window (as in GameWindowList).
+    // The list of loaded windows holds up to 256 (AtkUnitList.Entries, with its Count); the name of a window is AtkUnitBase.NameString.
     private const int MaxEntries = 256;
-    private const int EntriesOffset = 0x8;
-    private const int NameOffset = 0x8;
 
     // Nodes looked at per frame at most, and how deep inside components we go.
     private const int MaxNodes = 40000;
@@ -86,7 +83,7 @@ internal sealed unsafe class GameWindowCover
 
             for (var i = 0; i < count && nodesSeen < MaxNodes; i++)
             {
-                var unit = *(AtkUnitBase**)((byte*)list + EntriesOffset + i * sizeof(nint));
+                var unit = list->Entries[i].Value;
                 if (unit == null || !unit->IsVisible || unit->RootNode == null || unit->Scale <= 0f)
                     continue;
 
@@ -99,7 +96,7 @@ internal sealed unsafe class GameWindowCover
                 if ((unit->VisibilityFlags & 1) != 0)
                     continue;
 
-                var name = Marshal.PtrToStringUTF8((nint)((byte*)unit + NameOffset)) ?? string.Empty;
+                var name = unit->NameString ?? string.Empty;
                 if (unit->WindowNode == null && !CutNames.Contains(name) && !HasCutPrefix(name))
                     continue;
 
@@ -332,6 +329,49 @@ internal sealed unsafe class GameWindowCover
                     Collect(&component->UldManager, scale, depth + 1, innerMin, innerMax, ref box);
             }
         }
+    }
+
+    /// <summary>Is a right click menu of the game (or one of its submenus) over this area? The chat uses it to step aside: it is drawn over the game's windows, so it would hide the menu.</summary>
+    public bool MenuOverlaps(Vector2 min, Vector2 max)
+    {
+        for (var i = 0; i < rects.Count && i < rectNames.Count; i++)
+        {
+            if (!rectNames[i].StartsWith("ContextMenu", StringComparison.Ordinal))
+                continue;
+
+            var (coverMin, coverMax) = rects[i];
+            if (coverMin.X < max.X && coverMax.X > min.X && coverMin.Y < max.Y && coverMax.Y > min.Y)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The parts of this area that no right click menu of the game covers, as boxes. Null when no menu is over the area (nothing has to be cut). The chat draws itself once for
+    /// each box, with a clip, so the menu is seen over it like over the frames.
+    /// </summary>
+    public List<(Vector2 Min, Vector2 Max)>? AreaWithoutMenus(Vector2 min, Vector2 max)
+    {
+        List<(Vector2 Min, Vector2 Max)>? regions = null;
+        for (var i = 0; i < rects.Count && i < rectNames.Count; i++)
+        {
+            if (!rectNames[i].StartsWith("ContextMenu", StringComparison.Ordinal))
+                continue;
+
+            var cover = rects[i];
+            if (cover.Min.X >= max.X || cover.Max.X <= min.X || cover.Min.Y >= max.Y || cover.Max.Y <= min.Y)
+                continue;
+
+            regions ??= new List<(Vector2 Min, Vector2 Max)> { (min, max) };
+            var next = new List<(Vector2 Min, Vector2 Max)>();
+            foreach (var region in regions)
+                Subtract(region, cover, next);
+
+            regions = next;
+        }
+
+        return regions;
     }
 
     /// <summary>Is the point (screen pixels) over a covering window?</summary>

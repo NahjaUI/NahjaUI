@@ -79,25 +79,15 @@ internal sealed class TooltipEditor
         Check("Damage meter menu", s.DamageMeterMenu, v => s.DamageMeterMenu = v);
     }
 
-    // Font sizes are fixed steps (each one is a real font, so the text is always sharp), like the text of every other element.
+    // A text size typed or stepped with + / -, between 10 and 24 px.
     private void TextSizeCombo(TooltipSettings s)
     {
-        if (!ImGui.BeginCombo("Text size (px)", $"{s.TextSize} px", ImGuiComboFlags.None))
+        var size = Math.Clamp(s.TextSize, 10, 24);
+        if (!CommitInput.Int("Text size (px)", ref size, 1, 3))
             return;
 
-        foreach (var size in OverlayFonts.AvailableSizes)
-        {
-            if (size < 10 || size > 24)
-                continue;
-
-            if (ImGui.Selectable($"{size} px", s.TextSize == size))
-            {
-                s.TextSize = size;
-                plugin.RequestSave();
-            }
-        }
-
-        ImGui.EndCombo();
+        s.TextSize = Math.Clamp(size, 10, 24);
+        plugin.RequestSave();
     }
 
     private void Check(string label, bool current, Action<bool> apply)

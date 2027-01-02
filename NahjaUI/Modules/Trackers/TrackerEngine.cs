@@ -581,7 +581,7 @@ internal sealed class TrackerEngine
 
     public TrackerGroupRuntime AddGroup()
     {
-        var definition = new TrackerGroupDefinition { IconWidth = 44, IconHeight = 44, Template = new TrackerDefinition() };
+        var definition = new TrackerGroupDefinition { IconWidth = 32, IconHeight = 24, Template = new TrackerDefinition() };
         plugin.Configuration.TrackerGroups.Add(definition);
         plugin.Configuration.RootOrder.Add(GroupKey(definition));
 
@@ -837,8 +837,8 @@ internal sealed class TrackerEngine
             SelfAnchor = AnchorPoint.Center,
             OffsetX = 0,
             OffsetY = 0,
-            Width = 44,
-            Height = 44
+            Width = 32,
+            Height = 24
         };
 
         var element = plugin.Layout.Register($"tracker.{definition.Id}", definition.Name, defaults);
@@ -1001,6 +1001,15 @@ internal sealed class TrackerEngine
                 }
             }
 
+            // A group with filters is offered (and kept in its place) on the jobs of the roles it is set for, even when none of its trackers is of that job.
+            var filtersApply = FilterApplies(group, snapshot, viewPvp);
+            if (filtersApply)
+            {
+                hasTrackers = true;
+                anyApplies = true;
+                anyLearned = true;
+            }
+
             group.Element.IsHidden = hasTrackers && !anyApplies;
 
             // A group of this job with nothing to show at this level (no ability learned yet, every tracker off or the group off) gives its place back:
@@ -1016,6 +1025,15 @@ internal sealed class TrackerEngine
             {
                 if ((unlock && AppliesToJob(member.Definition, currentJob, viewPvp)) || member.State.Visible)
                     shown.Add(member);
+            }
+
+            // The statuses of the group's filters that the player has now (in unlock mode only a placeholder, so the group can be placed).
+            if (filtersApply)
+            {
+                if (!unlock)
+                    AddFilterTrackers(group, snapshot, shown);
+                else if (shown.Count == 0)
+                    shown.Add(FilterRuntimeOf(group, 0, snapshot));
             }
 
             // A group that shows something is never given back (a status of somebody else can bring a tracker to a row that no ability of the player fills yet).
@@ -1057,6 +1075,150 @@ internal sealed class TrackerEngine
             for (var i = 0; i < shown.Count; i++)
                 SafeDraw(shown[i], positions[i], sizes[i], unlock, bars, group.Definition.BarShowIcon);
         }
+    }
+
+    // ---------------------------------------------------------------- statuses from filters
+
+    // The trackers that a group makes by itself for the statuses of its filters. They are not registered in the layout (nobody positions them, the group does).
+    private readonly Dictionary<(string Group, uint Status), TrackerRuntime> filterRuntimes = new();
+
+    // Is the group set to show statuses of filters for the job of the player now?
+    private bool FilterApplies(TrackerGroupRuntime group, GameSnapshot snapshot, bool viewPvp)
+    {
+        var definition = group.Definition;
+
+        // The first version saved a plain list of ids: it moves to the settings of the rows of the frames.
+        if (definition.StatusFilterIds.Count > 0)
+        {
+            foreach (var id in definition.StatusFilterIds)
+            {
+                if (!definition.StatusFilters.FilterIds.Contains(id))
+                    definition.StatusFilters.FilterIds.Add(id);
+            }
+
+            definition.StatusFilterIds.Clear();
+            plugin.RequestSave();
+        }
+
+        if (!definition.Enabled || definition.StatusFilters.FilterIds.Count == 0 || !snapshot.IsLoggedIn || snapshot.Player is not { } player)
+            return false;
+
+        // PvE or PvP: the one of the load conditions of the group (a group only for PvE is not offered in PvP, and the other way round).
+        var where = definition.Template?.Load.Where;
+        if ((where == TrackerPvpMode.PveOnly && viewPvp) || (where == TrackerPvpMode.PvpOnly && !viewPvp))
+            return false;
+
+        // The jobs are the ones of the load conditions of the group (empty: every job).
+        var jobs = definition.Template?.Load.JobIds;
+        return jobs is null || jobs.Count == 0 || jobs.Contains(player.JobId);
+    }
+
+    // Adds, after the trackers of the group, one icon for each status of the player that is in one of the group's filters (in the order of the filters).
+    // A status that one of the group's own trackers already follows is not repeated.
+    private void AddFilterTrackers(TrackerGroupRuntime group, GameSnapshot snapshot, List<TrackerRuntime> into)
+    {
+        if (snapshot.Player is not { } player)
+            return;
+
+        var filters = plugin.Configuration.Filters;
+        var row = group.Definition.StatusFilters;
+        var accepted = new List<StatusSnapshot>();
+        foreach (var status in player.Statuses)
+        {
+            // A filter that is "only mine" only counts the statuses that the player applied.
+            var rank = filters.RankOf(row.FilterIds, status.Id, row.OnlyMineFilterIds, status.SourceId == player.EntityId);
+            if (rank == int.MaxValue || accepted.Exists(entry => entry.Id == status.Id))
+                continue;
+
+            var followed = false;
+            foreach (var member in group.Members)
+            {
+                foreach (var rule in member.Definition.Rules)
+                {
+                    if (!rule.IsAbility && rule.Unit == TrackerUnit.Player && rule.StatusId == status.Id)
+                        followed = true;
+                }
+            }
+
+            if (!followed)
+                accepted.Add(status);
+        }
+
+        // As in the rows of the frames: by the time left, or with "the first filter goes first" by filter and then by time inside each one.
+        List<StatusSnapshot> ordered;
+        if (row.PriorityByFilter)
+        {
+            ordered = new List<StatusSnapshot>();
+            var byFilter = accepted.GroupBy(status => filters.RankOf(row.FilterIds, status.Id, row.OnlyMineFilterIds, status.SourceId == player.EntityId)).OrderBy(g => g.Key);
+            foreach (var part in byFilter)
+                ordered.AddRange(NahjaUI.Modules.HudBars.StatusRowRenderer.Sorted(part, row.Order));
+        }
+        else
+        {
+            ordered = NahjaUI.Modules.HudBars.StatusRowRenderer.Sorted(accepted, row.Order);
+        }
+
+        foreach (var status in ordered)
+        {
+            var runtime = FilterRuntimeOf(group, status.Id, snapshot);
+            try
+            {
+                runtime.State = Evaluate(runtime.Definition, snapshot);
+                TrackBarPeak(runtime);
+            }
+            catch (Exception ex)
+            {
+                Fail(runtime, ex);
+            }
+
+            if (runtime.State.Visible)
+                into.Add(runtime);
+        }
+    }
+
+    // The tracker of a status of a filter (made once, kept). Its size is the one of the group. Status 0 is the placeholder of unlock mode.
+    private TrackerRuntime FilterRuntimeOf(TrackerGroupRuntime group, uint statusId, GameSnapshot snapshot)
+    {
+        var bars = group.Definition.Display == GroupDisplay.Bars;
+        var key = (group.Definition.Id + (bars ? ":bars" : ":icons"), statusId);
+        if (!filterRuntimes.TryGetValue(key, out var runtime))
+        {
+            var name = string.Empty;
+            if (statusId != 0 && Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>().TryGetRow(statusId, out var row))
+                name = row.Name.ExtractText();
+
+            var definition = new TrackerDefinition { Name = name, GroupId = group.Definition.Id };
+            definition.Load.Where = TrackerPvpMode.Everywhere;
+
+            var rule = NewRule(bars);
+            rule.Kind = ConditionKind.StatusPresent;
+            rule.Unit = TrackerUnit.Player;
+            rule.StatusId = statusId;
+
+            // The stacks of the statuses that stack, at the bottom right of the icon.
+            if (!bars)
+                rule.Texts.Add(new TrackerTextDefinition { Size = 9, Anchor = AnchorPoint.BottomRight, OffsetX = -1, OffsetY = -1, Sources = { new TrackerTextSource { Source = TextSource.OwnStacks } } });
+
+            definition.Rules.Add(rule);
+
+            var element = new LayoutElement($"filter.{group.Definition.Id}.{statusId}", name, new ElementLayout { Width = 32, Height = 24 }, new ElementLayout { Width = 32, Height = 24 });
+            element.IsManaged = true;
+            runtime = new TrackerRuntime(definition, element);
+            filterRuntimes[key] = runtime;
+        }
+
+        // The load conditions (in combat, PvE or PvP...) are the group's; the jobs were already checked.
+        if (group.Definition.Template is { } template)
+        {
+            runtime.Definition.Load.Where = template.Load.Where;
+            runtime.Definition.Load.Combat = template.Load.Combat;
+            runtime.Definition.Load.Target = template.Load.Target;
+            runtime.Definition.Load.Party = template.Load.Party;
+        }
+
+        runtime.Element.Layout.Width = Math.Max(1, group.Definition.IconWidth);
+        runtime.Element.Layout.Height = Math.Max(1, group.Definition.IconHeight);
+        return runtime;
     }
 
     private void SafeDraw(TrackerRuntime runtime, Vector2 pos, Vector2 size, bool ghost, bool bar = false, bool barIcon = true)
@@ -1204,6 +1366,10 @@ internal sealed class TrackerEngine
     // a role action is the exception: once learned with any class or job of the role, it can be used at any level.
     private static bool ActionAvailable(uint actionId, UnitSnapshot player)
     {
+        // An action of PvP that is not on the PvP hotbars (the role action you did not choose) is not available.
+        if (NotOnPvpHotbar(actionId))
+            return false;
+
         if (GameNames.IsRoleAction(actionId))
         {
             if (!GameNames.RoleActionLearned(player.JobId, actionId))
@@ -1216,6 +1382,10 @@ internal sealed class TrackerEngine
 
         return GameNames.ActionUsableBy(player.JobId, actionId);
     }
+
+    // A PvP action that is not on the PvP hotbars while they are in use (it says nothing when they are not, so the Jobs page and unlock mode still show everything).
+    private static bool NotOnPvpHotbar(uint actionId)
+        => GameNames.IsPvpAction(actionId) && GameNames.PvpActionOnHotbar(actionId) == false;
 
     // Could the tracker ever show for this player, whatever happens in the fight? Only if one of its triggers is not an ability, or its ability is available
     // (learned: the level the game uses, a role action once learned, the job unlocked). A tracker without triggers counts as available.
@@ -1280,6 +1450,10 @@ internal sealed class TrackerEngine
                     continue;
                 }
             }
+
+            // An action of PvP that is not on the PvP hotbars (the role action that was not chosen) never matches.
+            if (rule.IsAbility && rule.ActionId != 0 && NotOnPvpHotbar(rule.ActionId))
+                continue;
 
             // An action of the job that the class does not have (Thaumaturge: the Black Mage ones) is not available until the job is unlocked.
             if (rule.IsAbility && rule.ActionId != 0 && !GameNames.ActionUsableBy(player.JobId, rule.ActionId))

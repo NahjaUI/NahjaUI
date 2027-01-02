@@ -61,8 +61,9 @@ internal sealed class HudBarEditor
     private const int FocusPage = 4;
     private const int PartyPage = 5;
     private const int AlliancePage = 6;
+    private const int MousePage = 7;
     // (The MP cards come at the end of the Player page; MpPage is not a button of the picker.)
-    private static readonly string[] PickerNames = { "Player", "MP Bar", "Target", "Target of target", "Focus", "Party List", "Alliance List" };
+    private static readonly string[] PickerNames = { "Player", "MP Bar", "Target", "Target of target", "Focus", "Party List", "Alliance List", "Mouse" };
     private static readonly string[] FrameNames = { "HP Bar", "Player MP Bar", "Target frame", "Target of target frame", "Focus frame" };
 
     private readonly Plugin plugin;
@@ -120,12 +121,40 @@ internal sealed class HudBarEditor
         ImGui.EndTabBar();
     }
 
+    // The mouse tab: what the mouse does over the frames (mouseover actions) and the rings around the cursor.
+    private void DrawMouse()
+    {
+        Widgets.Card("##card_mouseover", 6, () =>
+        {
+            Widgets.SectionLabel("Mouseover actions");
+
+            var mouseover = plugin.Configuration.MouseoverActions;
+            if (ImGui.Checkbox("Enabled##mouseover", ref mouseover))
+            {
+                plugin.Configuration.MouseoverActions = mouseover;
+                plugin.RequestSave();
+            }
+
+            Widgets.Tip("With the mouse over one of the frames of NahjaUI (yours, the party, the alliance, the enemies), an action you use goes to that frame's unit, if the action can be used on it. Otherwise it goes where it would go anyway. Actions placed on the ground are dropped where that unit is.");
+        });
+
+        // The mouse cursor ring and the global cooldown ring.
+        plugin.CursorRingSystem.DrawSettings();
+    }
+
     // The cards of the selected frame.
     private void DrawPage()
     {
         var frames = plugin.Configuration.HudBars;
         var system = plugin.HudBarSystem;
 
+
+        // The mouse: the mouseover actions over the frames and the rings around the cursor.
+        if (selectedFrame == MousePage)
+        {
+            DrawMouse();
+            return;
+        }
 
         // The alliance list: one grid with its own cards.
         if (selectedFrame == AlliancePage)
@@ -425,6 +454,20 @@ internal sealed class HudBarEditor
             ImGui.PushID("frame_beside");
             besideChecks();
             ImGui.PopID();
+        }
+
+        // The target, the focus and the party list fade their unit when it is out of reach (the player and the target of target do not).
+        var allFrames = plugin.Configuration.HudBars;
+        if (ReferenceEquals(settings, allFrames.Target) || ReferenceEquals(settings, allFrames.Focus) || ReferenceEquals(settings, allFrames.Party.Look))
+        {
+            var fade = allFrames.FadeOf(settings.FadeOutOfReach, false);
+            if (ImGui.Checkbox("Fade when out of reach", ref fade))
+            {
+                settings.FadeOutOfReach = fade;
+                plugin.RequestSave();
+            }
+
+            Widgets.Tip("Fades the unit when the game says it is too far or out of sight: allies beyond 30 yalms (the range of a heal) and enemies beyond 25 yalms (the range of an attack spell).");
         }
 
         ImGui.Spacing();
@@ -1190,26 +1233,19 @@ internal sealed class HudBarEditor
         }
     }
 
-    // A text size chosen from the fixed steps: each one is a real font, so the text is always sharp.
+    // A text size typed or stepped with + / -, always between the smallest and the biggest letter height.
     internal static bool SizeCombo(string label, ref int value)
     {
-        var changed = false;
+        var shown = OverlayFonts.ClampTextSize(value);
+        if (!NahjaUI.Core.Ui.CommitInput.Int(label, ref shown, 1, 3))
+            return false;
 
-        if (ImGui.BeginCombo(label, $"{value} px", ImGuiComboFlags.None))
-        {
-            foreach (var size in OverlayFonts.AvailableSizes)
-            {
-                if (ImGui.Selectable($"{size} px", value == size))
-                {
-                    value = size;
-                    changed = true;
-                }
-            }
+        shown = OverlayFonts.ClampTextSize(shown);
+        if (shown == value)
+            return false;
 
-            ImGui.EndCombo();
-        }
-
-        return changed;
+        value = shown;
+        return true;
     }
 
     private static string PartyFilterLabel(StatusRowFilter mode, string kind) => mode switch
@@ -1256,29 +1292,6 @@ internal sealed class HudBarEditor
         PartyMpMode.HealersAndRaisers => "Healers and jobs that can raise",
         _ => "Everyone"
     };
-
-    // Shown on the Appearance page, under the role colors: where the units that are out of reach are faded.
-    internal void DrawReachOption()
-    {
-        var frames = plugin.Configuration.HudBars;
-        var mode = frames.OutOfReachFade;
-        if (EnumCombo("Fade units that are out of reach", ref mode, value => value switch
-        {
-            OutOfReachFade.None => "Off",
-            OutOfReachFade.Frames => "Only in frames",
-            OutOfReachFade.Nameplates => "Only in nameplates",
-            _ => "In frames and nameplates"
-        }))
-        {
-            frames.OutOfReachFade = mode;
-            plugin.RequestSave();
-        }
-
-        // The explanation sits under the selector, wrapped to the width of the card.
-        ImGui.PushStyleColor(ImGuiCol.Text, Theme.TextMuted);
-        ImGui.TextWrapped("Fades a unit when the game says it is too far or out of sight: allies beyond 30 yalms (the range of a heal) and enemies beyond 25 yalms (the range of an attack spell). Frames are the party list, the target, the focus and the enmity list. Nameplates are the ones of enemies, party members and friendly fighters.");
-        ImGui.PopStyleColor();
-    }
 
     // One swatch per job. What is changed here is kept apart from the built-in colours, so it can always be reset.
     // Shown on the Appearance page: three colours, one per role, used by every frame (and the stripe of the party).
@@ -1683,19 +1696,11 @@ internal sealed class HudBarEditor
             }
         }
 
-        // Font sizes are fixed steps: each one is a real font, so the text is always sharp.
-        if (ImGui.BeginCombo("Text size (px)", $"{text.TextSize} px", ImGuiComboFlags.None))
+        var textSize = text.TextSize;
+        if (SizeCombo("Text size (px)", ref textSize))
         {
-            foreach (var size in OverlayFonts.AvailableSizes)
-            {
-                if (ImGui.Selectable($"{size} px", text.TextSize == size))
-                {
-                    text.TextSize = size;
-                    changed = true;
-                }
-            }
-
-            ImGui.EndCombo();
+            text.TextSize = textSize;
+            changed = true;
         }
 
         if (SharedColor("text", "Text color", text.CustomColor, text.Color, false, on => text.CustomColor = on, c => text.Color = c, defaultColor))

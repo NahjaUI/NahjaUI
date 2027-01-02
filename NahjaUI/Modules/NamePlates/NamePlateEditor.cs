@@ -52,7 +52,7 @@ internal sealed class NamePlateEditor
         // This body only holds the card and the sub-tabs, which scroll their own bodies.
         var kindBody = Widgets.TabBody($"##np_body_kind{(int)kind}", false);
 
-        Widgets.Card("##card_np_kind", 4, () =>
+        Widgets.Card("##card_np_kind", 2, () =>
         {
             if (Check("Enabled", style.Active, out var active))
             {
@@ -63,15 +63,19 @@ internal sealed class NamePlateEditor
             // Off: the game's own plate of this kind is left as it is.
             Widgets.EnabledHint();
 
-            DrawCopyButton(style, kind);
-        });
-
-        // Only for NPCs, objects and enemy NPCs: the game hides their plates behind walls and on other floors, ours are drawn over everything unless this is on.
-        if (kind == NamePlateRelation.Other || kind == NamePlateRelation.Enemy)
-        {
-            var master = plugin.Configuration.NamePlates;
-            Widgets.Card("##card_np_walls", 4, () =>
+            // Only the kinds that are checked for reach (a city full of players would mean a check for every one of them).
+            if (kind is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer or NamePlateRelation.Party or NamePlateRelation.Friendly)
             {
+                ImGui.SameLine();
+                if (Check("Fade when out of reach", plugin.Configuration.HudBars.FadeOf(style.FadeOutOfReach, true), out var fadeOut))
+                    style.FadeOutOfReach = fadeOut;
+            }
+
+            // Only for NPCs, objects and enemy NPCs: the game hides their plates behind walls and on other floors, ours are drawn over everything unless this is on.
+            if (kind is NamePlateRelation.Other or NamePlateRelation.Enemy)
+            {
+                var master = plugin.Configuration.NamePlates;
+                ImGui.SameLine();
                 var hide = master.HideBehindWalls;
                 if (ImGui.Checkbox("Hide behind walls", ref hide))
                 {
@@ -80,8 +84,13 @@ internal sealed class NamePlateEditor
                 }
 
                 Widgets.Tip("Hides the plates of NPCs, objects and enemies that walls or floors hide from the camera, as the game does with its own. A plate that is partly visible is shown whole. Your target, your focus, the target of your target and the enemies fighting you or your party are never hidden. Enemy players (PvP) are not affected. Off: every plate is drawn wherever the object is.");
-            });
-        }
+            }
+
+            // On the same line as the switches, so the tabs below start higher.
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(ImGui.GetFontSize() * 9f);
+            DrawCopyButton(style, kind);
+        });
 
         DrawStyle(style, kind);
 
@@ -119,6 +128,7 @@ internal sealed class NamePlateEditor
                 continue;
 
             copy.Active = target.Active;
+            copy.FadeOutOfReach = target.FadeOutOfReach;
             master.SetStyle(kind, copy);
             plugin.RequestSave();
         }
@@ -152,7 +162,7 @@ internal sealed class NamePlateEditor
             ImGui.TextColored(Theme.TextMuted, "The color of the HP is the game's own (set in the game).");
         });
 
-        Widgets.Card("##card_np_name", 26, () =>
+        Widgets.Card("##card_np_name", 8, () =>
         {
             Widgets.SectionLabel("Name");
 
@@ -167,18 +177,11 @@ internal sealed class NamePlateEditor
             // Up is plus: the saved value counts downwards, so the sign is turned here.
             settings.NameOffsetY = -Number("Offset Y (px)", -settings.NameOffsetY, -500, 500, 1, 5);
 
-            if (ImGui.BeginCombo("Text size (px)", $"{settings.NameSize} px", ImGuiComboFlags.None))
+            var nameSize = OverlayFonts.ClampTextSize(settings.NameSize);
+            if (NahjaUI.Core.Ui.CommitInput.Int("Text size (px)", ref nameSize, 1, 3))
             {
-                foreach (var size in OverlayFonts.AvailableSizes)
-                {
-                    if (ImGui.Selectable($"{size} px", settings.NameSize == size))
-                    {
-                        settings.NameSize = size;
-                        plugin.RequestSave();
-                    }
-                }
-
-                ImGui.EndCombo();
+                settings.NameSize = OverlayFonts.ClampTextSize(nameSize);
+                plugin.RequestSave();
             }
 
             var nameColor = settings.NameColor;
@@ -186,51 +189,6 @@ internal sealed class NamePlateEditor
             {
                 settings.NameColor = nameColor;
                 plugin.RequestSave();
-            }
-
-            if (Check("Small icon at the left of the name (job, hostile, hunt rank)", settings.ShowNameIcon, out var showIcon))
-                settings.ShowNameIcon = showIcon;
-
-            settings.NameIconSizePx = Slide("Name icon size (px)", settings.NameIconSizePx, 8, 64);
-            settings.NameIconGapPx = Number("Space between icon and name (px)", settings.NameIconGapPx, 0, 30, 1, 5);
-
-            if (Check("Big marker above the plate (quest and similar marks)", settings.ShowMarkerIcon, out var showMarker))
-                settings.ShowMarkerIcon = showMarker;
-
-            settings.MarkerIconSizePx = Slide("Marker size (px)", settings.MarkerIconSizePx, 12, 128);
-            settings.MarkerOffsetX = Number("Marker offset X (px)", settings.MarkerOffsetX, -500, 500, 1, 5);
-            settings.MarkerOffsetY = -Number("Marker offset Y (px)", -settings.MarkerOffsetY, -500, 500, 1, 5);
-
-            // Players of the party: the game's icon of someone who is watching a cutscene.
-            if (kind == NamePlateRelation.Party)
-            {
-                if (Check("Always show the class icon of a member over his head when the name does not show", settings.ShowClassIconAlone, out var showClassAlone))
-                    settings.ShowClassIconAlone = showClassAlone;
-
-                var jobIconStyle = settings.JobIconStyle;
-                if (EnumCombo("Job icon set", ref jobIconStyle, value => value == PartyJobIconStyle.Light ? "Light (frame with the color of the role)" : "Plain (gold outline)"))
-                {
-                    settings.JobIconStyle = jobIconStyle;
-                    plugin.RequestSave();
-                }
-
-                if (Check("Show an icon when a party member is watching a cutscene", settings.ShowCutsceneIcon, out var showCutscene))
-                    settings.ShowCutsceneIcon = showCutscene;
-
-                if (settings.ShowCutsceneIcon)
-                {
-                    settings.CutsceneIconSizePx = Slide("Cutscene icon size (px)", settings.CutsceneIconSizePx, 8, 64);
-
-                    var cutsceneBarAnchor = settings.CutsceneIconBarAnchor;
-                    if (EnumCombo("Cutscene icon: position", ref cutsceneBarAnchor, point => point.Label()))
-                    {
-                        settings.CutsceneIconBarAnchor = cutsceneBarAnchor;
-                        plugin.RequestSave();
-                    }
-
-                    settings.CutsceneIconOffsetX = Number("Cutscene icon: offset X (px)", settings.CutsceneIconOffsetX, -500, 500, 1, 5);
-                    settings.CutsceneIconOffsetY = -Number("Cutscene icon: offset Y (px)", -settings.CutsceneIconOffsetY, -500, 500, 1, 5);
-                }
             }
 
             // Which plates show a name and how it is written (full name, surname, initials...) are the game's own options.
@@ -258,6 +216,75 @@ internal sealed class NamePlateEditor
 
             ImGui.TextColored(Theme.TextMuted, "The level is written right after the name.");
         });
+
+        Widgets.Card("##card_np_icons", kind == NamePlateRelation.Party ? 22 : kind == NamePlateRelation.EnemyPlayer ? 13 : 12, () =>
+        {
+            Widgets.SectionLabel("Icons");
+
+            SubTitle("Next to the name");
+
+            if (Check("Small icon at the left of the name (job, hostile, hunt rank)", settings.ShowNameIcon, out var showIcon))
+                settings.ShowNameIcon = showIcon;
+
+            settings.NameIconSizePx = Slide("Name icon size (px)", settings.NameIconSizePx, 8, 64);
+            settings.NameIconGapPx = Number("Space between icon and name (px)", settings.NameIconGapPx, 0, 30, 1, 5);
+
+            // Party and enemy players: the icon at the left of the name is the one of his job.
+            if (kind is NamePlateRelation.Party or NamePlateRelation.EnemyPlayer)
+            {
+                var jobIconStyle = settings.JobIconStyle;
+                if (EnumCombo("Job icon set", ref jobIconStyle, value => value == PartyJobIconStyle.Light ? "Light (frame with the color of the role)" : "Plain (gold outline)"))
+                {
+                    settings.JobIconStyle = jobIconStyle;
+                    plugin.RequestSave();
+                }
+            }
+
+            if (kind == NamePlateRelation.Party
+                && Check("Always show the class icon of a member over his head when the name does not show", settings.ShowClassIconAlone, out var showClassAlone))
+                settings.ShowClassIconAlone = showClassAlone;
+
+            SubTitle("Above the plate");
+
+            if (Check("Big marker above the plate (quest and similar marks)", settings.ShowMarkerIcon, out var showMarker))
+                settings.ShowMarkerIcon = showMarker;
+
+            settings.MarkerIconSizePx = Slide("Marker size (px)", settings.MarkerIconSizePx, 12, 128);
+            settings.MarkerOffsetX = Number("Marker offset X (px)", settings.MarkerOffsetX, -500, 500, 1, 5);
+            settings.MarkerOffsetY = -Number("Marker offset Y (px)", -settings.MarkerOffsetY, -500, 500, 1, 5);
+
+            // Players of the party: the game's icon of someone who is watching a cutscene.
+            if (kind == NamePlateRelation.Party)
+            {
+                SubTitle("Cutscene");
+
+                if (Check("Show an icon when a party member is watching a cutscene", settings.ShowCutsceneIcon, out var showCutscene))
+                    settings.ShowCutsceneIcon = showCutscene;
+
+                if (settings.ShowCutsceneIcon)
+                {
+                    settings.CutsceneIconSizePx = Slide("Cutscene icon size (px)", settings.CutsceneIconSizePx, 8, 64);
+
+                    var cutsceneBarAnchor = settings.CutsceneIconBarAnchor;
+                    if (EnumCombo("Cutscene icon: position", ref cutsceneBarAnchor, point => point.Label()))
+                    {
+                        settings.CutsceneIconBarAnchor = cutsceneBarAnchor;
+                        plugin.RequestSave();
+                    }
+
+                    settings.CutsceneIconOffsetX = Number("Cutscene icon: offset X (px)", settings.CutsceneIconOffsetX, -500, 500, 1, 5);
+                    settings.CutsceneIconOffsetY = -Number("Cutscene icon: offset Y (px)", -settings.CutsceneIconOffsetY, -500, 500, 1, 5);
+                }
+            }
+        });
+    }
+
+    // The title of a group of options inside a card.
+    private static void SubTitle(string text)
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.TextColored(Theme.TextMuted, text);
     }
 
     private void DrawStyle(NamePlateStyle settings, NamePlateRelation kind)

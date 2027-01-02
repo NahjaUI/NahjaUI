@@ -313,7 +313,7 @@ internal sealed class NamePlateModule : IDisposable
             // The check is made once per plate, not once for each part that the windows leave of it.
             var style = settings.StyleOf(plate.Relation);
             var playerLevel = snapshot.Player?.Level ?? 0;
-            var fade = plugin.Configuration.HudBars.FadeNameplates && plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer or NamePlateRelation.Party or NamePlateRelation.Friendly &&
+            var fade = plugin.Configuration.HudBars.FadeOf(style.FadeOutOfReach, true) && plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer or NamePlateRelation.Party or NamePlateRelation.Friendly &&
                 ReachCheck.IsOutOfReach(plate.EntityId, plate.Relation is NamePlateRelation.Enemy or NamePlateRelation.EnemyPlayer);
 
             var point = new Vector2((plate.Ndc.X + 1f) * 0.5f * viewportSize.X, (1f - plate.Ndc.Y) * 0.5f * viewportSize.Y);
@@ -480,12 +480,15 @@ internal sealed class NamePlateModule : IDisposable
         // The name and the title the game would have written (players); enemies keep the plain name.
         var displayName = plate.Name;
         GameTexts? texts = null;
-        if (!plate.Relation.IsEnemy() && !StreamerMode.IsAlias(plate.Name))
+        if (!plate.Relation.IsEnemy())
         {
             lock (gameFlagsLock)
                 gameTexts.TryGetValue(plate.Key, out texts);
 
-            if (texts is not null && !string.IsNullOrWhiteSpace(texts.Name))
+            // A plate where the game writes only the job of the player (the enemies of the Frontline) has no name to change: the text of the game is kept, in streamer mode too,
+            // also when the plate was not recognised as an enemy's. The other plates keep their invented name in streamer mode.
+            var jobOnly = texts is { JobOnly: true } && plate.Relation == NamePlateRelation.OtherPlayer;
+            if (texts is not null && !string.IsNullOrWhiteSpace(texts.Name) && (jobOnly || !StreamerMode.IsAlias(plate.Name)))
                 displayName = texts.Name;
         }
 
@@ -498,7 +501,18 @@ internal sealed class NamePlateModule : IDisposable
                 gameTexts.TryGetValue(plate.Key, out enemyTexts);
 
             if (enemyTexts is { JobOnly: true })
+            {
                 displayName = enemyTexts.Name;
+            }
+            else if (plate.Key != PreviewKey && plugin.GameData.Current.Context.InPvP
+                     && Plugin.ObjectTable.SearchByEntityId(plate.EntityId) is Dalamud.Game.ClientState.Objects.Types.IBattleChara enemy
+                     && enemy.ClassJob.RowId != 0)
+            {
+                // In PvP an enemy player shows his job (what he plays is what matters, not who he is), also where the game writes his name (Crystalline Conflict).
+                var jobName = JobNameOf(enemy.ClassJob.RowId);
+                if (jobName.Length > 0)
+                    displayName = jobName;
+            }
         }
 
         // The made-up plate of the preview: players get a title, so the title can be placed.
@@ -539,6 +553,14 @@ internal sealed class NamePlateModule : IDisposable
         // wants one (a zero or less means the game shows none, and that is respected).
         if (plate.Relation == NamePlateRelation.Party && nameIconId > 0 && partyJobs.TryGetValue(plate.EntityId, out var knownJob) && knownJob != 0)
             nameIconId = (int)JobIconOf(style.JobIconStyle, knownJob);
+
+        // An enemy player (PvP) also shows the icon of his job, the same set as a party member's: what he plays is what matters there. It goes next to the name, and the icon
+        // the game gives (the Battle High of the Frontline, for example) stays at its left.
+        var jobIconId = 0u;
+        if (plate.Relation == NamePlateRelation.EnemyPlayer && !isPreview
+            && Plugin.ObjectTable.SearchByEntityId(plate.EntityId) is Dalamud.Game.ClientState.Objects.Types.IBattleChara enemyPlayer
+            && enemyPlayer.ClassJob.RowId != 0)
+            jobIconId = JobIconOf(style.JobIconStyle, enemyPlayer.ClassJob.RowId);
 
         var hasHp = plate.Relation != NamePlateRelation.Other;
 
@@ -639,9 +661,17 @@ internal sealed class NamePlateModule : IDisposable
                 var namePos = min + (max - min) * anchorFraction - new Vector2(textSize.X * anchorFraction.X, textSize.Y * 0.5f) + offset;
 
                 // The small icon is part of the name line: the whole line (icon + name + level) is what gets centered.
-                var iconWidth = style.ShowNameIcon && nameIconId > 0 && hasNameIcon
-                    ? MathF.Round(style.NameIconSizePx * scale) + MathF.Round(style.NameIconGapPx * scale)
-                    : 0f;
+                var iconSlots = 0;
+                if (style.ShowNameIcon && hasNameIcon)
+                {
+                    if (nameIconId > 0)
+                        iconSlots++;
+
+                    if (jobIconId > 0)
+                        iconSlots++;
+                }
+
+                var iconWidth = iconSlots * (MathF.Round(style.NameIconSizePx * scale) + MathF.Round(style.NameIconGapPx * scale));
                 var lineWidth = iconWidth + textSize.X;
 
                 var blockWidth = MathF.Max(lineWidth, titleSize.X);
@@ -668,15 +698,24 @@ internal sealed class NamePlateModule : IDisposable
 
                 // The game's small icon at the left of the name (only for plates with HP: on objects and NPCs the value the game keeps in
                 // that slot is not shown by the game itself, it looked like a leftover, e.g. a hostile icon on a quest destination).
-                if (style.ShowNameIcon && nameIconId > 0 && hasNameIcon)
+                if (iconSlots > 0)
                 {
                     var side = MathF.Round(style.NameIconSizePx * scale);
-                    var iconMin = new Vector2(
-                        pos.X - side - MathF.Round(style.NameIconGapPx * scale),
-                        MathF.Round(pos.Y + (textSize.Y - side) / 2f));
-                    var iconTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup((uint)nameIconId)).GetWrapOrEmpty();
-                    drawList.AddImage(iconTexture.Handle, iconMin, iconMin + new Vector2(side, side), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
-                    leftEdge = iconMin.X;
+                    var step = side + MathF.Round(style.NameIconGapPx * scale);
+                    var iconX = pos.X;
+
+                    // From the name to the left: the icon of his job (enemy players), then the one the game gives.
+                    foreach (var iconId in new[] { jobIconId, nameIconId > 0 ? (uint)nameIconId : 0u })
+                    {
+                        if (iconId == 0)
+                            continue;
+
+                        iconX -= step;
+                        var iconMin = new Vector2(iconX, MathF.Round(pos.Y + (textSize.Y - side) / 2f));
+                        var iconTexture = Plugin.TextureProvider.GetFromGameIcon(new GameIconLookup(iconId)).GetWrapOrEmpty();
+                        drawList.AddImage(iconTexture.Handle, iconMin, iconMin + new Vector2(side, side), new Vector2(0f, 0f), new Vector2(1f, 1f), 0xFFFFFFFFu);
+                        leftEdge = iconMin.X;
+                    }
                 }
 
                 if (showLevel)

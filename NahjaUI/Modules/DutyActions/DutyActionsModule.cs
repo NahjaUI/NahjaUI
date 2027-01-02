@@ -227,13 +227,40 @@ internal sealed class DutyActionsModule : IDisposable
         BorderStyle.IconRect(drawList, pos, max, ImGui.GetColorU32(borderColor), rounding, ImDrawFlags.None, thickness, selected);
 
         if (!isSample && !plugin.Layout.UnlockMode && ImGui.IsMouseHoveringRect(pos, max, false))
-            DrawTooltip(slot.ActionId);
+        {
+            DrawTooltip(slot.ActionId, slot.Recast);
+            TryUse(slot);
+        }
+    }
+
+    // A click on a slot executes its action, as the game's own bar did (the bar is hidden while this row is on, so the clicks are ours). The mouse is only
+    // ours when it is not over a window of ours or one of the game's; the click does not go on to the world behind (it would drop the target).
+    private unsafe void TryUse(DutySlot slot)
+    {
+        if (ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow) || plugin.GameCover.Contains(ImGui.GetIO().MousePos))
+            return;
+
+        ImGui.SetNextFrameWantCaptureMouse(true);
+
+        if (!ImGui.IsMouseClicked(ImGuiMouseButton.Left) || !slot.Active)
+            return;
+
+        try
+        {
+            var manager = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
+            if (manager != null)
+                manager->UseAction(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, slot.ActionId);
+        }
+        catch
+        {
+            // A failed call never gets in the way of the game.
+        }
     }
 
     private int tooltipFrame = -1;
 
     // The tooltip of an action, with the look of the tooltip of the statuses (the Tooltip page): our colors, our font, our rounded box.
-    private void DrawTooltip(uint actionId)
+    private void DrawTooltip(uint actionId, float remaining)
     {
         var look = plugin.Configuration.Tooltip;
         if (!Plugin.DataManager.GetExcelSheet<ActionSheet>().TryGetRow(actionId, out var row))
@@ -277,6 +304,14 @@ internal sealed class DutyActionsModule : IDisposable
 
         if (look.ShowId)
             ImGui.TextColored(look.DetailColor, $"ID {actionId}");
+
+        // The recast of the action (its own, in seconds) and what is left of it when it is running.
+        var recastSeconds = row.Recast100ms / 10f;
+        if (recastSeconds > 0f)
+        {
+            var recastText = remaining > 0.05f ? $"Recast: {recastSeconds:0.#}s  ({FormatSeconds(remaining)}s left)" : $"Recast: {recastSeconds:0.#}s";
+            ImGui.TextColored(look.DetailColor, recastText);
+        }
 
         if (description.Length > 0)
         {
@@ -340,6 +375,29 @@ internal sealed class DutyActionsModule : IDisposable
     private unsafe void ReadSelection(List<DutySlot> slots)
     {
         selectedIndex = -1;
+
+        // The phantom actions: the one the key executes is the action the game keeps in its first phantom slot (RaptureHotbarModule.PhantomActionSlots, the slot that
+        // "assign to default phantom action slot" changes). If it is one of ours that is the selected one; if not (or in a duty with no phantom actions) the bar is read as below.
+        try
+        {
+            var hotbar = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureHotbarModule.Instance();
+            if (hotbar != null && hotbar->PhantomActionsPresent)
+            {
+                var first = hotbar->PhantomActionSlots[0];
+                foreach (var slot in slots)
+                {
+                    if (slot.ActionId != 0 && (slot.ActionId == first.CommandId || slot.ActionId == first.ApparentActionId))
+                    {
+                        selectedIndex = slot.Index;
+                        return;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Falls back to the bar of the game.
+        }
 
         try
         {
@@ -529,25 +587,19 @@ internal sealed class DutyActionsModule : IDisposable
         {
             var changed = false;
 
-            var sizeLabel = size > 0 ? $"{size} px" : "Automatic";
-            if (ImGui.BeginCombo($"{name} size##{id}_size", sizeLabel, ImGuiComboFlags.None))
+            // 0 = automatic. Going down from the smallest size gives 0, going up from 0 gives the smallest size.
+            var typedSize = size;
+            if (CommitInput.Int($"{name} size (px, 0 = automatic)##{id}_size", ref typedSize, 1, 3))
             {
-                if (ImGui.Selectable("Automatic", size == 0))
+                if (typedSize < OverlayFonts.MinTextSize)
+                    typedSize = typedSize > size ? OverlayFonts.MinTextSize : 0;
+
+                typedSize = Math.Min(typedSize, OverlayFonts.MaxTextSize);
+                if (typedSize != size)
                 {
-                    size = 0;
+                    size = typedSize;
                     changed = true;
                 }
-
-                foreach (var option in OverlayFonts.AvailableSizes)
-                {
-                    if (ImGui.Selectable($"{option} px", size == option))
-                    {
-                        size = option;
-                        changed = true;
-                    }
-                }
-
-                ImGui.EndCombo();
             }
 
             if (ImGui.BeginCombo($"{name} position##{id}_anchor", anchor.Label(), ImGuiComboFlags.None))

@@ -17,6 +17,9 @@ internal sealed class DamageMeterEditor
 
     private readonly Plugin plugin;
 
+    // The places that a text hanging from another one can take (no free place: it has no position of its own).
+    private static readonly AttachedPlacement[] BeforeAfter = { AttachedPlacement.Before, AttachedPlacement.After };
+
     public DamageMeterEditor(Plugin plugin)
     {
         this.plugin = plugin;
@@ -26,6 +29,7 @@ internal sealed class DamageMeterEditor
     {
         plugin.DamageMeterSystem.PreviewRequested = true;
         var settings = plugin.Configuration.DamageMeter;
+        settings.MigrateLegacy();
 
         Check("Enabled", settings.Enabled, v => settings.Enabled = v);
         Widgets.EnabledHintOnly("Shows the damage of the fight, read from IINACT. Nothing is drawn if IINACT is not installed.");
@@ -86,7 +90,17 @@ internal sealed class DamageMeterEditor
             }
         }, 14, settings.HeaderTimePlacement == AttachedPlacement.Free);
         TextCard("##card_dm_hdps", "DPS of the group", settings.HeaderDps, () => DrawNumberFormat("hdps", settings.HeaderDpsFormat, 32549), 14);
-        TextCard("##card_dm_hdamage", "Damage of the group", settings.HeaderDamage, () => DrawNumberFormat("hdamage", settings.HeaderDamageFormat, 5033000), 14);
+        TextCard("##card_dm_hdamage", "Damage of the group", settings.HeaderDamage, () =>
+        {
+            var placement = settings.HeaderDamagePlacement;
+            if (HudBarEditor.EnumCombo("Where##dm_hdamage", ref placement, p => p == AttachedPlacement.After ? "After the DPS of the group" : "Before the DPS of the group", BeforeAfter))
+            {
+                settings.HeaderDamagePlacement = placement == AttachedPlacement.After ? AttachedPlacement.After : AttachedPlacement.Before;
+                plugin.RequestSave();
+            }
+
+            DrawNumberFormat("hdamage", settings.HeaderDamageFormat, 5033000);
+        }, 14, false);
     }
 
     private void DrawBars(DamageMeterSettings settings)
@@ -129,31 +143,23 @@ internal sealed class DamageMeterEditor
             Check("Show position", settings.ShowRank, v => settings.ShowRank = v);
             Widgets.Tip("Numbers the bars by their place in the damage (1. Name, 2. Name...). The bar that Always show me pins keeps its real place.");
         }, 13);
-        TextCard("##card_dm_dps", "DPS", settings.Dps, () =>
+        TextCard("##card_dm_dps", "DPS", settings.Dps, () => DrawNumberFormat("dps", settings.DpsFormat, 32549), 15);
+        TextCard("##card_dm_share", "Share of the damage", settings.Share, () =>
         {
-            var placement = settings.DpsPlacement;
-            if (HudBarEditor.EnumCombo("Where##dm_dps", ref placement, p => p switch
-                {
-                    AttachedPlacement.Before => "Before the share of the damage",
-                    AttachedPlacement.After => "After the share of the damage",
-                    _ => "Free (its own position)"
-                }))
+            var placement = settings.SharePlacement;
+            if (HudBarEditor.EnumCombo("Where##dm_share", ref placement, p => p == AttachedPlacement.Before ? "Before the DPS" : "After the DPS", BeforeAfter))
             {
-                settings.DpsPlacement = placement;
+                settings.SharePlacement = placement == AttachedPlacement.Before ? AttachedPlacement.Before : AttachedPlacement.After;
                 plugin.RequestSave();
             }
 
-            DrawNumberFormat("dps", settings.DpsFormat, 32549);
-        }, 16, settings.DpsPlacement == AttachedPlacement.Free);
-        TextCard("##card_dm_share", "Share of the damage", settings.Share, () =>
-        {
             var decimals = settings.ShareDecimals;
             if (DecimalsCombo("Decimals##dm_share", ref decimals, new[] { "0 (27%)", "1 (27.3%)", "2 (27.34%)" }))
             {
                 settings.ShareDecimals = decimals;
                 plugin.RequestSave();
             }
-        }, 14);
+        }, 12, false);
     }
 
     private void DrawFights(DamageMeterSettings settings)
